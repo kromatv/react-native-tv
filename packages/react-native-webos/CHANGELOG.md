@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-alpha.7](https://github.com/kromatv/react-native-tv/compare/react-native-webos-v0.1.0-alpha.6...react-native-webos-v0.1.0-alpha.7) (2026-12-06)
+
+
+### Bug fixes
+
+* **webos:** send a stored remote key only to the address and transport that issued it ([#33](https://github.com/kromatv/react-native-tv/issues/33)) ([157d06e](https://github.com/kromatv/react-native-tv/commit/157d06eba649b726ba0f44fda553db15b22fd5fd))
+
 ## [0.1.0-alpha.6](https://github.com/kromatv/react-native-tv/compare/react-native-webos-v0.1.0-alpha.5...react-native-webos-v0.1.0-alpha.6) (2026-11-29)
 
 
