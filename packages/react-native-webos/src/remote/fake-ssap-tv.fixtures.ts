@@ -9,6 +9,8 @@ export interface FakeSsapTvOptions {
   /** `false` is a TV that accepts the socket and never answers. */
   readonly answers?: boolean;
   readonly releaseVersion?: string;
+  /** What the TV answers with when it lets a client in; the issued key by default. */
+  readonly registeredPayload?: object;
 }
 
 /** A local WebSocket server that answers as an LG TV's remote control service (webos-remote-control.md). */
@@ -65,7 +67,11 @@ function register(tv: FakeSsapTv, options: FakeSsapTvOptions, client: Client, fr
       },
     ];
   }
-  const accepted = { type: 'registered', id, payload: { 'client-key': tv.issuedKey } };
+  const accepted = {
+    type: 'registered',
+    id,
+    payload: options.registeredPayload ?? { 'client-key': tv.issuedKey },
+  };
   const known = [...(options.knownKeys ?? []), tv.issuedKey].includes(
     payload?.['client-key'] ?? '',
   );
