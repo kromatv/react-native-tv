@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { z } from 'zod';
 import { FixableError } from '../errors.ts';
-import { isClientKey, readClientKey, saveClientKey } from './client-key.ts';
+import { isClientKey, readClientKey, saveClientKey, type StoredClientKey } from './client-key.ts';
 import {
   connectSsap,
   SsapError,
@@ -29,8 +29,8 @@ const pointerSchema = z.object({ socketPath: z.url({ protocol: /^wss?$/ }).max(1
 
 /** Where the client keys TVs issue are kept; tests pass their own. */
 export interface ClientKeyStore {
-  read(tvId: string): string | null;
-  save(tvId: string, key: string): void;
+  read(tvId: string): StoredClientKey | null;
+  save(tvId: string, stored: StoredClientKey): void;
 }
 
 /** A TV that accepted `rn-webos` as a remote. */
@@ -66,18 +66,35 @@ function unreachable(host: string, error: unknown): FixableError {
   );
 }
 
+function sendableKey(stored: StoredClientKey | null, here: Omit<StoredClientKey, 'key'>) {
+  if (stored === null || stored.host !== here.host || (stored.secure && !here.secure)) return null;
+  return stored.key;
+}
+
+function keep(
+  keys: ClientKeyStore,
+  tvId: string,
+  held: StoredClientKey | null,
+  next: StoredClientKey,
+) {
+  const same = held?.key === next.key && held.host === next.host && held.secure === next.secure;
+  if (!same && isClientKey(next.key)) keys.save(tvId, next);
+}
+
 /** Registers with the stored client key, or waits for somebody to accept the TV's prompt. */
 async function register(client: SsapClient, tvId: string, options: OpenRemoteOptions) {
   const { host } = options;
   const keys = options.keys ?? STATE_KEYS;
+  const here = { host, secure: client.url.startsWith('wss:') };
   const stored = keys.read(tvId);
+  const sent = sendableKey(stored, here);
   client.send({
     id: REGISTER_ID,
     type: 'register',
     payload: {
       forcePairing: false,
       pairingType: 'PROMPT',
-      ...(stored === null ? {} : { 'client-key': stored }),
+      ...(sent === null ? {} : { 'client-key': sent }),
       manifest: REGISTER_MANIFEST,
     },
   });
@@ -94,8 +111,8 @@ async function register(client: SsapClient, tvId: string, options: OpenRemoteOpt
       });
     }
     const issued = registeredSchema.safeParse(answer.payload);
-    const key = issued.success ? issued.data['client-key'] : undefined;
-    if (key !== undefined && key !== stored && isClientKey(key)) keys.save(tvId, key);
+    const key = (issued.success ? issued.data['client-key'] : undefined) ?? sent;
+    if (key !== null) keep(keys, tvId, stored, { key, ...here });
   } catch (error) {
     if (error instanceof SsapError)
       throw new FixableError(`The TV at ${host} refused rn-webos: ${error.message}`, ACCEPT_HINT);

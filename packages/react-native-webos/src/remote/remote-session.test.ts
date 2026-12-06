@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { fakeSsapTv, type FakeSsapTv, type FakeSsapTvOptions } from './fake-ssap-tv.fixtures.ts';
+import type { StoredClientKey } from './client-key.ts';
 import { openRemote, type ClientKeyStore } from './remote-session.ts';
+import { openTvConnection, type OpenTvConnection } from './tv-socket.ts';
 
 const tvs: FakeSsapTv[] = [];
 
@@ -10,8 +12,8 @@ async function tv(options?: FakeSsapTvOptions): Promise<FakeSsapTv> {
   return started;
 }
 
-function memoryKeys(initial: Record<string, string> = {}): ClientKeyStore & {
-  readonly saved: Record<string, string>;
+function memoryKeys(initial: Record<string, StoredClientKey> = {}): ClientKeyStore & {
+  readonly saved: Record<string, StoredClientKey>;
 } {
   const saved = { ...initial };
   return {
@@ -34,6 +36,17 @@ function options(started: FakeSsapTv, keys: ClientKeyStore) {
   };
 }
 
+function overTls(started: FakeSsapTv): OpenTvConnection {
+  return (url, events, timeoutMs) =>
+    openTvConnection(
+      url.replace('wss://127.0.0.1:1', `ws://127.0.0.1:${started.port}`),
+      events,
+      timeoutMs,
+    );
+}
+
+const PAIRED = 'aaaabbbbccccdddd';
+
 afterEach(async () => {
   await Promise.all(tvs.splice(0).map((started) => started.close()));
 });
@@ -48,7 +61,9 @@ describe('openRemote', () => {
     session.close();
 
     expect(prompted).toBe(1);
-    expect(keys.saved).toEqual({ [started.uuid]: started.issuedKey });
+    expect(keys.saved).toEqual({
+      [started.uuid]: { key: started.issuedKey, host: '127.0.0.1', secure: false },
+    });
     expect(started.frames.map((frame) => frame.type)).toEqual(['hello', 'register', 'request']);
   });
 
@@ -74,16 +89,59 @@ describe('openRemote', () => {
   });
 
   it('sends the stored key and is let in without a prompt', async () => {
-    const started = await tv({ knownKeys: ['aaaabbbbccccdddd'], prompt: 'decline' });
-    const keys = memoryKeys({ [started.uuid]: 'aaaabbbbccccdddd' });
+    const started = await tv({ knownKeys: [PAIRED], prompt: 'decline' });
+    const stored = { key: PAIRED, host: '127.0.0.1', secure: false };
+    const keys = memoryKeys({ [started.uuid]: stored });
     let prompted = 0;
 
     const session = await openRemote({ ...options(started, keys), onPrompt: () => prompted++ });
     session.close();
 
     expect(prompted).toBe(0);
-    expect(started.frames[1]).toMatchObject({ payload: { 'client-key': 'aaaabbbbccccdddd' } });
-    expect(keys.saved[started.uuid]).toBe('aaaabbbbccccdddd');
+    expect(started.frames[1]).toMatchObject({ payload: { 'client-key': PAIRED } });
+    expect(keys.saved[started.uuid]).toEqual(stored);
+  });
+
+  it('sends no stored key to a TV at another address than the one that issued it', async () => {
+    const started = await tv({ knownKeys: [PAIRED] });
+    const keys = memoryKeys({
+      [started.uuid]: { key: PAIRED, host: '192.168.1.51', secure: false },
+    });
+
+    const session = await openRemote(options(started, keys));
+    session.close();
+
+    expect(started.frames[1]).not.toHaveProperty(['payload', 'client-key']);
+  });
+
+  it('keeps a key issued over TLS off the plain port', async () => {
+    const started = await tv({ knownKeys: [PAIRED] });
+    const keys = memoryKeys({ [started.uuid]: { key: PAIRED, host: '127.0.0.1', secure: true } });
+
+    const session = await openRemote(options(started, keys));
+    session.close();
+
+    expect(started.frames[1]).not.toHaveProperty(['payload', 'client-key']);
+  });
+
+  it('sends a key issued over TLS back over TLS', async () => {
+    const started = await tv({ knownKeys: [PAIRED], prompt: 'decline' });
+    const keys = memoryKeys({ [started.uuid]: { key: PAIRED, host: '127.0.0.1', secure: true } });
+
+    const session = await openRemote({ ...options(started, keys), open: overTls(started) });
+    session.close();
+
+    expect(started.frames[1]).toMatchObject({ payload: { 'client-key': PAIRED } });
+  });
+
+  it('binds a key first used on the plain port to TLS once the TV answers over it', async () => {
+    const started = await tv({ knownKeys: [PAIRED], prompt: 'decline' });
+    const keys = memoryKeys({ [started.uuid]: { key: PAIRED, host: '127.0.0.1', secure: false } });
+
+    const session = await openRemote({ ...options(started, keys), open: overTls(started) });
+    session.close();
+
+    expect(keys.saved[started.uuid]).toEqual({ key: PAIRED, host: '127.0.0.1', secure: true });
   });
 
   it('presses buttons on the pointer input socket, one frame each, in order', async () => {

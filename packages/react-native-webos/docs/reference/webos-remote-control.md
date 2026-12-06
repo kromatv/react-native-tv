@@ -294,8 +294,13 @@ about 10 s later, and answered again about 2 s after the packet ([lgtv2]
   `response` with `pairingType`, or `error` can each be the first answer. It
   prints the TV's own error text.
 - The client key is stored like the Samsung token (mode 0600), keyed by
-  `hello.deviceUUID` rather than by address, and replaced whenever `registered`
-  carries another one.
+  `hello.deviceUUID`, with the address and the transport the TV issued it over.
+  It goes back only to that address, and never over `ws` once the TV answered
+  over `wss`: the UUID is the peer's own word, and section 1 says nothing
+  proves a `ws` peer. A TV at a new address asks to be accepted again. The
+  certificate is not compared, because lgtv2 saw the same one on every TV
+  (section 1), so it names no TV. The record is replaced whenever `registered`
+  carries another key or the TV answers over `wss` for the first time.
 - `hello` and `getSystemInfo` are sent before `register`: they identify the TV
   without a prompt ([tv-discovery.md](tv-discovery.md)).
 - Keys are `type:button` frames with the names of section 4, a pause between

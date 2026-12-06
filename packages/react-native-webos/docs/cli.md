@@ -127,7 +127,7 @@ Metro config Expo would take.
 | Source archives and the CA bundle | `~/.cache/react-native-webos/downloads/`, shared with CMake |
 | TVs connected before | `~/.local/state/react-native-webos/devices.json`: each TV's name, address and SSH port, most recent first |
 | The SSH key of each TV | `~/.local/state/react-native-webos/keys/<ip>_<port>.pem`, readable by you only: the key `connect` fetched, without its passphrase. Nothing is written to LG's `~/.webos` or to `~/.ssh` |
-| Remote pairing keys | `~/.local/state/react-native-webos/remote/<tv id>.key`, readable by you only, out of the cache so a cache wipe does not unpair. The id is the TV's own, so the pairing survives a new address |
+| Remote pairing keys | `~/.local/state/react-native-webos/remote/<tv id>.key`, readable by you only, out of the cache so a cache wipe does not unpair. A key goes back only to the address that issued it, so a TV at a new address asks to be accepted again |
 
 `RN_WEBOS_CACHE_DIR` moves the cache; `XDG_CACHE_HOME` is honoured too, and
 `XDG_STATE_HOME` moves the keys and the TV list.
