@@ -67,7 +67,7 @@ function unreachable(host: string, error: unknown): FixableError {
 }
 
 function sendableKey(stored: StoredClientKey | null, here: Omit<StoredClientKey, 'key'>) {
-  if (stored === null || stored.host !== here.host || (stored.secure && !here.secure)) return null;
+  if (stored?.host !== here.host || (stored.secure && !here.secure)) return null;
   return stored.key;
 }
 
@@ -110,8 +110,7 @@ async function register(client: SsapClient, tvId: string, options: OpenRemoteOpt
         );
       });
     }
-    const issued = registeredSchema.safeParse(answer.payload);
-    const key = (issued.success ? issued.data['client-key'] : undefined) ?? sent;
+    const key = registeredSchema.safeParse(answer.payload).data?.['client-key'] ?? sent;
     if (key !== null) keep(keys, tvId, stored, { key, ...here });
   } catch (error) {
     if (error instanceof SsapError)

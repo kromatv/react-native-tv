@@ -52,6 +52,19 @@ describe('client keys', () => {
     expect(readClientKey(TV, env)).toBeNull();
   });
 
+  it('read as none for a file too long to hold a key, or JSON of another shape', () => {
+    const env = stateEnv();
+    saveClientKey(TV, STORED, env);
+
+    writeFileSync(clientKeyPath(TV, env), JSON.stringify({ ...STORED, pad: 'x'.repeat(1024) }));
+    const tooLong = readClientKey(TV, env);
+    writeFileSync(clientKeyPath(TV, env), JSON.stringify({ ...STORED, secure: 'yes' }));
+    const otherShape = readClientKey(TV, env);
+
+    expect(tooLong).toBeNull();
+    expect(otherShape).toBeNull();
+  });
+
   it('refuse an id that would leave the directory', () => {
     expect(() => clientKeyPath('../../etc/passwd')).toThrow('cannot name');
     expect(readClientKey('../x', stateEnv())).toBeNull();

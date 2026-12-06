@@ -144,6 +144,19 @@ describe('openRemote', () => {
     expect(keys.saved[started.uuid]).toEqual({ key: PAIRED, host: '127.0.0.1', secure: true });
   });
 
+  it.each([{}, { 'client-key': 42 }])(
+    'keeps nothing when the TV lets it in without a key it could send back: %j',
+    async (registeredPayload) => {
+      const started = await tv({ registeredPayload });
+      const keys = memoryKeys();
+
+      const session = await openRemote(options(started, keys));
+      session.close();
+
+      expect(keys.saved).toEqual({});
+    },
+  );
+
   it('presses buttons on the pointer input socket, one frame each, in order', async () => {
     const started = await tv();
 
