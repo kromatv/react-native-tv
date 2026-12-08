@@ -2,7 +2,7 @@ name: Quality metrics
 
 on:
   schedule:
-    - cron: '23 4 * * 1'
+    - cron: '23 4 * * *'
   pull_request:
     paths: ['.github/workflows/quality.yml', 'packages/*/scripts/quality/**']
   workflow_dispatch:
@@ -22,7 +22,7 @@ jobs:
       matrix:
         package: [react-native-tizen, react-native-webos]
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 130
     defaults:
       run:
         working-directory: packages/${{ matrix.package }}
@@ -36,7 +36,14 @@ jobs:
           no-cache: true
       - run: bun install --frozen-lockfile
         working-directory: .
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: packages/${{ matrix.package }}/.metrics/mutate
+          key: ub-mode-mutate-${{ matrix.package }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: ub-mode-mutate-${{ matrix.package }}-
       - run: scripts/quality/ub-mode.sh
+        env:
+          UB_MODE_MUTATE_MINUTES: ${{ github.event_name == 'pull_request' && '20' || '100' }}
       - name: Summary
         run: scripts/quality/ub-mode.sh summary >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -46,3 +53,8 @@ jobs:
           path: packages/${{ matrix.package }}/.metrics/
           if-no-files-found: ignore
           retention-days: 30
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always() && github.event_name != 'pull_request'
+        with:
+          path: packages/${{ matrix.package }}/.metrics/mutate
+          key: ub-mode-mutate-${{ matrix.package }}-${{ github.run_id }}-${{ github.run_attempt }}
