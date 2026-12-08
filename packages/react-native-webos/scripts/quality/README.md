@@ -13,11 +13,18 @@ SonarCloud does not:
 | crapper | CRAP per function: complexity weighed by the coverage of that function | Complexity and coverage as separate numbers |
 
 None of them is a required check. The `Quality metrics` workflow runs them
-every Monday, on demand (Actions, Quality metrics, Run workflow) and on a pull
+every night, on demand (Actions, Quality metrics, Run workflow) and on a pull
 request that changes this directory or the workflow, and puts the surviving
 mutants, the worst CRAP scores and the duplicates in the run's summary. Every
-report is in the run's `ub-mode` artifact. Mutation testing takes most of the
-run: about 20 minutes on 12 cores, longer on a runner.
+report is in the run's `ub-mode` artifact.
+
+Mutation testing takes most of the run, because every mutant runs the whole
+suite: about 17 seconds on a 4-core runner, for a few thousand mutants. So a
+run stops mutating after 100 minutes (20 on a pull request) and keeps what it
+measured in `.metrics/mutate`, which the next run restores from the Actions
+cache. Each run first reruns the mutants that survived and the ones in
+functions whose text changed, then carries on with those never run. The first
+pass takes a few nights; after that a night covers what changed.
 
 ## Running it locally
 
@@ -25,16 +32,20 @@ run: about 20 minutes on 12 cores, longer on a runner.
 scripts/quality/ub-mode.sh                    # coverage, crap, dry, mutate
 scripts/quality/ub-mode.sh coverage mutate    # some steps only
 scripts/quality/ub-mode.sh summary            # the Markdown the workflow prints
+UB_MODE_MUTATE_MINUTES=30 scripts/quality/ub-mode.sh mutate   # stop mutating after 30 minutes
+UB_MODE_MUTATE_ALL=1 scripts/quality/ub-mode.sh mutate        # rerun every mutant, killed ones too
 ```
 
 The first run clones the three tools, at the commits the script pins, into
 `.cache/ub-mode` and installs each in its own virtualenv. They need Python 3.11
 or newer: point `UB_MODE_PYTHON` at one if `python3` is older. `UB_MODE_HOME`
-uses tools already cloned elsewhere.
+uses tools already cloned elsewhere. `tree-sitter-language-pack` stays below
+2.0, which removed the `download` function the tools import.
 
 Reports go to `.metrics/ub-mode`: `mutate.txt`, `crap.txt` and `dry.txt`. A
-mutant runs the whole vitest suite, which takes about a second, because the
-test that covers a file is not always next to it.
+mutant runs the whole vitest suite because the test that covers a file is not
+always next to it, nor always found by `vitest related`: a command loaded
+through a dynamic import is not.
 
 ## Reading the results
 

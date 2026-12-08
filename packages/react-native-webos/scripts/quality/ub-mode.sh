@@ -6,6 +6,7 @@ set -eu
 CRAPPER_SHA=6fd92c4c9bcc56efb64a2f8743d5a2993bcfd42d
 DRYER_SHA=66ff6d21a42c04afcad89c78a80066176d1294b0
 MUTATOR_SHA=a5a0cb803b66e0cdb8bf471b3b08af701d424a41
+LANGUAGE_PACK='>=0.7,<2'
 
 cd "$(dirname "$0")/../.."
 TOOLS="${UB_MODE_HOME:-$PWD/.cache/ub-mode}"
@@ -23,7 +24,7 @@ install_tool() {
   fi
   if [ ! -x "$dir/.venv/bin/python" ]; then
     "$PYTHON" -m venv "$dir/.venv"
-    "$dir/.venv/bin/pip" install --quiet -e "$dir"
+    "$dir/.venv/bin/pip" install --quiet -e "$dir" "tree-sitter-language-pack$LANGUAGE_PACK"
   fi
 }
 
@@ -49,11 +50,26 @@ dry() {
   tail -5 "$OUT/dry.txt"
 }
 
+within_budget() {
+  if [ -n "${UB_MODE_MUTATE_MINUTES:-}" ]; then
+    timeout --kill-after=60 "$((UB_MODE_MUTATE_MINUTES * 60))" "$@"
+  else
+    "$@"
+  fi
+}
+
 mutate() {
   status=0
   # shellcheck disable=SC2046
-  "$TOOLS/mutator/mutator" --use-existing-coverage --mutate-all --timeout-factor 30 \
+  within_budget env PYTHONUNBUFFERED=1 "$TOOLS/mutator/mutator" --use-existing-coverage \
+    ${UB_MODE_MUTATE_ALL:+--mutate-all} --timeout-factor 30 \
     --test-command "node_modules/.bin/vitest run --bail=1" $(ts_sources) > "$OUT/mutate.txt" 2>&1 || status=$?
+  if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
+    printf 'Stopped after %s minutes: %s killed, %s survived so far. The next run carries on from .metrics/mutate.\n' \
+      "$UB_MODE_MUTATE_MINUTES" "$(grep -c '^KILLED' "$OUT/mutate.txt" || true)" \
+      "$(grep -c '^SURVIVED' "$OUT/mutate.txt" || true)" | tee -a "$OUT/mutate.txt"
+    return 0
+  fi
   grep -E '^Total' "$OUT/mutate.txt" | tail -1
   if [ "$status" -ne 0 ] && [ "$status" -ne 3 ]; then
     tail -20 "$OUT/mutate.txt" >&2
@@ -69,7 +85,7 @@ code_block() {
 
 summary() {
   printf '## Mutation testing\n\n'
-  grep -E '^Total' "$OUT/mutate.txt" | tail -1 | code_block
+  grep -E '^(Total|Stopped)' "$OUT/mutate.txt" | tail -1 | code_block
   printf '<details><summary>%s surviving mutants</summary>\n\n' "$(grep -c '^SURVIVED' "$OUT/mutate.txt" || true)"
   grep '^SURVIVED' "$OUT/mutate.txt" | code_block
   printf '</details>\n\n## CRAP, worst 25\n\n'
