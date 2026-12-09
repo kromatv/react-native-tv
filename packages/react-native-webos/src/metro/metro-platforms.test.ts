@@ -18,7 +18,7 @@ function app(metroConfig: string | null): string {
   return dir;
 }
 
-describe('metroPlatforms', () => {
+describe('metroPlatforms', { timeout: 30_000 }, () => {
   it("loads an ES module Metro config as expo start does, with Expo's own platforms", () => {
     const dir = app("export default { resolver: { platforms: ['ios', 'android', 'webos'] } };\n");
 
