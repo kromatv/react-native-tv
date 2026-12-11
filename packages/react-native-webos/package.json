@@ -92,8 +92,8 @@
     "@vitest/coverage-istanbul": "5.1.2",
     "eslint-plugin-react-hooks": "7.1.1",
     "eslint-plugin-sonarjs": "4.2.3",
-    "oxfmt": "0.81.0",
-    "oxlint": "1.96.0",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
     "react-native": "npm:react-native-tvos@0.88.0-0",
     "typescript": "^7.0.2",
     "vitest": "5.1.2"
