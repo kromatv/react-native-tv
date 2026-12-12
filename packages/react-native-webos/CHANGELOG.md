@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-alpha.8](https://github.com/kromatv/react-native-tv/compare/react-native-webos-v0.1.0-alpha.7...react-native-webos-v0.1.0-alpha.8) (2026-12-12)
+
+
+### Bug fixes
+
+* **webos:** the simulator viewer no longer reports a listening port as closed ([#40](https://github.com/kromatv/react-native-tv/issues/40)) ([572cae9](https://github.com/kromatv/react-native-tv/commit/572cae906919cca433cc144cfa6b85b534e51b65))
+
 ## [0.1.0-alpha.7](https://github.com/kromatv/react-native-tv/compare/react-native-webos-v0.1.0-alpha.6...react-native-webos-v0.1.0-alpha.7) (2026-12-06)
 
 
