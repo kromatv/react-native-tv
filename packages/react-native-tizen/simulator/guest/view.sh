@@ -9,7 +9,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/instance.sh"
 wait_for_port() {
   local port="$1" log_name="$2"
   for _ in $(seq 50); do
-    ss -ltn "sport = :$port" | grep -q LISTEN && return
+    grep -q LISTEN < <(ss -ltn "sport = :$port") && return
     sleep 0.1
   done
   echo "Nothing listens on port $port; see $INSTANCE_DIR/$log_name.log" >&2
