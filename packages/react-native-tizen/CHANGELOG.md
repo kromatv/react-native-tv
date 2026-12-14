@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-alpha.8](https://github.com/kromatv/react-native-tv/compare/react-native-tizen-v0.1.0-alpha.7...react-native-tizen-v0.1.0-alpha.8) (2026-12-12)
+
+
+### Bug fixes
+
+* **tizen:** the simulator viewer no longer reports a listening port as closed ([#41](https://github.com/kromatv/react-native-tv/issues/41)) ([c3e7d35](https://github.com/kromatv/react-native-tv/commit/c3e7d35173b206735a1ec6667b240baf53cb3017))
+
 ## [0.1.0-alpha.7](https://github.com/kromatv/react-native-tv/compare/react-native-tizen-v0.1.0-alpha.6...react-native-tizen-v0.1.0-alpha.7) (2026-11-29)
 
 
