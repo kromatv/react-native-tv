@@ -5,7 +5,7 @@
     "": {},
     "packages/react-native-tizen": {
       "name": "@kromatv/react-native-tizen",
-      "version": "0.1.0-alpha.7",
+      "version": "0.1.0-alpha.8",
       "bin": {
         "rn-tizen": "dist/cli/main.js",
       },
@@ -53,6 +53,7 @@
       "devDependencies": {
         "@babel/core": "^8.1.5",
         "@types/react": "^19.3.3",
+        "babel-plugin-syntax-hermes-parser": "^0.36.1",
         "babel-preset-expo": "~58.0.28",
         "typescript": "^7.0.2",
       },
@@ -82,7 +83,7 @@
     },
     "packages/react-native-webos": {
       "name": "@kromatv/react-native-webos",
-      "version": "0.1.0-alpha.7",
+      "version": "0.1.0-alpha.8",
       "bin": {
         "rn-webos": "dist/cli/main.js",
       },
@@ -132,6 +133,7 @@
       "devDependencies": {
         "@babel/core": "^8.1.5",
         "@types/react": "^19.3.3",
+        "babel-plugin-syntax-hermes-parser": "^0.36.1",
         "babel-preset-expo": "~58.0.28",
         "typescript": "^7.0.2",
       },
