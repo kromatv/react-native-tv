@@ -18,9 +18,7 @@ const babel = z
     ),
   })
   .parse(fromExample('@babel/core'));
-const hermesParser = createRequire(fromExample.resolve('babel-preset-expo')).resolve(
-  'babel-plugin-syntax-hermes-parser',
-);
+const hermesParser = fromExample.resolve('babel-plugin-syntax-hermes-parser');
 const virtualizedList = join(
   dirname(
     createRequire(fromExample.resolve('react-native/package.json')).resolve(
