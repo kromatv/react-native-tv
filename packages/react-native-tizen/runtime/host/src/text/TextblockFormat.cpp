@@ -191,11 +191,16 @@ FragmentFormat fragmentFormat(const TextAttributes &attributes, Float scale) {
     format += " linesize=" + pixels(attributes.lineHeight, scale);
   }
   format += decorationFormat(attributes, opacity);
-  format += shadowFormat(attributes, opacity, scale);
+  const auto shadow = shadowFormat(attributes, opacity, scale);
+  format += shadow;
   if (attributes.backgroundColor) {
     format += " backing=on backing_color=" + hexColor(attributes.backgroundColor, opacity, "#00000000");
   }
-  return {.format = std::move(format), .tightLineShift = tight.has_value() ? std::optional(tight->shift) : std::nullopt};
+  return {
+      .format = std::move(format),
+      .tightLineShift = tight.has_value() ? std::optional(tight->shift) : std::nullopt,
+      .hasShadow = !shadow.empty(),
+  };
 }
 
 std::string paragraphFormat(

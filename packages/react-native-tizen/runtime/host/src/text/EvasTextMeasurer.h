@@ -13,8 +13,9 @@ namespace rntizen {
 /// are shared by every canvas (efl-rendering.md section 7), so a measurement
 /// from Fabric's layout thread runs on the main loop, ahead of queued work and
 /// between the mutations of a mount (`runOnMainThreadSoon`). A paragraph that
-/// fits unwrapped is measured once for every width it fits. Create and destroy
-/// it on the main thread.
+/// fits unwrapped is measured once for every width it fits. Shadows are left
+/// out, as on every platform: ParagraphView makes room for them around the box
+/// (`textblockRoom`). Create and destroy it on the main thread.
 class EvasTextMeasurer final : public facebook::react::TextMeasurer {
  public:
   EvasTextMeasurer();

@@ -2,8 +2,7 @@
 
 #include "../mounting/ComponentViewRegistry.h"
 #include "../text/LineClamp.h"
-#include "../text/LineSpan.h"
-#include "../text/TextblockMarkup.h"
+#include "TextblockRoom.h"
 
 #include <cmath>
 
@@ -37,12 +36,10 @@ void ParagraphView::applyContent() {
   if (!paragraph_) return;
   contentScale_ = layoutMetrics().pointScaleFactor;
   const auto &paragraph = paragraph_->getData();
-  const auto content = textblockContent(paragraph.attributedString, paragraph.paragraphAttributes, pointScale());
-  markup_ = content.markup;
-  tightLineShift_ = content.tightLineShift;
-  firstLineTop_ = -1;
-  evas_textblock_style_set(style_, content.style.c_str());
-  evas_object_textblock_text_markup_set(textblock_, markup_.c_str());
+  content_ = textblockContent(paragraph.attributedString, paragraph.paragraphAttributes, pointScale());
+  room_.reset();
+  evas_textblock_style_set(style_, content_.style.c_str());
+  evas_object_textblock_text_markup_set(textblock_, content_.markup.c_str());
   clampedWidth_ = -1;
   clamped_ = false;
   layoutMembers();
@@ -58,17 +55,15 @@ void ParagraphView::layoutMembers() {
       .width = static_cast<Evas_Coord>(std::ceil(content.size.width * scale)),
       .height = static_cast<Evas_Coord>(std::ceil(content.size.height * scale)),
   };
-  if (tightLineShift_.has_value() && firstLineTop_ < 0) {
-    setGeometry(textblock_, text);
-    firstLineTop_ = lineSpan(textblock_, 1).top;
-  }
-  const auto top = tightLineShift_.has_value() ? firstLineTop_ : 0;
-  const auto shift = tightLineShift_.value_or(0);
-  setGeometry(textblock_, {.x = text.x, .y = text.y - top + shift, .width = text.width, .height = text.height + top});
+  if (!room_.has_value() && text.width > 0) room_ = textblockRoom(textblock_, content_, text);
+  const auto room = room_.value_or(Edges{});
+  auto frame = inflated(text, room.left, room.top, room.right, room.bottom);
+  frame.y += content_.tightLineShift.value_or(0);
+  setGeometry(textblock_, frame);
   if (!paragraph_ || text.width <= 0 || text.width == clampedWidth_) return;
   const auto &attributes = paragraph_->getData().paragraphAttributes;
   if (attributes.maximumNumberOfLines <= 1) return;
-  if (clamped_) evas_object_textblock_text_markup_set(textblock_, markup_.c_str());
+  if (clamped_) evas_object_textblock_text_markup_set(textblock_, content_.markup.c_str());
   clampLines(textblock_, attributes.maximumNumberOfLines, attributes.ellipsizeMode != facebook::react::EllipsizeMode::Clip);
   clampedWidth_ = text.width;
   clamped_ = true;
