@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-alpha.9](https://github.com/kromatv/react-native-tv/compare/react-native-tizen-v0.1.0-alpha.8...react-native-tizen-v0.1.0-alpha.9) (2026-12-22)
+
+
+### Bug fixes
+
+* **text:** keep the last word of a shadowed text or a multi-line paragraph ([#50](https://github.com/kromatv/react-native-tv/issues/50)) ([617e712](https://github.com/kromatv/react-native-tv/commit/617e7127035a4b5824fb8fe704f5cc5b99f6eb1d))
+
 ## [0.1.0-alpha.8](https://github.com/kromatv/react-native-tv/compare/react-native-tizen-v0.1.0-alpha.7...react-native-tizen-v0.1.0-alpha.8) (2026-12-12)
 
 
