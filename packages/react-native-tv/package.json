@@ -4,7 +4,7 @@
   "type": "module",
   "description": "One setup for an Expo app on every TV: Apple TV, Android TV, Samsung Tizen and LG webOS behind one Metro call, one app.json entry and the Expo CLI.",
   "license": "MIT",
-  "author": "Maxime Scharwath",
+  "author": "KROMA",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kromatv/react-native-tv.git",
