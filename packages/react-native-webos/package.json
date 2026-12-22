@@ -4,7 +4,7 @@
   "type": "module",
   "description": "React Native and Expo for LG webOS TVs: Hermes and Fabric run natively, with no web runtime in between.",
   "license": "MIT",
-  "author": "Maxime Scharwath <maxscharwath@gmail.com>",
+  "author": "KROMA",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kromatv/react-native-tv.git",
