@@ -14,6 +14,13 @@ namespace {
 
 constexpr int kUnboundedWidth = 100000;
 
+struct FormattedSize {
+  Evas_Coord width{0};
+  Evas_Coord height{0};
+
+  bool operator==(const FormattedSize &) const = default;
+};
+
 struct Measurement {
   facebook::react::Size size;
   std::optional<Evas_Coord> unwrappedWidth;
@@ -22,6 +29,40 @@ struct Measurement {
 int widthLimit(facebook::react::Float width) {
   if (std::isinf(width) || std::isnan(width) || width > kUnboundedWidth) return kUnboundedWidth;
   return std::max(1, static_cast<int>(std::floor(width)));
+}
+
+facebook::react::AttributedString withoutShadows(facebook::react::AttributedString string) {
+  for (auto &fragment : string.getFragments()) fragment.textAttributes.textShadowColor = {};
+  return string;
+}
+
+FormattedSize formattedSize(const Evas_Object *textblock) {
+  FormattedSize size;
+  evas_object_textblock_size_formatted_get(textblock, &size.width, &size.height);
+  return size;
+}
+
+FormattedSize unwrappedSize(const Evas_Object *textblock) {
+  FormattedSize size;
+  evas_object_textblock_size_native_get(textblock, &size.width, &size.height);
+  return size;
+}
+
+bool hasLine(const Evas_Object *textblock, int line) {
+  return evas_object_textblock_line_number_geometry_get(textblock, line, nullptr, nullptr, nullptr, nullptr) == EINA_TRUE;
+}
+
+// Evas sizes a line by its ink and breaks it on its pen position, which a
+// trailing space or the last glyph's bearing puts further right: in a box of
+// the formatted width a line can break again (efl-rendering.md section 5).
+Evas_Coord widthKeepingLines(Evas_Object *textblock, const FormattedSize &laidOut, Evas_Coord limit) {
+  Evas_Coord step = 1;
+  for (auto width = laidOut.width; width < limit; width += step, step *= 2) {
+    evas_object_resize(textblock, width, 0);
+    if (formattedSize(textblock) == laidOut) return width;
+  }
+  evas_object_resize(textblock, limit, 0);
+  return limit;
 }
 
 Measurement layOut(
@@ -34,17 +75,16 @@ Measurement layOut(
   evas_textblock_style_set(style, content.style.c_str());
   evas_object_textblock_text_markup_set(textblock, content.markup.c_str());
   evas_object_resize(textblock, widthPixels, 0);
-  Evas_Coord width = 0;
-  Evas_Coord height = 0;
-  evas_object_textblock_size_formatted_get(textblock, &width, &height);
-  Evas_Coord nativeWidth = 0;
-  Evas_Coord nativeHeight = 0;
-  evas_object_textblock_size_native_get(textblock, &nativeWidth, &nativeHeight);
+  const auto laidOut = formattedSize(textblock);
+  const bool unwrapped = laidOut == unwrappedSize(textblock);
+  const bool isOneWholeLine = unwrapped && !hasLine(textblock, 1);
+  const auto width = isOneWholeLine ? laidOut.width : widthKeepingLines(textblock, laidOut, widthPixels);
+  auto height = laidOut.height;
   Measurement measurement{};
-  if (width == nativeWidth && height == nativeHeight) measurement.unwrappedWidth = width;
+  if (unwrapped) measurement.unwrappedWidth = width;
   Evas_Coord lineY = 0;
   Evas_Coord lineHeight = 0;
-  if (lines > 0 && evas_object_textblock_line_number_geometry_get(textblock, lines, nullptr, nullptr, nullptr, nullptr) &&
+  if (lines > 0 && hasLine(textblock, lines) &&
       evas_object_textblock_line_number_geometry_get(textblock, lines - 1, nullptr, &lineY, nullptr, &lineHeight)) {
     height = lineY + lineHeight;
   }
@@ -90,7 +130,7 @@ facebook::react::Size EvasTextMeasurer::measure(
   if (const auto size = unwrapped_.find(key, widthPixels)) return *size;
   Measurement measured{};
   runOnMainThreadSoon([&] {
-    const auto content = textblockContent(attributedString, paragraphAttributes, scale);
+    const auto content = textblockContent(withoutShadows(attributedString), paragraphAttributes, scale);
     measured = layOut(textblock_, style_, content, paragraphAttributes.maximumNumberOfLines, widthPixels, scale);
   });
   if (measured.unwrappedWidth.has_value()) unwrapped_.remember(key, *measured.unwrappedWidth, measured.size);

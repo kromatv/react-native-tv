@@ -18,6 +18,8 @@ struct FragmentFormat {
   /// CSS puts its baseline, splitting the shortfall evenly above and below the
   /// glyphs. Nothing for any other run.
   std::optional<int> tightLineShift;
+  /// Whether the run draws a shadow, which Evas makes room for around the text.
+  bool hasShadow{false};
 };
 
 /// The format of a run with `attributes`. `scale` turns points into pixels.

@@ -60,6 +60,33 @@ TEST_CASE("EvasTextMeasurer wraps a paragraph and cuts it after its lines") {
   CHECK(clamped.height < wrapped.height);
 }
 
+TEST_CASE("EvasTextMeasurer measures a shadowed text as it does without its shadow") {
+  initializeCanvases();
+  auto shadowed = paragraph("11:05");
+  auto &attributes = shadowed.getFragments().front().textAttributes;
+  attributes.textShadowColor = facebook::react::colorFromRGBA(0, 0, 0, 255);
+  attributes.textShadowOffset = Size{.width = 0, .height = 2};
+  attributes.textShadowRadius = 8;
+
+  const auto plain = EvasTextMeasurer().measure(paragraph("11:05"), {}, {.width = 1000, .height = 1000}, 1);
+  const auto size = EvasTextMeasurer().measure(shadowed, {}, {.width = 1000, .height = 1000}, 1);
+
+  CHECK(size == plain);
+}
+
+TEST_CASE("EvasTextMeasurer gives a paragraph a width its lines fit again") {
+  initializeCanvases();
+  const EvasTextMeasurer measurer;
+  const auto text = paragraph("one two three   \nfour");
+
+  const auto size = measurer.measure(text, {}, {.width = 1000, .height = 1000}, 1);
+  const auto again = EvasTextMeasurer().measure(text, {}, {.width = size.width, .height = 1000}, 1);
+  const auto wider = measurer.measure(text, {}, {.width = 1500, .height = 1000}, 1);
+
+  CHECK(again == size);
+  CHECK(wider == size);
+}
+
 TEST_CASE("EvasTextMeasurer measures a line height below the font's own") {
   initializeCanvases();
   const EvasTextMeasurer measurer;

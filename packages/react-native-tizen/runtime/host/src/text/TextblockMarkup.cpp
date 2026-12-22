@@ -33,6 +33,7 @@ TextblockContent textblockContent(
     const auto run = fragmentFormat(attributes, scale);
     content.markup += "<" + run.format + ">" + escaped(text) + "</>";
     if (!content.tightLineShift.has_value()) content.tightLineShift = run.tightLineShift;
+    content.hasShadow = content.hasShadow || run.hasShadow;
   }
   return content;
 }

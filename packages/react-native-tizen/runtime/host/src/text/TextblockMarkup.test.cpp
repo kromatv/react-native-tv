@@ -74,6 +74,19 @@ TEST_CASE("textblockContent shifts the paragraph by its first tight run") {
   CHECK(second.tightLineShift != first.tightLineShift);
 }
 
+TEST_CASE("textblockContent has a shadow when one of its runs draws one") {
+  startEvas();
+  facebook::react::TextAttributes shadowed;
+  shadowed.textShadowColor = facebook::react::colorFromRGBA(0, 0, 0, 255);
+  shadowed.textShadowOffset = facebook::react::Size{.width = 0, .height = 1};
+  auto string = paragraphOf("plain ");
+  string.appendFragment(fragmentOf("shadowed", shadowed));
+  string.appendFragment(fragmentOf(" plain", {}));
+
+  CHECK(textblockContent(string, {}, 1).hasShadow);
+  CHECK_FALSE(textblockContent(paragraphOf("plain"), {}, 1).hasShadow);
+}
+
 TEST_CASE("textblockContent escapes markup characters in the text") {
   startEvas();
 

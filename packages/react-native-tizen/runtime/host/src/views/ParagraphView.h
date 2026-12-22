@@ -1,12 +1,13 @@
 #pragma once
 
+#include "../text/TextblockMarkup.h"
 #include "ComponentView.h"
+#include "NinePatch.h"
 
 #include <react/renderer/components/text/ParagraphShadowNode.h>
 
 #include <memory>
 #include <optional>
-#include <string>
 
 namespace rntizen {
 
@@ -29,9 +30,8 @@ class ParagraphView final : public ComponentView {
   Evas_Object *textblock_;
   Evas_Textblock_Style *style_;
   std::shared_ptr<const facebook::react::ParagraphShadowNode::ConcreteState> paragraph_;
-  std::string markup_;
-  std::optional<int> tightLineShift_;
-  Evas_Coord firstLineTop_{-1};
+  TextblockContent content_;
+  std::optional<Edges> room_;
   facebook::react::Float contentScale_{0};
   Evas_Coord clampedWidth_{-1};
   bool clamped_{false};
