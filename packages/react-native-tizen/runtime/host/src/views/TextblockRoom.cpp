@@ -13,9 +13,13 @@ Edges textblockRoom(Evas_Object *textblock, const TextblockContent &content, con
     setGeometry(textblock, inflated(box, room.left, 0, room.right, 0));
   }
   const auto firstLineTop = lineSpan(textblock, 1).top;
-  // Evas moves the first line down by the top inset only when it moves it down
-  // for the font's maximum ascent too.
-  room.top = content.tightLineShift.has_value() ? firstLineTop : (firstLineTop > 0 ? room.top : 0);
+  if (content.tightLineShift.has_value()) {
+    room.top = firstLineTop;
+  } else if (firstLineTop == 0) {
+    // Evas moves the first line down by the top inset only when it moves it
+    // down for the font's maximum ascent too.
+    room.top = 0;
+  }
   return room;
 }
 
