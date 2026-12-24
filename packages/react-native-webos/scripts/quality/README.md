@@ -26,6 +26,11 @@ cache. Each run first reruns the mutants that survived and the ones in
 functions whose text changed, then carries on with those never run. The first
 pass takes a few nights; after that a night covers what changed.
 
+A mutant can turn a loop into one that never ends and keeps what it reads. Each
+test worker therefore stops at 512 MB, and the mutant counts as killed. Without
+that limit, a few such mutants at once take all the memory of the runner, which
+GitHub then shuts down before the results are saved.
+
 ## Running it locally
 
 ```sh

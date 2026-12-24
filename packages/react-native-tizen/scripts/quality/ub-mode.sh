@@ -7,6 +7,7 @@ CRAPPER_SHA=6fd92c4c9bcc56efb64a2f8743d5a2993bcfd42d
 DRYER_SHA=66ff6d21a42c04afcad89c78a80066176d1294b0
 MUTATOR_SHA=a5a0cb803b66e0cdb8bf471b3b08af701d424a41
 LANGUAGE_PACK='>=0.7,<2'
+MUTANT_HEAP_MB=512
 
 cd "$(dirname "$0")/../.."
 TOOLS="${UB_MODE_HOME:-$PWD/.cache/ub-mode}"
@@ -61,7 +62,9 @@ within_budget() {
 mutate() {
   status=0
   # shellcheck disable=SC2046
-  within_budget env PYTHONUNBUFFERED=1 "$TOOLS/mutator/mutator" --use-existing-coverage \
+  within_budget env PYTHONUNBUFFERED=1 \
+    NODE_OPTIONS="${NODE_OPTIONS:-} --max-old-space-size=$MUTANT_HEAP_MB" \
+    "$TOOLS/mutator/mutator" --use-existing-coverage \
     ${UB_MODE_MUTATE_ALL:+--mutate-all} --timeout-factor 30 \
     --test-command "node_modules/.bin/vitest run --bail=1" $(ts_sources) > "$OUT/mutate.txt" 2>&1 || status=$?
   if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
