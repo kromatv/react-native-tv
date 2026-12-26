@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-alpha.10](https://github.com/kromatv/react-native-tv/compare/react-native-tizen-v0.1.0-alpha.9...react-native-tizen-v0.1.0-alpha.10) (2026-12-26)
+
+
+### Features
+
+* **input:** send keyboardDidShow and keyboardDidHide on Samsung TVs ([#60](https://github.com/kromatv/react-native-tv/issues/60)) ([3434002](https://github.com/kromatv/react-native-tv/commit/3434002ee6abb9b0da7d755d20c90b8214873cf6)), refs [#54](https://github.com/kromatv/react-native-tv/issues/54)
+
 ## [0.1.0-alpha.9](https://github.com/kromatv/react-native-tv/compare/react-native-tizen-v0.1.0-alpha.8...react-native-tizen-v0.1.0-alpha.9) (2026-12-22)
 
 
