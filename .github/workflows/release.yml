@@ -23,6 +23,9 @@ jobs:
   release-please:
     name: Release pull requests and draft releases
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    environment:
+      name: release
+      deployment: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
