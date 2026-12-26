@@ -131,7 +131,7 @@ canary scripts packs one as a dry run.
   permissions Contents, Issues and Pull requests set to read and write, and
   install it on this repository. Save its client ID as the Actions variable
   `RELEASE_APP_CLIENT_ID` and a private key as the secret
-  `RELEASE_APP_PRIVATE_KEY`.
+  `RELEASE_APP_PRIVATE_KEY` of the `release` environment.
 - Add the app to the bypass list of the `release tags` ruleset, which lets only
   admins create `react-native-*-v*` tags.
 - npm only lets a package that exists name a trusted publisher, so the first
@@ -139,6 +139,6 @@ canary scripts packs one as a dry run.
   `npm trust github @kromatv/<package> --file release.yml --repo kromatv/react-native-tv --env npm --allow-publish`
   made the workflow its only publisher, and `npm access set mfa=publish` makes
   the package refuse tokens. No npm token is stored in GitHub.
-- The `npm` environment deploys from `main` only.
+- The `npm` and `release` environments deploy from `main` only.
 - Make `CI result` and `Conventional title` required checks in the `main`
   ruleset.
