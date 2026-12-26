@@ -15,7 +15,7 @@ std::vector<KeyboardFocus *> &keyboards() {
 
 } // namespace
 
-KeyboardFocus::KeyboardFocus(Evas *evas) : evas_(evas) {
+KeyboardFocus::KeyboardFocus(Evas *evas, ImePanelListener onPanel) : evas_(evas), onPanel_(std::move(onPanel)) {
   keyboards().push_back(this);
 }
 
@@ -32,7 +32,7 @@ KeyboardFocus *KeyboardFocus::of(Evas *evas) {
 }
 
 ImeSession &KeyboardFocus::ime() {
-  if (!ime_) ime_ = std::make_unique<ImeSession>(evas_);
+  if (!ime_) ime_ = std::make_unique<ImeSession>(evas_, onPanel_);
   return *ime_;
 }
 

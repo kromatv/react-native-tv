@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  Keyboard,
   StyleSheet,
   Text,
   TextInput,
@@ -63,7 +64,7 @@ const FIELDS: readonly FieldSpec[] = [
  * Every TextInput behaviour a TV needs: Up and Down move a ring over the
  * fields, OK focuses the ringed one (the on-screen keyboard opens on a TV),
  * typing goes to the focused one, Back closes the keyboard and then leaves the
- * field. The events each field sends are listed on the right.
+ * field. The events each field and the keyboard send are listed on the right.
  */
 export function TextInputScreen() {
   const [ring, setRing] = useState(0);
@@ -71,6 +72,18 @@ export function TextInputScreen() {
   const [upper, setUpper] = useState('');
   const [log, addLog] = useEventLog();
   const inputs = useRef<Record<string, TextInput | null>>({});
+
+  useEffect(() => {
+    const shown = Keyboard.addListener('keyboardDidShow', ({ endCoordinates }) => {
+      const { screenX, screenY, width, height } = endCoordinates;
+      addLog(`keyboard shown, ${width}x${height} at ${screenX},${screenY}`);
+    });
+    const hidden = Keyboard.addListener('keyboardDidHide', () => addLog('keyboard hidden'));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, [addLog]);
 
   useTVEventHandler((event) => {
     if (event.eventKeyAction !== 1) return;

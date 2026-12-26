@@ -198,6 +198,9 @@ Tizen's repeat timer also builds a repeat's `keyname` from the modified symbol
 | Layouts (`NORMAL`, `EMAIL`, `URL`, `PHONENUMBER`, `NUMBERONLY` with signed and decimal variations, `PASSWORD`...), return keys (`DEFAULT`, `DONE`, `GO`, `JOIN`, `NEXT`, `SEARCH`, `SEND`...), autocapital types, input hints (`AUTO_COMPLETE`, `SENSITIVE_DATA`, `MULTILINE`) and `ECORE_IMF_INPUT_MODE_INVISIBLE` for passwords | D | `ecore-imf-1/Ecore_IMF.h:308`, `340` to `344`, `355` to `370`, `394` to `403`, `412` to `427`; [efl-entry] 3104 to 3107 |
 | A key handed to `ecore_imf_context_filter_event` is an `Ecore_IMF_Event_Key_Down` or `_Up` built from the `Ecore_Event_Key`; flutter-tizen copies its fields one by one | D | `ecore-imf-1/Ecore_IMF.h:729` to `742`; [ft-imc] 89 to 118 |
 | flutter-tizen ignores an empty preedit (the "pre-edit end stage") and lets the commit that follows replace the composition | D | [ft-text] 75 to 85, 101 to 111 |
+| `ECORE_IMF_INPUT_PANEL_STATE_EVENT` carries `WILL_SHOW` before the panel shows, `SHOW` after, `HIDE` "prior to the dismissal"; `ECORE_IMF_INPUT_PANEL_GEOMETRY_EVENT` is "called when the size of the input panel is changed" | D | [efl-imf-h] 128 to 131, 141 to 146 |
+| `ecore_imf_context_input_panel_geometry_get` gives the panel's top left corner, width and height; it writes nothing when the context's module does not implement it, so the four start at 0. Samsung's DALi and flutter-tizen read the panel's area that way | D | [efl-imf-h] 1876 to 1887; [efl-imf-ctx] 1183 to 1194; [dali-imc] 832 to 848; [ft-imc] 204 to 212 |
+| Focusing a field opens the Samsung keyboard; typing on it commits the text, accented letters included; Back closes it, `HIDE` arrives and the field keeps the keyboard; a second Back blurs the field | H: 2024 S93D, Tizen 9, release build | https://github.com/kromatv/react-native-tv/issues/54 |
 | Ubuntu's EFL 1.28.1 ships the `scim`, `wayland` and `xim` context modules; in the simulator's Xvfb the default context is `xim`, no input method server runs, and a key's `string` carries what the desktop keyboard typed | S | `rn-tizen simulator`, `Input method context: xim` in the log |
 | An empty textblock lays out one line of its default style (43 px at 28 px font) and a cursor at 0 has that line's height; it measures in the style's default font, not a run's | S | a probe against the simulator's EFL 1.28.1 |
 
@@ -335,7 +338,7 @@ Verified in simulator (**S**), with the shapes `useTVEventHandler` received:
 | Where | Problem | Tag |
 |-------|---------|-----|
 | `RemotePresses.cpp` | Step 4 (key down events, `enableKeyDownEvents`) and step 6 (`tag`) are not done | D |
-| `ImeSession.cpp` | Step 5 runs in the simulator against `xim` with no input method server; the TV's panel, commits, preedit, `Select` and `Cancel` are unverified | S, I |
+| `ImeSession.cpp` | Step 5 runs in the simulator against `xim` with no input method server; the TV's preedit, `Select`, `Cancel` and the panel's place are unverified | S, I |
 | `RemoteInput.cpp` | Grabbing is unverified for the chapter keys, `XF86AudioRecord`, `XF86ChannelGuide`, `XF86SimpleMenu`, `XF86Caption`; a failed grab now logs a warning | I |
 | `RemoteKeyMap.cpp` | `voice` is not a react-native-tvos event type; it is a Tizen addition | D [rntvos] |
 | `RemoteKeyMap.cpp` | `XF86Menu` appears on no Samsung TV remote table; it stays mapped for keyboards. `menu` also means Back on tvOS | I |
@@ -388,6 +391,8 @@ message at 64 KiB, and keeps the token mode 0600 in the state directory.
 | e-kr-mod | Tizen's keyrouter module, `src/e_mod_keyrouter_list.c` at `f621bb4`: https://git.tizen.org/cgit/platform/core/uifw/e-mod-tizen-keyrouter/tree/src/e_mod_keyrouter_list.c?id=f621bb493bbe1f1364638e40ce244766cc1d9e7e |
 | efl-up | Upstream EFL, same file: https://github.com/Enlightenment/efl/blob/ffb6f58fa93bcce65648345efe4cdbb07006db7a/src/lib/ecore_wl2/ecore_wl2_input.c |
 | ft-view, ft-window, ft-text, ft-imc | flutter-tizen embedder at `44c61a1`, `flutter/shell/platform/tizen/`: `flutter_tizen_view.cc`, `tizen_window_ecore_wl2.cc`, `channels/text_input_channel.cc`, `tizen_input_method_context.cc`: https://github.com/flutter-tizen/embedder/tree/44c61a1f069a11a166fbeef0cae17855e152ab40/flutter/shell/platform/tizen |
+| efl-imf-h, efl-imf-ctx | Upstream EFL v1.25.1, `src/lib/ecore_imf/`: `Ecore_IMF.h`, `ecore_imf_context.c`: https://github.com/Enlightenment/efl/tree/v1.25.1/src/lib/ecore_imf |
+| dali-imc | Samsung's DALi at `14ba894`, `dali/internal/input/ubuntu-x11/input-method-context-impl-x.cpp`: https://github.com/dalihub/dali-adaptor/blob/14ba8941e3eda04a381b5c930fba63437b80e57b/dali/internal/input/ubuntu-x11/input-method-context-impl-x.cpp |
 | efl-entry | Upstream EFL v1.25.1, `src/lib/edje/edje_entry.c`, Elementary's entry: https://github.com/Enlightenment/efl/blob/v1.25.1/src/lib/edje/edje_entry.c |
 | ft-234 | flutter-tizen engine PR #234: https://github.com/flutter-tizen/engine/pull/234 |
 | ft-124 | flutter-tizen engine PR #124: https://github.com/flutter-tizen/engine/pull/124 |

@@ -36,6 +36,8 @@ Paths: `RN/` is react-native-tvos 0.88.0-0 in `node_modules`, `RA/` its
 | Android's shadow node measures through the TextLayoutManager's `measureCachedSpannableById` and `measureLines`; its state serializes to a `MapBuffer` | D | same directory, `AndroidTextInputShadowNode.cpp:42`, `96`, `AndroidTextInputState.cpp:19` to `37` |
 | `Props::getDiffProps` and `getDiffPropsImplementationTarget`, which `AndroidTextInputProps.h` overrides, exist only under `RN_SERIALIZABLE_STATE`, which React Native defines for Android builds alone | D | `RC/core/Props.h:62` to `75`; `RN/ReactCommon/cmake-utils/react-native-flags.cmake:32` to `33` |
 | The Android view config's `topChange`, `topFocus`, `topBlur`, `topSelectionChange` and `topContentSizeChange` come from the base Android config | D | `RN/Libraries/NativeComponent/BaseViewConfig.android.js:28`, `134`, `140`, `179`, `188` |
+| `Keyboard` listens to the device events `keyboardDidShow` and `keyboardDidHide` outside iOS, and answers `isVisible()` and `metrics()` from them; `KeyboardAvoidingView` moves its content by what lies below `endCoordinates.screenY` | D | `RN/Libraries/Components/Keyboard/Keyboard.js:72` to `83`, `131` to `138`; `KeyboardAvoidingView.js:89` to `108`, `220` to `221` |
+| `keyboardDidShow` goes out when the keyboard opens and again when its height changes, `keyboardDidHide` once when it closes. Both carry `{duration: 0, easing: 'keyboard', endCoordinates: {screenX, screenY, width, height}}` in dp: the keyboard's frame when open; `screenX` 0, `screenY` the view's height, the visible width and `height` 0 when closed | D | `RA/ReactRootView.java:893` to `942`, `1009` to `1023` |
 
 ## 2. What the host does
 
@@ -48,6 +50,7 @@ Paths: `RN/` is react-native-tvos 0.88.0-0 in `node_modules`, `RA/` its
 | Events and commands | Android's names, payloads, order and double event count, sent straight through the view's event emitter; `focus`, `blur`, `setTextAndSelection` with Android's event count rule; `autoFocus` on mount | `host/views/TextInputView.cpp` |
 | Keys | While a field has the keyboard, every key goes to it before the remote handler: to the input method first, then to the field. A key either uses, down or up, never becomes a remote event | `host/input/KeyboardFocus.*`, `RemotePresses.cpp`, `host/views/TextInputKeys.cpp` |
 | On-screen keyboard | One Ecore IMF context per window, made on the first focus as EFL's entry makes it; focus shows the panel unless `showSoftInputOnFocus` is false; the commit, preedit, delete-surrounding and surrounding callbacks edit the text; the caret's position and place are reported on every change | `host/input/ImeSession.cpp`, `ImeOptions.cpp` |
+| `Keyboard` | `keyboardDidShow` when the panel's state becomes `SHOW` and when an open panel changes place, `keyboardDidHide` when it becomes `HIDE`, also when a blur closed it, with Android's payload in points. A panel whose place the input method does not say covers nothing: `height` 0 and `screenY` 1080. The field keeps the keyboard when the panel closes; an app that wants otherwise blurs it in `keyboardDidHide`, and the Back that closed the panel still never reaches `BackHandler` | `host/input/KeyboardEvents.cpp`, `ImeSession.cpp` |
 | Native alert, error screen | They keep the keys: the field sees none while one shows | `host/ReactHost.cpp` |
 | UTF-8 | A value from JavaScript or the input method is decoded as the WHATWG Encoding Standard's UTF-8 decoder decodes, in its `replacement` mode: one U+FFFD for each maximal invalid subpart, so a truncated sequence never swallows the characters after it; overlong forms, surrogates and anything past U+10FFFF are invalid. Those constraints are Unicode's "Best Practices for Using U+FFFD" ([whatwg-enc], sections 4.1 and 8.1.1). `textTransform` decodes the same way | `host/text/Utf8.cpp` |
 
@@ -90,13 +93,13 @@ keys from `rn-tizen simulator key`, Ubuntu's EFL 1.28.1 and the `xim` context.
 
 | Where | Problem | Tag |
 |-------|---------|-----|
-| TV | The on-screen keyboard path (panel, commit, preedit, `Select`, `Cancel`) is untested on hardware | I |
+| TV | The panel, commits and Back work on hardware (tizen-input.md, section 10); preedit, `Select`, `Cancel`, `Keyboard`'s events and the place they carry are untested there | I |
 | `TextInputView` | Nested `<Text>` children draw in the field's own style, not their own | D |
 | `TextInputView` | No `onScroll`, no `selection` handles, no clipboard, no `contextMenuHidden` | D |
 | `TextInputKeys` | Hardware keys send `onKeyPress` as the soft keyboard does; Android sends none for them | D |
 | `TextInputShadowNode` | No baseline: `alignItems: 'baseline'` ignores the field (Android's uses `measureLines`) | D |
 | `ImeSession` | A key's device name cannot be read (tizen-input.md, section 3): any `Select` key acts as the IME's Done | I |
-| Simulator | `xim` has no input method server, so the IMF callbacks (commit, preedit) never run there | S |
+| Simulator | `xim` has no input method server, so the IMF callbacks (commit, preedit, panel state and place) never run there: the host's tests drive them with an input method of their own | S |
 
 ## 5. Checks for a TV
 
@@ -111,7 +114,10 @@ On the TV, from `example/`: `rn-tizen run --entry src/screens/text-input/main.ts
    first (`Cancel`), a second Back blurs, a third leaves the app.
 5. After Back closed the keyboard, OK opens it again.
 6. The keyboard's own Backspace deletes (as a key or a delete-surrounding).
-7. The app's log names the IMF context (`Input method context: ...`) and no
+7. The keyboard opening lists `keyboard shown` with the panel's frame, which
+   matches what covers the screen; closing it lists `keyboard hidden` once,
+   by Back and by Done.
+8. The app's log names the IMF context (`Input method context: ...`) and no
    warnings follow.
 
 ## Sources

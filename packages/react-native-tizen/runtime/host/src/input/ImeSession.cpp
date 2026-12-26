@@ -82,18 +82,22 @@ Ecore_IMF_Context *createContext(Evas *evas) {
 
 } // namespace
 
-ImeSession::ImeSession(Evas *evas) : context_(createContext(evas)) {
+ImeSession::ImeSession(Evas *evas, ImePanelListener onPanel)
+    : context_(createContext(evas)), onPanel_(std::move(onPanel)) {
   if (context_ == nullptr) return;
   ecore_imf_context_event_callback_add(context_, ECORE_IMF_CALLBACK_COMMIT, onCommit, this);
   ecore_imf_context_event_callback_add(context_, ECORE_IMF_CALLBACK_PREEDIT_CHANGED, onPreedit, this);
   ecore_imf_context_event_callback_add(context_, ECORE_IMF_CALLBACK_DELETE_SURROUNDING, onDeleteSurrounding, this);
   ecore_imf_context_retrieve_surrounding_callback_set(context_, onSurrounding, this);
   ecore_imf_context_input_panel_event_callback_add(context_, ECORE_IMF_INPUT_PANEL_STATE_EVENT, onPanelState, this);
+  ecore_imf_context_input_panel_event_callback_add(
+      context_, ECORE_IMF_INPUT_PANEL_GEOMETRY_EVENT, onPanelGeometry, this);
 }
 
 ImeSession::~ImeSession() {
   if (context_ == nullptr) return;
   end();
+  ecore_imf_context_input_panel_event_callback_del(context_, ECORE_IMF_INPUT_PANEL_GEOMETRY_EVENT, onPanelGeometry);
   ecore_imf_context_input_panel_event_callback_del(context_, ECORE_IMF_INPUT_PANEL_STATE_EVENT, onPanelState);
   ecore_imf_context_event_callback_del(context_, ECORE_IMF_CALLBACK_DELETE_SURROUNDING, onDeleteSurrounding);
   ecore_imf_context_event_callback_del(context_, ECORE_IMF_CALLBACK_PREEDIT_CHANGED, onPreedit);
@@ -207,6 +211,20 @@ void ImeSession::onPanelState(void *self, Ecore_IMF_Context *, int state) {
       session.client_ != nullptr) {
     session.client_->imePanelHidden();
   }
+  session.reportPanel();
+}
+
+void ImeSession::onPanelGeometry(void *self, Ecore_IMF_Context *, int) {
+  static_cast<ImeSession *>(self)->reportPanel();
+}
+
+void ImeSession::reportPanel() const {
+  if (!onPanel_) return;
+  if (panelState_ == ECORE_IMF_INPUT_PANEL_STATE_HIDE) onPanel_(std::nullopt);
+  if (panelState_ != ECORE_IMF_INPUT_PANEL_STATE_SHOW) return;
+  PixelRect panel;
+  ecore_imf_context_input_panel_geometry_get(context_, &panel.x, &panel.y, &panel.width, &panel.height);
+  onPanel_(panel);
 }
 
 } // namespace rntizen

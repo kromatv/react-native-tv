@@ -1,11 +1,13 @@
 #include "KeyboardFocus.h"
 
-#include <doctest/doctest.h>
+#include "Canvas.test.h"
+#include "InputMethod.test.h"
 
-#include <Ecore_Evas.h>
+#include <doctest/doctest.h>
 
 #include <bit>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -13,6 +15,8 @@
 namespace rntizen {
 
 namespace {
+
+using testing::Canvas;
 
 Evas *fakeCanvas(std::uintptr_t address) {
   return std::bit_cast<Evas *>(address);
@@ -50,27 +54,6 @@ class Field final : public KeyboardClient {
   bool takesKeys{true};
   std::vector<std::string> keys;
   int lost{0};
-};
-
-class Canvas {
- public:
-  Canvas() {
-    static const bool initialized = ecore_evas_init() > 0;
-    REQUIRE(initialized);
-    canvas_ = ecore_evas_buffer_new(100, 100);
-  }
-  ~Canvas() {
-    ecore_evas_free(canvas_);
-  }
-  Canvas(const Canvas &) = delete;
-  Canvas &operator=(const Canvas &) = delete;
-
-  Evas *evas() const {
-    return ecore_evas_get(canvas_);
-  }
-
- private:
-  Ecore_Evas *canvas_;
 };
 
 } // namespace
@@ -175,6 +158,42 @@ TEST_CASE("KeyboardFocus keeps a repeat the field refuses from the remote when t
   CHECK(focus.handleKey(left, false));
 
   CHECK(field.keys == std::vector<std::string>{"down Left", "repeat Left", "up Left"});
+}
+
+TEST_CASE("KeyboardFocus keeps a key the input method took from the remote after the field blurs, release included") {
+  const Canvas canvas;
+  const testing::InputMethodScope inputMethod;
+  KeyboardFocus focus(canvas.evas());
+  Field field;
+  const auto back = keyEvent("XF86Back", 166);
+  focus.focus(field, ImeOptions{});
+  inputMethod.changeState(ECORE_IMF_INPUT_PANEL_STATE_SHOW);
+  REQUIRE(focus.handleKey(back, true));
+
+  inputMethod.changeState(ECORE_IMF_INPUT_PANEL_STATE_HIDE);
+  focus.blur(field);
+
+  CHECK(focus.handleKey(back, false));
+  CHECK(field.keys.empty());
+  CHECK_FALSE(focus.handleKey(back, true));
+}
+
+TEST_CASE("KeyboardFocus says where the on-screen keyboard is, whichever field it types into") {
+  constexpr PixelRect keyboard{.x = 0, .y = 620, .width = 1920, .height = 460};
+  const Canvas canvas;
+  const testing::InputMethodScope inputMethod;
+  std::vector<std::optional<PixelRect>> panels;
+  KeyboardFocus focus(canvas.evas(), [&panels](const auto &panel) { panels.push_back(panel); });
+  Field first;
+  Field second;
+  inputMethod.place(keyboard);
+
+  focus.focus(first, ImeOptions{});
+  inputMethod.changeState(ECORE_IMF_INPUT_PANEL_STATE_SHOW);
+  focus.focus(second, ImeOptions{});
+  inputMethod.changeState(ECORE_IMF_INPUT_PANEL_STATE_HIDE);
+
+  CHECK(panels == std::vector<std::optional<PixelRect>>{keyboard, std::nullopt});
 }
 
 } // namespace rntizen
