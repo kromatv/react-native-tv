@@ -1,9 +1,13 @@
 #pragma once
 
+#include "../views/PixelGeometry.h"
+
 #include <Ecore_IMF.h>
 #include <Ecore_Input.h>
 #include <Evas.h>
 
+#include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -53,13 +57,18 @@ ImeOptions imeOptionsFor(
     bool secure,
     bool multiline);
 
+/// Hears of the on-screen keyboard, whichever field it types into: its place on
+/// the canvas when it opens, moves or changes size, empty when the input method
+/// does not say; nothing when it closes.
+using ImePanelListener = std::function<void(const std::optional<PixelRect> &panel)>;
+
 /// The canvas's Ecore IMF context, the documented way a native Tizen app
 /// reaches the TV's on-screen keyboard: one per window, created on the first
 /// edit, as Elementary's own entry and flutter-tizen do. One field edits
 /// through it at a time. Main thread only.
 class ImeSession final {
  public:
-  explicit ImeSession(Evas *evas);
+  explicit ImeSession(Evas *evas, ImePanelListener onPanel = {});
   ~ImeSession();
 
   ImeSession(const ImeSession &) = delete;
@@ -91,8 +100,11 @@ class ImeSession final {
   static void onDeleteSurrounding(void *self, Ecore_IMF_Context *context, void *info);
   static Eina_Bool onSurrounding(void *self, Ecore_IMF_Context *context, char **text, int *cursor);
   static void onPanelState(void *self, Ecore_IMF_Context *context, int state);
+  static void onPanelGeometry(void *self, Ecore_IMF_Context *context, int value);
+  void reportPanel() const;
 
   Ecore_IMF_Context *context_{nullptr};
+  const ImePanelListener onPanel_;
   ImeClient *client_{nullptr};
   Ecore_IMF_Input_Panel_State panelState_{ECORE_IMF_INPUT_PANEL_STATE_HIDE};
 };

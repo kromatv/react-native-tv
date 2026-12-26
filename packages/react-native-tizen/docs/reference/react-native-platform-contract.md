@@ -248,7 +248,7 @@ simulator log, 2026-11-03), none of them called on `tizen`:
 |--------|--------------------|--------|
 | `SoundManager` | `playTouchSound` runs only when `Platform.OS === 'android'` | doc: `RN/Libraries/Pressability/Pressability.js:482,823`, `RN/Libraries/Components/Touchable/Touchable.js:813` |
 | `FrameRateLogger` | every call is `NativeFrameRateLogger?.` | doc: `RN/Libraries/Interaction/FrameRateLogger.js:42-60` |
-| `KeyboardObserver` | handed to `NativeEventEmitter` on iOS only | doc: `RN/Libraries/Components/Keyboard/Keyboard.js:76` |
+| `KeyboardObserver` | handed to `NativeEventEmitter` on iOS only; the host sends `keyboardDidShow` and `keyboardDidHide` as device events ([text-input.md](text-input.md), section 2) | doc: `RN/Libraries/Components/Keyboard/Keyboard.js:76` |
 | `AccessibilityInfo`, `IntentAndroid` | used on `android` only; `tizen` takes the iOS branch, served by `AccessibilityManager` and `LinkingManager` | doc: `RN/Libraries/Components/AccessibilityInfo/AccessibilityInfo.js:50`, `RN/Libraries/Linking/Linking.js:26,51` |
 | `TVNavigationEventEmitter` | required on iOS only; elsewhere TV events are device events | doc: `RN/Libraries/Components/TV/TVEventHandler.js:50` |
 

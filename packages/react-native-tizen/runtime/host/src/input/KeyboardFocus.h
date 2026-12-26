@@ -30,7 +30,8 @@ class KeyboardClient : public ImeClient {
 /// before the views and after them.
 class KeyboardFocus final {
  public:
-  explicit KeyboardFocus(Evas *evas);
+  /// Tells `onPanel` where the on-screen keyboard is, whichever field it types into.
+  explicit KeyboardFocus(Evas *evas, ImePanelListener onPanel = {});
   ~KeyboardFocus();
 
   KeyboardFocus(const KeyboardFocus &) = delete;
@@ -56,6 +57,7 @@ class KeyboardFocus final {
   enum class Taker { InputMethod, Field };
 
   Evas *const evas_;
+  const ImePanelListener onPanel_;
   std::unique_ptr<ImeSession> ime_;
   KeyboardClient *focused_{nullptr};
   std::unordered_map<unsigned int, Taker> takenKeys_;

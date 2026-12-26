@@ -1,21 +1,37 @@
 #include "ReactHost.h"
 
 #include "HostWindow.h"
+#include "input/KeyboardEvents.h"
 #include "tv/ScreenSize.h"
 #include "views/ModalHostView.h"
 
 #include <efl_extension.h>
 
 #include <string>
+#include <utility>
 
 namespace rntizen {
+
+namespace {
+
+facebook::react::Size windowSize(const DeviceProfile &device) {
+  return {
+      .width = static_cast<facebook::react::Float>(device.screenWidth),
+      .height = static_cast<facebook::react::Float>(device.screenHeight)};
+}
+
+} // namespace
 
 void ReactHost::createWindow() {
   window_ = createHostWindow(config_.appKey, device_.screenWidth, device_.screenHeight);
   const auto size = fitWindowToScreen(window_, config_.uhd, {device_.screenWidth, device_.screenHeight});
   device_.screenWidth = size.width;
   device_.screenHeight = size.height;
-  keyboardFocus_ = std::make_unique<KeyboardFocus>(evas_object_evas_get(window_));
+  keyboardFocus_ = std::make_unique<KeyboardFocus>(
+      evas_object_evas_get(window_),
+      keyboardEvents(windowSize(device_), [this](const std::string &eventName, folly::dynamic payload) {
+        emitDeviceEvent(eventName, std::move(payload));
+      }));
   textMeasurer_ = std::make_shared<EvasTextMeasurer>();
   overlays_.errorScreen = std::make_unique<ErrorScreen>(evas_object_evas_get(window_));
   overlays_.alertDialog = std::make_unique<AlertDialog>(evas_object_evas_get(window_));
@@ -41,10 +57,7 @@ void ReactHost::routeInput() {
 }
 
 void ReactHost::startSurface() {
-  presenter_->startSurface(
-      config_.appKey,
-      {.width = static_cast<facebook::react::Float>(device_.screenWidth),
-       .height = static_cast<facebook::react::Float>(device_.screenHeight)});
+  presenter_->startSurface(config_.appKey, windowSize(device_));
 }
 
 void ReactHost::emitDeviceEvent(const std::string &eventName, folly::dynamic payload) {
