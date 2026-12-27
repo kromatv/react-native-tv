@@ -178,7 +178,7 @@ jobs:
           simulator() { bun src/cli/main.ts simulator "$@"; }
           simulator run --project example --no-logs
           simulator key Down
-          simulator screenshot "$RUNNER_TEMP/example.png"
+          simulator screenshot --out "$RUNNER_TEMP/example.png"
           simulator status
           simulator stop
       - if: inputs.simulator
