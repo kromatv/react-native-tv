@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-alpha.3](https://github.com/kromatv/react-native-tv/compare/react-native-tv-v0.1.0-alpha.2...react-native-tv-v0.1.0-alpha.3) (2026-12-27)
+
+
+### Documentation
+
+* **readme:** show one app on every TV at the top of the npm page ([#71](https://github.com/kromatv/react-native-tv/issues/71)) ([ceb46bb](https://github.com/kromatv/react-native-tv/commit/ceb46bbcb6607a5c7579942afd6dccaf6fd20f22))
+
 ## [0.1.0-alpha.2](https://github.com/kromatv/react-native-tv/compare/react-native-tv-v0.1.0-alpha.1...react-native-tv-v0.1.0-alpha.2) (2026-11-13)
 
 
