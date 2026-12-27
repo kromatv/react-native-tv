@@ -1,36 +1,36 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { captureProcessOutput } from '../fakes.fixtures.ts';
-import * as machine from '../simulator/machine.ts';
+import * as appLog from '../simulator/app-log.ts';
+import { requireSupportedSystem } from '../simulator/requirements.ts';
 import * as simulator from '../simulator/simulator.ts';
 import * as runtimes from '../simulator/simulator-runtime.ts';
-import * as viewer from '../simulator/viewer.ts';
+import { startApp, stopApp } from '../simulator/start-app.ts';
+import { tvEnvironment } from '../simulator/tv-profile.ts';
+import { showWindow } from '../simulator/window.ts';
 import { simulatorCommand } from './simulator.ts';
 import * as simulatorRun from './simulator-run.ts';
 import * as status from './simulator-status.ts';
 
-vi.mock('../simulator/machine.ts', () => ({
-  deleteMachine: vi.fn(),
-  requireMachine: vi.fn(),
-  requireRunningMachine: vi.fn(),
+vi.mock('../simulator/app-log.ts', () => ({
+  crashReport: vi.fn(() => 'thread 1\n'),
+  printLog: vi.fn(),
 }));
+vi.mock('../simulator/requirements.ts', () => ({ requireSupportedSystem: vi.fn() }));
+vi.mock('../simulator/start-app.ts', () => ({
+  startApp: vi.fn(async () => 4242),
+  stopApp: vi.fn(),
+}));
+vi.mock('../simulator/window.ts', () => ({ showWindow: vi.fn() }));
 vi.mock('../simulator/simulator.ts', () => ({
-  crashReport: vi.fn(async () => 'thread 1\n'),
   openUrl: vi.fn(),
   pressKeys: vi.fn(),
   pushFile: vi.fn(),
-  printLog: vi.fn(),
   saveScreenshot: vi.fn(async (_instance: unknown, path: string) => path),
   sendControl: vi.fn(),
   sendLifecycle: vi.fn(),
-  startApp: vi.fn(async () => 4242),
-  stopSimulator: vi.fn(),
 }));
 vi.mock('../simulator/simulator-runtime.ts', () => ({
-  cleanSimulatorRuntimes: vi.fn(async () => ['0123456789ab']),
-}));
-vi.mock('../simulator/viewer.ts', () => ({
-  startViewer: vi.fn(async () => 'http://127.0.0.1:6080/'),
-  openInBrowser: vi.fn(),
+  cleanSimulatorRuntimes: vi.fn(() => ['0123456789ab']),
 }));
 vi.mock('./simulator-run.ts', () => ({
   runInSimulator: vi.fn(),
@@ -69,23 +69,21 @@ describe('rn-tizen simulator', () => {
   });
 
   it('checks what this computer can run before it acts', async () => {
-    vi.mocked(machine.requireMachine).mockImplementationOnce(() => {
-      throw new Error('Lima is not installed');
+    vi.mocked(requireSupportedSystem).mockImplementationOnce(() => {
+      throw new Error('macOS and Linux');
     });
 
-    await expect(simulate('status')).rejects.toThrow('Lima is not installed');
+    await expect(simulate('status')).rejects.toThrow('macOS and Linux');
     expect(status.printSimulatorStatus).not.toHaveBeenCalled();
   });
 
   it('presses keys on the chosen instance, in order', async () => {
     await simulate('key', 'Down', 'Enter', '--instance', 'ts');
 
-    expect(machine.requireRunningMachine).toHaveBeenCalled();
-    expect(simulator.pressKeys).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.objectContaining({ name: 'ts' }),
-      ['Down', 'Enter'],
-    );
+    expect(simulator.pressKeys).toHaveBeenCalledWith(expect.objectContaining({ name: 'ts' }), [
+      'Down',
+      'Enter',
+    ]);
     expect(output.stdout()).toContain('Down Enter');
   });
 
@@ -99,7 +97,6 @@ describe('rn-tizen simulator', () => {
     await simulate('pause');
 
     expect(simulator.sendLifecycle).toHaveBeenCalledWith(
-      expect.anything(),
       expect.objectContaining({ name: 'env-one' }),
       'pause',
     );
@@ -107,32 +104,40 @@ describe('rn-tizen simulator', () => {
 
   it.each([
     ['resume', () => simulator.sendLifecycle],
-    ['stop', () => simulator.stopSimulator],
-    ['restart', () => simulator.startApp],
-  ])('runs %s in the running VM', async (action, mock) => {
+    ['stop', () => stopApp],
+    ['restart', () => startApp],
+  ])('runs %s', async (action, mock) => {
     await simulate(action);
 
     expect(mock()).toHaveBeenCalled();
   });
 
-  it('opens a deep link, a tile and a voice command', async () => {
+  it('opens a deep link', async () => {
     await simulate('open-url', 'app://a');
+
+    expect(simulator.openUrl).toHaveBeenCalledWith(expect.anything(), 'app://a');
+  });
+
+  it('restarts the app as the TV asked for', async () => {
+    await simulate('restart', '--tv', '2019');
+
+    expect(startApp).toHaveBeenCalledWith(expect.anything(), tvEnvironment('2019'));
+  });
+
+  it('sends a Smart Hub tile and a voice command as the TV does', async () => {
     await simulate('tile', 'app://b');
     await simulate('voice', '{"type":"pause"}');
 
-    expect(simulator.openUrl).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'app://a');
-    expect(simulator.sendControl).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      'tile',
-      'app://b',
-    );
-    expect(simulator.sendControl).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      'voice',
+    expect(simulator.sendControl).toHaveBeenCalledWith(expect.anything(), 'tile', ['app://b']);
+    expect(simulator.sendControl).toHaveBeenCalledWith(expect.anything(), 'voice', [
       '{"type":"pause"}',
-    );
+    ]);
+  });
+
+  it('types text into the focused field', async () => {
+    await simulate('text', 'Blade', 'Runner');
+
+    expect(simulator.sendControl).toHaveBeenCalledWith(expect.anything(), 'text', ['Blade Runner']);
   });
 
   it("copies a file into the app's data, given where it goes", async () => {
@@ -167,24 +172,24 @@ describe('rn-tizen simulator', () => {
     );
   });
 
-  it('opens the live screen in the browser', async () => {
-    await simulate('view');
+  it('shows the screen in a window', async () => {
+    await simulate('view', '--instance', 'ts');
 
-    expect(viewer.openInBrowser).toHaveBeenCalledWith(expect.anything(), 'http://127.0.0.1:6080/');
+    expect(showWindow).toHaveBeenCalledWith(expect.objectContaining({ name: 'ts' }));
     expect(output.stdout()).toContain('Arrows, Enter and Esc work as the remote');
   });
 
   it('prints the log with the number of lines asked for', async () => {
     await simulate('logs', '-n', '50', '-f');
 
-    expect(simulator.printLog).toHaveBeenCalledWith(expect.anything(), { lines: 50, follow: true });
+    expect(appLog.printLog).toHaveBeenCalledWith(expect.anything(), { lines: 50, follow: true });
   });
 
   it('refuses a number of lines that is not one', async () => {
     await expect(simulate('logs', '-n', 'many')).rejects.toThrow(
       '--lines must be a whole number of lines, got many',
     );
-    expect(simulator.printLog).not.toHaveBeenCalled();
+    expect(appLog.printLog).not.toHaveBeenCalled();
   });
 
   it('prints the last crash', async () => {
@@ -198,12 +203,6 @@ describe('rn-tizen simulator', () => {
 
     expect(runtimes.cleanSimulatorRuntimes).toHaveBeenCalled();
     expect(output.stdout()).toContain('removed 0123456789ab');
-  });
-
-  it('deletes the VM', async () => {
-    await simulate('delete');
-
-    expect(machine.deleteMachine).toHaveBeenCalled();
   });
 
   it('hands run, build, pack and status to their own modules', async () => {

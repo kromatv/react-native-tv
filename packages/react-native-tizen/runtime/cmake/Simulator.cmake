@@ -1,10 +1,10 @@
-# The build for simulator/: Linux standing in for a TV. The Tizen
-# native API comes from the distribution's EFL and libcurl plus the shims in
-# simulator/shims, under the target and function TizenNativeApi.cmake defines
-# for a TV, so host/ builds unchanged.
+# The build for `rn-tizen simulator`: a computer standing in for a TV. The
+# graphics are a TV's own, EFL's (cmake/Efl.cmake); simulator/shims stands in for
+# the rest of the Tizen native API, under the target and function
+# TizenNativeApi.cmake defines for a TV, so host/ builds unchanged.
 
-if(CMAKE_CROSSCOMPILING OR NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  message(FATAL_ERROR "RN_TIZEN_SIMULATOR builds natively on Linux: a Linux computer, or the simulator's VM on a Mac.")
+if(CMAKE_CROSSCOMPILING OR NOT CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin)$")
+  message(FATAL_ERROR "RN_TIZEN_SIMULATOR builds natively on Linux and macOS, not on ${CMAKE_SYSTEM_NAME}.")
 endif()
 
 if(NOT RN_TIZEN_CACHE_DIR)
@@ -17,35 +17,45 @@ if(NOT RN_TIZEN_CACHE_DIR)
   endif()
 endif()
 
+include("${CMAKE_CURRENT_LIST_DIR}/Efl.cmake")
+find_package(CURL REQUIRED)
+
 set(_simulator_dir "${CMAKE_CURRENT_LIST_DIR}/../../simulator")
 
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(RN_TIZEN_SIMULATOR_EFL REQUIRED IMPORTED_TARGET elementary ecore ecore-evas ecore-imf ecore-input evas eina eo)
-pkg_check_modules(RN_TIZEN_SIMULATOR_CURL REQUIRED IMPORTED_TARGET libcurl)
+# What an app runs on goes to one directory, which `rn-tizen simulator pack`
+# archives with the licence texts beside it: the launcher and the libraries it
+# finds in its own directory.
+set(RN_TIZEN_SIMULATOR_OUTPUT "${CMAKE_BINARY_DIR}/app")
+set(RN_TIZEN_SIMULATOR_LICENSES "${CMAKE_BINARY_DIR}/licenses")
+get_target_property(_efl_file rn_tizen_efl IMPORTED_LOCATION)
+cmake_path(GET _efl_file PARENT_PATH _efl_directory)
+file(COPY "${_efl_file}" DESTINATION "${RN_TIZEN_SIMULATOR_OUTPUT}")
+file(COPY "${_efl_directory}/licenses/" DESTINATION "${RN_TIZEN_SIMULATOR_LICENSES}")
+if(APPLE)
+  set(RN_TIZEN_SIMULATOR_RPATH "@loader_path")
+else()
+  set(RN_TIZEN_SIMULATOR_RPATH "$ORIGIN")
+endif()
 
-# Ubuntu's evas.pc names /usr/include/ector-1, which no package installs, and
-# CMake refuses an imported target with a missing include directory.
-get_target_property(_efl_include_dirs PkgConfig::RN_TIZEN_SIMULATOR_EFL INTERFACE_INCLUDE_DIRECTORIES)
-set(_efl_existing_include_dirs "")
-foreach(_dir IN LISTS _efl_include_dirs)
-  if(IS_DIRECTORY "${_dir}")
-    list(APPEND _efl_existing_include_dirs "${_dir}")
-  endif()
-endforeach()
-set_target_properties(PkgConfig::RN_TIZEN_SIMULATOR_EFL PROPERTIES
-  INTERFACE_INCLUDE_DIRECTORIES "${_efl_existing_include_dirs}")
+function(rn_tizen_simulator_binary target)
+  set_target_properties(${target} PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${RN_TIZEN_SIMULATOR_OUTPUT}"
+    LIBRARY_OUTPUT_DIRECTORY "${RN_TIZEN_SIMULATOR_OUTPUT}"
+    BUILD_WITH_INSTALL_RPATH ON
+    INSTALL_RPATH "${RN_TIZEN_SIMULATOR_RPATH}")
+endfunction()
 
 add_subdirectory("${_simulator_dir}/shims" "${CMAKE_BINARY_DIR}/simulator/shims")
 
-# A TV build links with --no-undefined too (toolchain/tizen.cmake): a host
-# source the build misses must fail the link, not the app's start.
-string(APPEND CMAKE_SHARED_LINKER_FLAGS " -Wl,--no-undefined")
-
-# x86-64 has no inline atomics as wide as React Native's optional numbers.
 add_library(TizenNativeAPI INTERFACE)
-target_link_libraries(TizenNativeAPI INTERFACE
-  PkgConfig::RN_TIZEN_SIMULATOR_EFL PkgConfig::RN_TIZEN_SIMULATOR_CURL rn-tizen-simulator-shims
-  "-Wl,--push-state,--as-needed,-latomic,--pop-state")
+target_link_libraries(TizenNativeAPI INTERFACE rn_tizen_efl CURL::libcurl rn-tizen-simulator-shims)
+if(NOT APPLE)
+  # A TV build links with --no-undefined too (toolchain/tizen.cmake): a host
+  # source the build misses must fail the link, not the app's start.
+  string(APPEND CMAKE_SHARED_LINKER_FLAGS " -Wl,--no-undefined")
+  # x86-64 has no inline atomics as wide as React Native's optional numbers.
+  target_link_libraries(TizenNativeAPI INTERFACE "-Wl,--push-state,--as-needed,-latomic,--pop-state")
+endif()
 
 set(RN_TIZEN_SIMULATOR_LIBRARIES
   elementary ecore ecore_evas ecore_imf ecore_input evas eina eo efl-extension dlog curl
@@ -59,6 +69,3 @@ function(target_link_tizen_libraries target)
   endforeach()
   target_link_libraries(${target} PRIVATE TizenNativeAPI)
 endfunction()
-
-add_subdirectory("${_simulator_dir}/launcher" "${CMAKE_BINARY_DIR}/simulator/launcher")
-add_subdirectory("${_simulator_dir}/compositor" "${CMAKE_BINARY_DIR}/simulator/compositor")

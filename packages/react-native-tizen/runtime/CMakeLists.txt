@@ -1,4 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
+set(CMAKE_OSX_DEPLOYMENT_TARGET 14.0 CACHE STRING "The oldest macOS the simulator runs on")
 project(react_native_tizen LANGUAGES C CXX ASM)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -12,7 +13,7 @@ if(RN_TIZEN_CCACHE)
   set(CMAKE_CXX_COMPILER_LAUNCHER "${RN_TIZEN_CCACHE}")
 endif()
 
-option(RN_TIZEN_SIMULATOR "Build for the Linux simulator in ../simulator instead of a TV" OFF)
+option(RN_TIZEN_SIMULATOR "Build for the simulator in ../simulator instead of a TV" OFF)
 option(RN_TIZEN_TESTS "Build the host's tests, rn-tizen-host-tests (simulator builds only)" OFF)
 option(RN_TIZEN_COVERAGE "Instrument the host and its tests for llvm-cov" OFF)
 # A development runtime talks to a dev server (host/devsupport) and has Hermes'
@@ -22,6 +23,12 @@ option(RN_TIZEN_DEVELOPMENT "Build the development runtime: dev server tooling a
 set(REACT_NATIVE_DIR "" CACHE PATH "The react-native package the app depends on")
 if(NOT EXISTS "${REACT_NATIVE_DIR}/ReactCommon")
   message(FATAL_ERROR "REACT_NATIVE_DIR must be a react-native package, got '${REACT_NATIVE_DIR}'")
+endif()
+
+if(APPLE)
+  set(RN_TIZEN_DROP_UNUSED_CODE "LINKER:-dead_strip")
+else()
+  set(RN_TIZEN_DROP_UNUSED_CODE "LINKER:--gc-sections")
 endif()
 
 find_package(Threads REQUIRED)
@@ -51,4 +58,8 @@ add_subdirectory(platform)
 add_subdirectory(host)
 target_link_libraries(rn_tizen_host PUBLIC rn_tizen_icuuc)
 target_link_libraries(react-native-tizen PRIVATE rn_tizen_icuuc)
+if(RN_TIZEN_SIMULATOR)
+  rn_tizen_simulator_binary(react-native-tizen)
+  add_subdirectory(../simulator/launcher "${CMAKE_BINARY_DIR}/simulator/launcher")
+endif()
 include(cmake/Libraries.cmake)

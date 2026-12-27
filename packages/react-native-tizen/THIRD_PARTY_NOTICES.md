@@ -48,6 +48,30 @@ app's.
 
 The simulator headers are built into the simulator only, never into a package.
 
+## In a simulator runtime only
+
+The archive `rn-tizen simulator pack` writes holds this file, the components of
+the first table, and those below, each with its own licence text in `licenses/`.
+The source of each is where `runtime/efl/dependencies.json`,
+`runtime/efl/subprojects/` and `simulator/launcher/CMakeLists.txt` download it
+from, and `runtime/efl/efl.patch` is every change made to EFL.
+
+| Component | Version | Licence |
+|---|---|---|
+| EFL: Eina, Eo, Efl, Emile, Eet, Ector, Evas, Ecore | 1.28.1 | LGPL-2.1 for Eina, Efl and Emile, FTL for Ector, BSD-2-Clause for the others |
+| HarfBuzz | 13.0.1 | MIT-Modern-Variant (Old MIT) |
+| FreeType | 2.15.0 | FTL |
+| Fontconfig | 2.18.3 | HPND |
+| FriBidi | 1.0.18 | LGPL-2.1-or-later |
+| GIFLIB | 6.1.3 | MIT |
+| libjpeg-turbo | 3.2.0 | IJG and BSD-3-Clause |
+| libpng | 1.6.59 | libpng-2.0 |
+| libwebp | 1.6.0 | BSD-3-Clause |
+| LuaJIT | 2.1 | MIT |
+| Expat | 2.8.5 | MIT |
+| zlib | 1.4 | Zlib |
+| SDL | 3.4.14 | Zlib |
+
 ## Licence texts
 
 ### MIT: React Native

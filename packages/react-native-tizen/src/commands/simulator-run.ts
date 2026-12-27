@@ -1,7 +1,6 @@
 import { existsSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { loadAppProject, type AppProject } from '../app/app-project.ts';
-import { claimTizenDir } from '../app/tizen-dir.ts';
 import { entryPath, type CommandContext } from '../cli/command.ts';
 import { parseLevel, untilInterrupted } from '../cli/log-level-option.ts';
 import { parsePort } from '../cli/log-options.ts';
@@ -9,21 +8,22 @@ import { FixableError } from '../errors.ts';
 import { Reporter } from '../cli/reporter.ts';
 import { LogPrinter } from '../logs/log-printer.ts';
 import { listenForLogs, type LogServer } from '../logs/log-server.ts';
-import { bundleDir, bundleStep, appSetupSteps } from '../pipeline/package-steps.ts';
+import { bundleStep, appSetupSteps } from '../pipeline/package-steps.ts';
 import { devServerBundleStep } from '../package/dev-server-bundle.ts';
 import { simulatorCommandLine, type SimulatorInstance } from '../simulator/instance.ts';
+import { instanceFiles } from '../simulator/paths.ts';
 import {
   compileSimulatorRuntime,
   packSimulatorRuntime,
   readySimulatorRuntime,
   type RuntimeOrigin,
 } from '../simulator/prebuilt-runtime.ts';
-import { ensureMachine, hostAddress, type MachinePreparation } from '../simulator/machine.ts';
-import { startApp } from '../simulator/simulator.ts';
+import { requireToRun } from '../simulator/requirements.ts';
+import { startApp } from '../simulator/start-app.ts';
 import { ensureIcuData } from '../runtime/icu-data.ts';
 import { stageApp, type SimulatorBundle } from '../simulator/stage-app.ts';
 import { tvEnvironment } from '../simulator/tv-profile.ts';
-import { openInBrowser, startViewer, viewerUrl } from '../simulator/viewer.ts';
+import { showWindow } from '../simulator/window.ts';
 
 /** The flags `rn-tizen simulator run` and `build` read. */
 export interface SimulatorRunFlags {
@@ -32,18 +32,15 @@ export interface SimulatorRunFlags {
   readonly bundle?: string;
   readonly gui?: boolean;
   readonly 'no-logs'?: boolean;
+  readonly tv?: string;
   readonly 'log-port'?: string;
   readonly 'dev-server'?: string;
   readonly level?: string;
-  readonly tv?: string;
 }
 
-const PREPARATION_SUMMARY: Readonly<Record<MachinePreparation, string>> = {
-  here: 'this computer',
-  created: 'VM created and provisioned',
-  started: 'VM started',
-  running: 'VM running',
-};
+const THIS_COMPUTER = '127.0.0.1';
+
+const SYSTEM = process.platform === 'darwin' ? 'macOS' : 'Linux';
 
 const ORIGIN_SUMMARY: Readonly<Record<RuntimeOrigin, string>> = {
   built: '',
@@ -85,15 +82,13 @@ export async function prepareSimulator(
 ): Promise<PreparedApp> {
   const app = openApp(reporter, flags, context);
   if (flags.bundle === undefined) await appSetupSteps(reporter, app);
-  await reporter.step(
-    'Simulator',
-    (task) => ensureMachine(task, app),
-    (preparation) => PREPARATION_SUMMARY[preparation],
-  );
   const runtime = await reporter.step(
     'Simulator runtime',
-    (task) => ready(task, app, waitNote(reporter)),
-    ({ key, origin }) => `${process.arch} Linux, ${key}${ORIGIN_SUMMARY[origin]}`,
+    async (task) => {
+      await requireToRun(task);
+      return ready(task, app, waitNote(reporter));
+    },
+    ({ key, origin }) => `${process.arch} ${SYSTEM}, ${key}${ORIGIN_SUMMARY[origin]}`,
   );
   return { app, runtime: runtime.key };
 }
@@ -130,16 +125,11 @@ function givenBytecode(path: string): SimulatorBundle {
   );
 }
 
-function describeInstance(instance: SimulatorInstance): string {
-  return `${instance.name}  screen :${instance.display}, live screen ${viewerUrl(instance)}`;
-}
-
 function listenForInstanceLogs(
   instance: SimulatorInstance,
-  flags: SimulatorRunFlags,
+  port: number,
   printer: LogPrinter,
 ): Promise<LogServer> {
-  const port = parsePort(flags['log-port'], '--log-port', 'simulator', instance.logPort);
   const busy = `Another \`${simulatorCommandLine('run', instance.name)}\` is probably printing its logs: stop it, pass --no-logs, or pass --log-port <port>.`;
   return listenForLogs(port, printer, { inUseHint: busy });
 }
@@ -149,21 +139,22 @@ async function simulatorBundle(
   flags: SimulatorRunFlags,
   app: AppProject,
   context: CommandContext,
+  instance: SimulatorInstance,
 ): Promise<SimulatorBundle> {
   const devServer = flags['dev-server'];
+  const outDir = instanceFiles(instance.name).bundle;
   if (devServer !== undefined) {
-    claimTizenDir(app.tizenDir);
-    return devServerBundleStep(reporter, app, bundleDir(app), devServer, hostAddress);
+    return devServerBundleStep(reporter, app, outDir, devServer, async () => THIS_COMPUTER);
   }
   if (flags.bundle !== undefined) return givenBytecode(resolve(context.cwd, flags.bundle));
-  return bundleStep(reporter, app);
+  return bundleStep(reporter, app, outDir);
 }
 
 /**
  * `rn-tizen simulator run`: builds what changed, bundles the app, starts it on
  * the virtual TV of `instance` and prints its logs until Ctrl+C. The app keeps
- * running after that, for `key`, `screenshot` and `view`; no other instance
- * is touched.
+ * running after that, for `key`, `screenshot`, `view` and `perf`; no other
+ * instance is touched.
  */
 export async function runInSimulator(
   reporter: Reporter,
@@ -174,33 +165,24 @@ export async function runInSimulator(
   const tv = tvEnvironment(flags.tv);
   const minimum = parseLevel(flags.level, 'simulator');
   const printer = new LogPrinter({ paint: reporter.paint, minimum, held: true });
+  const port = parsePort(flags['log-port'], '--log-port', 'simulator', instance.logPort);
   const server: LogServer | null =
-    flags['no-logs'] === true ? null : await listenForInstanceLogs(instance, flags, printer);
+    flags['no-logs'] === true ? null : await listenForInstanceLogs(instance, port, printer);
   try {
-    reporter.field('Instance', describeInstance(instance));
+    reporter.field('Instance', instance.name);
     const { app, runtime } = await prepareSimulator(reporter, flags, context);
-    const bundle: SimulatorBundle = await simulatorBundle(reporter, flags, app, context);
+    const bundle: SimulatorBundle = await simulatorBundle(reporter, flags, app, context, instance);
     await reporter.step(
       'Start',
       async (task) => {
-        const log = server === null ? null : { host: await hostAddress(task), port: server.port };
+        const log = { host: THIS_COMPUTER, port: server?.port ?? port };
         const icuData = await ensureIcuData(task, app.config.locales);
         await stageApp(instance, app, bundle, log, { key: runtime, icuData });
-        return startApp(task, instance, tv);
+        return startApp(instance, tv);
       },
       (pid) => `pid ${pid}`,
     );
-    if (flags.gui === true) {
-      await reporter.step(
-        'Live screen',
-        async (task) => {
-          const url = await startViewer(task, instance);
-          await openInBrowser(task, url);
-          return url;
-        },
-        (url) => url,
-      );
-    }
+    if (flags.gui === true) showWindow(instance);
     if (server === null) return;
     reporter.line();
     reporter.note('Logs from the simulator. Ctrl+C stops printing them; the app keeps running.');

@@ -27,9 +27,15 @@ std::vector<std::string> cpuArchitectures() {
   return {system.machine};
 }
 
+#if defined(__APPLE__)
+constexpr clockid_t kClockThatCountsSleep = CLOCK_MONOTONIC;
+#else
+constexpr clockid_t kClockThatCountsSleep = CLOCK_BOOTTIME;
+#endif
+
 double uptimeMilliseconds() {
   timespec time{};
-  clock_gettime(CLOCK_BOOTTIME, &time);
+  clock_gettime(kClockThatCountsSleep, &time);
   return static_cast<double>(time.tv_sec) * 1000.0 + static_cast<double>(time.tv_nsec) / 1e6;
 }
 

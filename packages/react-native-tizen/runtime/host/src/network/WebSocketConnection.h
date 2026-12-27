@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../threading/ThreadWaker.h"
 #include "WebSocketFrame.h"
 
 #include <atomic>
@@ -67,14 +68,13 @@ class WebSocketConnection final {
   bool readFrames(Session &session, Incoming &incoming, const std::optional<Closing> &closing) const;
   void onServerClose(Session &session, const WebSocketFrame &frame, const std::optional<Closing> &closing) const;
   void onMessageFrame(Incoming &incoming, WebSocketFrame &frame) const;
-  void wake() const;
   std::deque<Command> takeCommands();
   void reportMessage(std::string data, bool binary) const;
   void reportClosed(int code, std::string reason) const;
 
   const WebSocketRequest request_;
   const WebSocketListener listener_;
-  const int wakeFd_;
+  const ThreadWaker waker_;
   std::atomic<bool> stopping_{false};
   std::mutex mutex_;
   std::deque<Command> commands_;

@@ -1,23 +1,13 @@
 #pragma once
 
 #include "mpv.h"
+#include "plane.h"
 
 #include <player.h>
-
-#include <X11/Xlib.h>
 
 #include <pthread.h>
 #include <stdbool.h>
 #include <stdint.h>
-
-/* The window under the app's that mpv draws in, standing in for a TV's video
- * plane. It has an X connection of its own, since the host creates and destroys
- * a player off the main loop. */
-typedef struct {
-  Display *display;
-  Window window;
-  bool visible;
-} PlayerPlane;
 
 /* What the event thread tells the host, each with the data it was set with. */
 typedef struct {
@@ -42,7 +32,7 @@ struct player_s {
   MpvHandle *handle;
   pthread_t events;
   char *uri;
-  PlayerPlane plane;
+  PlayerPlane *plane;
 
   /* Guards everything below, which the event thread shares. */
   pthread_mutex_t mutex;
@@ -77,5 +67,3 @@ void playerSetFlag(player_h player, const char *name, bool value);
 /* The error a TV without a decoder for the picture or the sound that mpv chose
  * gives, or PLAYER_ERROR_NONE. */
 int playerCodecError(player_h player);
-
-void playerPlaneClose(PlayerPlane *plane);

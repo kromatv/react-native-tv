@@ -251,6 +251,24 @@ cannot reach it, and says so. Only the commands seen on hardware are sent, so
 another model year that answers differently fails with the TV's own words
 rather than a guess at a fallback.
 
+## The simulator is a program of the computer
+
+A virtual machine or a display server between the app and the computer costs
+minutes on the first start and gigabytes of disk, and ties the simulator to one
+system. The host needs neither. Evas draws into memory as well as into a window,
+and the CLI drives the app through a FIFO. So the simulator is the runtime
+compiled for macOS or Linux, started as any program, and a window is a view of
+its screen that opens and closes while the app runs.
+
+EFL is built with the runtime rather than taken from the system. Homebrew and
+the Linux distributions ship different versions of it, each with a hundred
+packages behind it, and the canvas is the part whose behaviour must be the TV's.
+Only the canvas is built, with the libraries it draws with, in one library of
+12 MB.
+
+Consequence: what only a compositor does (another app over this one) and what
+only a GPU does (Evas GL) stay to be checked on a TV.
+
 ## Packages are signed in TypeScript, with Samsung's certificates
 
 `rn-tizen` signs the `.tpk` itself (`src/signing/`): the author signature and the

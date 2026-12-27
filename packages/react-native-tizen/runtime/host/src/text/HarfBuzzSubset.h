@@ -22,9 +22,9 @@ struct HbBlob;
 struct HbFace;
 struct HbSubsetInput;
 
-/// The HarfBuzz calls that instance a variable font, resolved from
-/// libharfbuzz.so.0 and libharfbuzz-subset.so.0 at run time: Tizen 9 ships both
-/// (HarfBuzz 8.2.2) but they are not Tizen native API.
+/// The HarfBuzz calls that instance a variable font, resolved at run time from
+/// what the app links, else from libharfbuzz.so.0 and libharfbuzz-subset.so.0:
+/// Tizen 9 ships both (HarfBuzz 8.2.2) but they are not Tizen native API.
 struct HarfBuzzSubset {
   HbBlob *(*blobCreateFromFile)(const char *path);
   void (*blobDestroy)(HbBlob *blob);
