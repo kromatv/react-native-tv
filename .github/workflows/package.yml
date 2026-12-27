@@ -173,21 +173,17 @@ jobs:
       - name: Run the example on the simulator
         if: inputs.simulator
         env:
-          DEBIAN_FRONTEND: noninteractive
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: |
-          if [ -f simulator/guest/provision.sh ]; then
-            # shellcheck disable=SC2046
-            sudo apt-get install -y -q --no-install-recommends $(bash simulator/guest/provision.sh --missing)
-          fi
           simulator() { bun src/cli/main.ts simulator "$@"; }
           simulator run --project example --no-logs
           simulator key Down
           simulator screenshot --out "$RUNNER_TEMP/example.png"
+          bun ../../scripts/check-screenshot.ts "$RUNNER_TEMP/example.png"
           simulator status
           simulator stop
-      - if: inputs.simulator
+      - if: inputs.simulator && !cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: simulator-screenshot-${{ inputs.package }}
