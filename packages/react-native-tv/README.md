@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kromatv/react-native-tv/main/docs/readme/wordmark-dark.svg">
-    <img alt="react-native-tv" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/docs/readme/wordmark-light.svg" width="400">
-  </picture>
+  <img alt="react-native-tv" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/docs/readme/wordmark.svg" width="400">
 </p>
 
 <p align="center">
@@ -23,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://kroma.tv"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kromatv/react-native-tv/main/docs/readme/made-by-dark.svg"><img alt="Made and maintained by KROMA" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/docs/readme/made-by-light.svg" height="19"></picture></a>
+  <a href="https://kroma.tv"><img alt="Made and maintained by KROMA" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/docs/readme/made-by.svg" height="19"></a>
 </p>
 
 One setup for an Expo app on every TV. Apple TV and Android TV come from
