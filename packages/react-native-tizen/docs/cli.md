@@ -637,10 +637,10 @@ as `--out` saves them (times in milliseconds):
 
 ### `rn-tizen simulator`
 
-Runs the app on a virtual TV on this Mac (Apple silicon, with
-[Lima](https://lima-vm.io)), headless or with a live screen in the browser, and
-drives it. The first run creates the VM and compiles React Native for it;
-later runs rebuild only what changed.
+Runs the app on a virtual TV on this computer, Linux or an Apple silicon Mac (in
+a [Lima](https://lima-vm.io) VM), headless or with a live screen in the browser,
+and drives it. The first run compiles React Native for it, once a Mac has its
+VM; later runs rebuild only what changed.
 
 ```sh
 rn-tizen simulator run --gui           # build, bundle, start, open the live screen
@@ -656,19 +656,19 @@ rn-tizen simulator voice '{"type":"selectTitle","title":"Dune"}'  # a voice comm
 rn-tizen simulator clean               # delete the runtime builds no instance runs
 ```
 
-The VM holds any number of **instances**, each with its own screen, app, live
-screen and log port, so several people or agents use it at once. Every action
-takes `--instance <name>`, else `$RN_TIZEN_SIMULATOR_INSTANCE`, else `default`;
-`status` lists every instance with its display and ports.
+The simulator holds any number of **instances**, each with its own screen, app,
+live screen and log port, so several people or agents use it at once. Every
+action takes `--instance <name>`, else `$RN_TIZEN_SIMULATOR_INSTANCE`, else
+`default`; `status` lists every instance with its display and ports.
 
-The runtime compiles the app's native libraries in, so the VM keeps one
-runtime build per set of them: apps with the same libraries share one, and
-each instance runs the build it was last staged on. The VM keeps the four most
-recently used; `rn-tizen simulator clean` deletes every build no instance runs.
+The runtime compiles the app's native libraries in, so it keeps one runtime
+build per set of them: apps with the same libraries share one, and each instance
+runs the build it was last staged on. It keeps the four most recently used;
+`rn-tizen simulator clean` deletes every build no instance runs.
 
-`run --dev-server <origin>` loads the JavaScript from an `expo start` dev
-server on the Mac, as `rn-tizen run` does
-([Develop with `expo start`](#develop-with-expo-start)), the VM reaching the
+`run --dev-server <origin>` loads the JavaScript from an `expo start` dev server
+on this computer, as `rn-tizen run` does
+([Develop with `expo start`](#develop-with-expo-start)), a Mac's VM reaching the
 Mac at `host.lima.internal`.
 
 Every action, and how the simulator works, is in

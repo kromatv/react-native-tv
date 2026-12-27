@@ -10,14 +10,10 @@ import { ensureCodegen } from '../runtime/build-runtime.ts';
 import { sourcesKey } from '../runtime/cmake.ts';
 import { ninjaProgress } from '../runtime/ninja-progress.ts';
 import type { Task } from '../task.ts';
-import { guestRun } from './lima.ts';
+import { guestRun, guestScript } from './guest.ts';
 import { RUNTIME_KEY, simulatorRuntimeKey } from './runtime-key.ts';
-import { guestScript } from './simulator.ts';
 
 const BUILD_WAIT_LINE = 'Waiting for another simulator build to finish...';
-
-/** Runs a guest script: in the VM, or where the CI already is aarch64 Linux. */
-export type GuestRunner = typeof guestRun;
 
 /**
  * The key of the runtime build `app` runs on: this package's runtime/, the
@@ -51,7 +47,6 @@ export async function buildSimulatorRuntime(
   task: Task,
   app: AppProject,
   onWait: () => void,
-  runGuest: GuestRunner = guestRun,
 ): Promise<string> {
   const { reactNative, expoModulesCore, expoModulesJsi } = app.packages;
   const key = appRuntimeKey(app);
@@ -76,7 +71,7 @@ export async function buildSimulatorRuntime(
     EXPO_MODULES_JSI_DIR: realpathSync(expoModulesJsi.dir),
     RN_TIZEN_LIBRARIES_FILE: nativeLibraries.file,
   };
-  await runGuest(task, ['bash', guestScript('build')], env, (line) => {
+  await guestRun(task, ['bash', guestScript('build')], env, (line) => {
     if (line === BUILD_WAIT_LINE) {
       task.progress('waiting for another build');
       onWait();

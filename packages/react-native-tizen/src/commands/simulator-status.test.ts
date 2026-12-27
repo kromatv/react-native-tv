@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Reporter } from '../cli/reporter.ts';
 import { capturedOutput } from '../fakes.fixtures.ts';
+import { guestIsHere } from '../simulator/guest.ts';
 import { simulatorInstance } from '../simulator/instance.ts';
 import { instanceState } from '../simulator/lima.ts';
 import { readSimulatorStatus } from '../simulator/simulator-status.ts';
 import { printSimulatorStatus } from './simulator-status.ts';
 
+vi.mock('../simulator/guest.ts', () => ({ guestIsHere: vi.fn(() => false) }));
 vi.mock('../simulator/lima.ts', () => ({ instanceState: vi.fn() }));
 vi.mock('../simulator/simulator-status.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../simulator/simulator-status.ts')>()),
@@ -43,6 +45,14 @@ describe('printSimulatorStatus', () => {
 
     expect(await printed()).toContain('not created: rn-tizen simulator run');
     expect(readSimulatorStatus).not.toHaveBeenCalled();
+  });
+
+  it('knows no VM on Linux', async () => {
+    vi.mocked(guestIsHere).mockReturnValueOnce(true);
+    vi.mocked(readSimulatorStatus).mockResolvedValue({ runtimes: [], instances: [] });
+
+    expect(await printed()).not.toContain('VM');
+    expect(instanceState).not.toHaveBeenCalled();
   });
 
   it('stops at the state of a VM that is not running', async () => {

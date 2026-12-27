@@ -26,13 +26,12 @@ import {
   simulatorCommandLine,
   type SimulatorInstance,
 } from '../simulator/instance.ts';
-import { deleteInstance, requireLima } from '../simulator/lima.ts';
+import { deleteMachine, requireMachine, requireRunningMachine } from '../simulator/machine.ts';
 import {
   crashReport,
   openUrl,
   pressKeys,
   printLog,
-  requireRunningVm,
   saveScreenshot,
   sendControl,
   sendLifecycle,
@@ -75,7 +74,7 @@ const OPTIONS = {
     type: 'string',
     placeholder: '<port>',
     description:
-      "run, perf: the port on this Mac the app streams its logs to (default: the instance's own, see status)",
+      "run, perf: the port on this computer the app streams its logs to (default: the instance's own, see status)",
   },
   ...LEVEL_OPTIONS,
   ...PERF_OPTIONS,
@@ -121,7 +120,7 @@ function requirePositionals(invocation: Invocation, what: string): readonly stri
   throw new UsageError(`simulator needs ${what}`, 'simulator');
 }
 
-async function inRunningVm(
+async function inRunningMachine(
   reporter: Reporter,
   title: string,
   work: (task: Task) => Promise<unknown>,
@@ -130,7 +129,7 @@ async function inRunningVm(
   await reporter.step(
     title,
     async (task) => {
-      await requireRunningVm(task);
+      await requireRunningMachine(task);
       await work(task);
     },
     () => summary,
@@ -147,7 +146,7 @@ const ACTIONS: Readonly<Record<string, Action>> = {
     await reporter.step(
       'Live screen',
       async (task) => {
-        await requireRunningVm(task);
+        await requireRunningMachine(task);
         const url = await startViewer(task, instance);
         await openInBrowser(task, url);
         return url;
@@ -161,7 +160,7 @@ const ACTIONS: Readonly<Record<string, Action>> = {
     await reporter.step(
       'Screenshot',
       async (task) => {
-        await requireRunningVm(task);
+        await requireRunningMachine(task);
         return saveScreenshot(instance, path);
       },
       (saved) => saved,
@@ -169,7 +168,7 @@ const ACTIONS: Readonly<Record<string, Action>> = {
   },
   key: (invocation) => {
     const keys = requirePositionals(invocation, 'the keys to press, e.g. `key Down Enter`');
-    return inRunningVm(
+    return inRunningMachine(
       invocation.reporter,
       'Keys',
       (task) => pressKeys(task, invocation.instance, keys),
@@ -177,12 +176,12 @@ const ACTIONS: Readonly<Record<string, Action>> = {
     );
   },
   pause: ({ reporter, instance }) =>
-    inRunningVm(reporter, 'Pause', (task) => sendLifecycle(task, instance, 'pause')),
+    inRunningMachine(reporter, 'Pause', (task) => sendLifecycle(task, instance, 'pause')),
   resume: ({ reporter, instance }) =>
-    inRunningVm(reporter, 'Resume', (task) => sendLifecycle(task, instance, 'resume')),
+    inRunningMachine(reporter, 'Resume', (task) => sendLifecycle(task, instance, 'resume')),
   'open-url': (invocation) => {
     const [url = ''] = requirePositionals(invocation, 'a URL, e.g. `open-url myapp://item/42`');
-    return inRunningVm(
+    return inRunningMachine(
       invocation.reporter,
       'Deep link',
       (task) => openUrl(task, invocation.instance, url),
@@ -191,7 +190,7 @@ const ACTIONS: Readonly<Record<string, Action>> = {
   },
   tile: (invocation) => {
     const [url = ''] = requirePositionals(invocation, 'a URL, e.g. `tile myapp://item/42`');
-    return inRunningVm(
+    return inRunningMachine(
       invocation.reporter,
       'Smart Hub tile',
       (task) => sendControl(task, invocation.instance, 'tile', url),
@@ -203,7 +202,7 @@ const ACTIONS: Readonly<Record<string, Action>> = {
       invocation,
       `a command, e.g. \`voice '{"type":"pause"}'\``,
     );
-    return inRunningVm(
+    return inRunningMachine(
       invocation.reporter,
       'Voice',
       (task) => sendControl(task, invocation.instance, 'voice', json),
@@ -222,7 +221,7 @@ const ACTIONS: Readonly<Record<string, Action>> = {
     await reporter.step(
       'Restart',
       async (task) => {
-        await requireRunningVm(task);
+        await requireRunningMachine(task);
         return startApp(task, instance);
       },
       (pid) => `pid ${pid}`,
@@ -230,22 +229,22 @@ const ACTIONS: Readonly<Record<string, Action>> = {
   },
   logs: async ({ flags, reporter, instance }) => {
     const lines = lineCount(flags.lines);
-    await requireRunningVm(reporter.task());
+    await requireRunningMachine(reporter.task());
     await printLog(instance, { lines, follow: flags.follow === true });
   },
   crash: async ({ reporter, instance }) => {
     const task = reporter.task();
-    await requireRunningVm(task);
+    await requireRunningMachine(task);
     reporter.line((await crashReport(task, instance)).trimEnd());
   },
   status: ({ reporter, instance }) => printSimulatorStatus(reporter, instance),
   stop: ({ reporter, instance }) =>
-    inRunningVm(reporter, 'Stop', (task) => stopSimulator(task, instance), instance.name),
+    inRunningMachine(reporter, 'Stop', (task) => stopSimulator(task, instance), instance.name),
   clean: async ({ reporter }) => {
     await reporter.step(
       'Clean',
       async (task) => {
-        await requireRunningVm(task);
+        await requireRunningMachine(task);
         return cleanSimulatorRuntimes(task);
       },
       (removed) =>
@@ -255,7 +254,7 @@ const ACTIONS: Readonly<Record<string, Action>> = {
   delete: async ({ reporter }) => {
     await reporter.step(
       'Delete VM',
-      (task) => deleteInstance(task),
+      (task) => deleteMachine(task),
       () => 'rn-tizen-sim, with every instance',
     );
   },
@@ -272,10 +271,11 @@ function findAction(name: string | undefined): Action {
   throw new UsageError(`Unknown simulator action ${name}${hint}`, 'simulator');
 }
 
-/** `rn-tizen simulator`: runs and drives the app on a virtual TV in a local VM. */
+/** `rn-tizen simulator`: runs and drives the app on a virtual TV. */
 export const simulatorCommand: Command = {
   name: 'simulator',
-  summary: 'Run the app on a virtual TV on this Mac, headless or with a live screen, and drive it',
+  summary:
+    'Run the app on a virtual TV on this computer, headless or with a live screen, and drive it',
   options: OPTIONS,
   examples: [
     'rn-tizen simulator run                  build, bundle and start the app, then print its logs',
@@ -294,9 +294,9 @@ export const simulatorCommand: Command = {
     'rn-tizen simulator logs -f',
     'rn-tizen simulator crash                backtraces of every thread at the last native crash',
     'rn-tizen simulator perf --duration 20   frame times, thread load and heap, every second',
-    'rn-tizen simulator status               the VM, the runtime and every instance',
-    'rn-tizen simulator stop                 stop the app and its screen; the VM keeps running',
-    'rn-tizen simulator delete               remove the VM, its builds and every instance',
+    'rn-tizen simulator status               the runtime builds and every instance',
+    'rn-tizen simulator stop                 stop the app and its screen; other instances keep running',
+    'rn-tizen simulator delete               remove the VM of a Mac, its builds and every instance',
     'rn-tizen simulator run --instance ui-a  a second app on its own screen, beside the default one',
   ],
   async run(args, context) {
@@ -305,7 +305,7 @@ export const simulatorCommand: Command = {
     const { positionals, options } = splitActionArgs(rest);
     const flags = parseCommandArgs('simulator', options, OPTIONS);
     const instance = chooseInstance(flags.instance, process.env);
-    requireLima();
+    requireMachine();
     const reporter = new Reporter({ verbose: flags.verbose ?? false });
     await action({ positionals, flags, instance, reporter, context });
   },

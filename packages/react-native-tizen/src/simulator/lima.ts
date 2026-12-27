@@ -1,9 +1,7 @@
-import { spawn, type StdioOptions } from 'node:child_process';
-import type { Readable } from 'node:stream';
+import { spawn } from 'node:child_process';
 import { z } from 'zod';
 import { findProgram } from '../doctor/find-program.ts';
 import { FixableError } from '../errors.ts';
-import { CommandError } from '../exec.ts';
 import type { Task } from '../task.ts';
 
 export const LIMA_INSTANCE = 'rn-tizen-sim';
@@ -23,13 +21,6 @@ const instanceSchema = z.object({
 /** What `limactl list` reports about the simulator's VM. */
 export type InstanceState = z.infer<typeof instanceSchema>;
 
-/** Where a guest command's standard streams come from and go to, and its environment. */
-export interface GuestStreams {
-  readonly stdin?: Readable;
-  readonly stdout?: number | 'inherit';
-  readonly env?: Readonly<Record<string, string>>;
-}
-
 const HOMEBREW_BIN = '/opt/homebrew/bin';
 
 function limactl(): string {
@@ -40,48 +31,18 @@ function limactl(): string {
 
 /** Fails with what to install unless this Mac can run the simulator's VM. */
 export function requireLima(): void {
-  if (process.platform !== 'darwin' || process.arch !== 'arm64') {
+  if (process.arch !== 'arm64') {
     throw new FixableError(
-      'The Tizen simulator runs on Apple silicon Macs only',
-      'Use a Mac with an M-series chip, or a real TV (rn-tizen run).',
+      'The Tizen simulator runs on Linux and on Apple silicon Macs',
+      'Use a Linux computer, a Mac with an M-series chip, or a real TV (rn-tizen run).',
     );
   }
   limactl();
 }
 
-function guestCommand(command: readonly string[], env: Readonly<Record<string, string>>): string[] {
-  const assignments = Object.entries(env).map(([name, value]) => `${name}=${value}`);
-  return [limactl(), 'shell', '--workdir', '/', LIMA_INSTANCE, 'env', ...assignments, ...command];
-}
-
-/** Runs `command` in the VM as a task step: quiet unless `--verbose`, its output in any error. */
-export function guestRun(
-  task: Task,
-  command: readonly string[],
-  env: Readonly<Record<string, string>> = {},
-  onLine?: (line: string) => void,
-): Promise<string> {
-  return task.run(guestCommand(command, env), { onLine });
-}
-
-/** Runs `command` in the VM with its streams wired to the Mac's as given; stderr is inherited. */
-export function guestSpawn(command: readonly string[], streams: GuestStreams = {}): Promise<void> {
-  const shell = guestCommand(command, streams.env ?? {});
-  const stdio: StdioOptions = [
-    streams.stdin ? 'pipe' : 'ignore',
-    streams.stdout ?? 'inherit',
-    'inherit',
-  ];
-  return new Promise((resolve, reject) => {
-    const [program = '', ...args] = shell;
-    const child = spawn(program, args, { stdio });
-    if (streams.stdin && child.stdin) streams.stdin.pipe(child.stdin);
-    child.on('error', reject);
-    child.on('close', (exitCode) => {
-      if (exitCode === 0) resolve();
-      else reject(new CommandError(shell, exitCode, ''));
-    });
-  });
+/** The command line that runs `words` in the VM, as its user. */
+export function limaShell(words: readonly string[]): string[] {
+  return [limactl(), 'shell', '--workdir', '/', LIMA_INSTANCE, ...words];
 }
 
 function limactlStdout(args: readonly string[]): Promise<string> {

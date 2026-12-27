@@ -25,9 +25,15 @@ SCREEN_SIZE="1920x1080"
 
 mkdir -p "$WORK_DIR"
 
+# A container's first process may leave an ended one listed for seconds.
+is_alive() {
+  local pid="$1" stat
+  stat="$(cat "/proc/$pid/stat" 2>/dev/null)" && [[ "${stat##*) }" != Z* ]]
+}
+
 is_running() {
   local pid_file="$1"
-  [[ -f "$pid_file" ]] && kill -0 "$(cat "$pid_file")" 2>/dev/null
+  [[ -f "$pid_file" ]] && is_alive "$(cat "$pid_file")"
 }
 
 runtime_dir() {
@@ -43,6 +49,11 @@ runtime_lock() {
 launcher_in() {
   local runtime="$1"
   echo "$runtime/simulator/launcher/rn-tizen-simulator"
+}
+
+compositor_in() {
+  local runtime="$1"
+  echo "$runtime/simulator/compositor/rn-tizen-simulator-compositor"
 }
 
 instance_runtime_key() {
@@ -62,6 +73,13 @@ app_command_line() {
   echo "$(launcher_in "$(instance_runtime_dir "$instance_dir")") $instance_dir/app $instance_dir/control"
 }
 
+# The core the kernel left of an instance's last crash, in the directory run.sh
+# starts the app from; where systemd-coredump keeps cores there is none.
+core_in() {
+  local instance_dir="$1"
+  find "$instance_dir" -maxdepth 1 -type f -name 'core*' -print -quit
+}
+
 start_daemon() {
   local pid_file="$1" log="$2"
   shift 2
@@ -78,9 +96,9 @@ stop_daemon() {
   fi
   pid="$(cat "$pid_file")"
   kill "$pid"
-  for _ in $(seq 50); do
-    kill -0 "$pid" 2>/dev/null || break
-    sleep 0.1
+  for _ in $(seq 100); do
+    is_alive "$pid" || break
+    sleep 0.05
   done
   kill -9 "$pid" 2>/dev/null || true
   rm -f "$pid_file"

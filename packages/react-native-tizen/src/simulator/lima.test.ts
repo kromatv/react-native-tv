@@ -2,16 +2,14 @@ import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { findProgram } from '../doctor/find-program.ts';
-import { CommandError } from '../exec.ts';
 import { recordingTask } from '../fakes.fixtures.ts';
 import {
   addMount,
   createInstance,
   deleteInstance,
   editInstance,
-  guestRun,
-  guestSpawn,
   instanceState,
+  limaShell,
   requireLima,
   startInstance,
   stopInstance,
@@ -19,17 +17,14 @@ import {
 
 const LIMACTL = '/opt/homebrew/bin/limactl';
 
-const spawned: { program: string; args: readonly string[] }[] = [];
 let exitCode = 0;
 let stdout = '';
 
 vi.mock('../doctor/find-program.ts', () => ({ findProgram: vi.fn() }));
 vi.mock('node:child_process', () => ({
-  spawn: vi.fn((program: string, args: readonly string[]) => {
-    spawned.push({ program, args });
+  spawn: vi.fn(() => {
     const child = Object.assign(new EventEmitter(), {
       stdout: new PassThrough(),
-      stdin: new PassThrough(),
     });
     setImmediate(() => {
       child.stdout.end(stdout);
@@ -41,78 +36,42 @@ vi.mock('node:child_process', () => ({
 
 beforeEach(() => {
   vi.mocked(findProgram).mockReturnValue(LIMACTL);
-  spawned.length = 0;
   exitCode = 0;
   stdout = '';
 });
 
 afterEach(() => {
   vi.clearAllMocks();
+  vi.restoreAllMocks();
 });
 
 describe('requireLima', () => {
-  it.runIf(process.platform === 'darwin' && process.arch === 'arm64')(
-    'says how to install Lima when limactl is missing',
-    () => {
-      vi.mocked(findProgram).mockReturnValue(null);
+  it('says how to install Lima when limactl is missing', () => {
+    vi.spyOn(process, 'arch', 'get').mockReturnValue('arm64');
+    vi.mocked(findProgram).mockReturnValue(null);
 
-      expect(() => requireLima()).toThrow('Lima is not installed');
-    },
-  );
+    expect(() => requireLima()).toThrow('Lima is not installed');
+  });
 
-  it.runIf(process.platform !== 'darwin' || process.arch !== 'arm64')(
-    'refuses a machine other than an Apple silicon Mac',
-    () => {
-      expect(() => requireLima()).toThrow('The Tizen simulator runs on Apple silicon Macs only');
-    },
-  );
+  it('refuses a Mac without an Apple chip', () => {
+    vi.spyOn(process, 'arch', 'get').mockReturnValue('x64');
+
+    expect(() => requireLima()).toThrow('simulator runs on Linux and on Apple silicon Macs');
+  });
 });
 
-describe('guestRun', () => {
-  it('runs the command in the VM with the environment, through the limactl it found', async () => {
-    const task = recordingTask();
-
-    await guestRun(task, ['bash', 'run.sh'], { A: '1' });
-
-    expect(task.commands[0]).toEqual([
+describe('limaShell', () => {
+  it('runs the words in the VM, through the limactl it finds in Homebrew or on PATH', () => {
+    expect(limaShell(['bash', 'run.sh'])).toEqual([
       LIMACTL,
       'shell',
       '--workdir',
       '/',
       'rn-tizen-sim',
-      'env',
-      'A=1',
       'bash',
       'run.sh',
     ]);
-  });
-
-  it('finds limactl in Homebrew when it is not on PATH', async () => {
-    await guestRun(recordingTask(), ['true']);
-
     expect(findProgram).toHaveBeenCalledWith('limactl', ['/opt/homebrew/bin']);
-  });
-});
-
-describe('guestSpawn', () => {
-  it('resolves when the guest command exits 0', async () => {
-    await guestSpawn(['bash', 'logs.sh']);
-
-    expect(spawned[0]?.program).toBe(LIMACTL);
-  });
-
-  it('pipes stdin into the guest command', async () => {
-    const stdin = new PassThrough();
-
-    await guestSpawn(['bash', 'stage.sh'], { stdin });
-
-    expect(spawned).toHaveLength(1);
-  });
-
-  it('fails as a command error when the guest command exits non-zero', async () => {
-    exitCode = 3;
-
-    await expect(guestSpawn(['bash', 'screenshot.sh'])).rejects.toBeInstanceOf(CommandError);
   });
 });
 

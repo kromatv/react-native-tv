@@ -1,32 +1,35 @@
 # Tizen TV simulator
 
-A virtual Samsung TV on an Apple silicon Mac. `rn-tizen simulator` builds the
-same runtime a TV runs (the host in `runtime/host`, Hermes, Fabric, Expo
-Modules, drawn with EFL and Evas) for aarch64 Linux, runs the app on a
-1920x1080 screen in a local VM, and lets you watch it, drive it with a remote,
-read its logs and debug its crashes. It runs headless, for scripts and agents,
-or with a live screen in the browser.
+A virtual Samsung TV on your computer. `rn-tizen simulator` builds the same
+runtime a TV runs (the host in `runtime/host`, Hermes, Fabric, Expo Modules,
+drawn with EFL and Evas) for Linux, runs the app on a 1920x1080 screen, and
+lets you watch it, drive it with a remote, read its logs and debug its crashes.
+It runs headless, for scripts, agents and CI, or with a live screen in the
+browser.
 
-Samsung's TV emulator is x86_64 only and Apple silicon cannot run 32-bit ARM, so
-the simulator is a native aarch64 Linux VM under Apple's own hypervisor.
+On Linux, x86-64 or aarch64, it runs on the computer itself. macOS lacks what
+the runtime builds on, so an Apple silicon Mac runs it in an aarch64 Linux VM
+under Apple's own hypervisor. Samsung's TV emulator is x86-64 only and runs a
+whole TV image.
 
 ## Quick start
 
 ```sh
-brew install lima
+brew install lima               # a Mac only
 cd my-app
 rn-tizen simulator run          # headless: build, bundle, start, print the logs
 rn-tizen simulator run --gui    # the same, and open the live screen and remote
 ```
 
-The first `run` creates the VM (Ubuntu 26.04, a few minutes) and compiles React
-Native for it (about 20 minutes). After that, `run` rebuilds only what changed
-and takes seconds. Ctrl+C stops printing logs; the app keeps running for the
-commands below.
+On Linux, the first `run` names the packages the computer lacks, with the
+`apt-get` command that installs them. On a Mac it creates the VM (Ubuntu 26.04,
+a few minutes). Then it compiles React Native, once, in about 20 minutes. After
+that, `run` rebuilds only what changed and takes seconds. Ctrl+C stops printing
+logs; the app keeps running for the commands below.
 
 ## Headless or with a live screen
 
-The app always draws into a virtual screen in the VM. Headless is the default:
+The app always draws into a virtual screen. Headless is the default:
 `screenshot`, `key` and `logs` work on it with nothing else running.
 
 `rn-tizen simulator view` (or `run --gui`) opens the live screen in the
@@ -47,7 +50,7 @@ everything the tools inside print. Every action takes `--instance <name>` (see
 
 | Command | What it does |
 | --- | --- |
-| `run` | Creates or starts the VM, builds the runtime, bundles the app with Metro and Hermes, starts it and prints its logs. `--bundle <file.hbc>` starts a ready bundle instead; `--no-logs` returns once the app is up; `--level` works as for `rn-tizen run`. The logs come in on the instance's own port; `--log-port` picks another. |
+| `run` | Creates or starts a Mac's VM, builds the runtime, bundles the app with Metro and Hermes, starts it and prints its logs. `--bundle <file.hbc>` starts a ready bundle instead, with the `assets` folder beside it; `--no-logs` returns once the app is up; `--level` works as for `rn-tizen run`. The logs come in on the instance's own port; `--log-port` picks another. |
 | `view` | Opens the live screen and remote of the running app. |
 | `screenshot [--out <file.png>]` | Saves the screen as a PNG and prints the path. Default `~/.cache/react-native-tizen/simulator/<instance>/screenshot.png`. |
 | `key <key>...` | Presses remote keys in order: `key Down Down Enter`. |
@@ -60,10 +63,10 @@ everything the tools inside print. Every action takes `--instance <name>` (see
 | `logs [-f] [-n <lines>]` | Prints the app's stdout and stderr, and follows them with `-f`. |
 | `crash` | Prints the backtrace of every thread at the instance's last native crash, with file and line. |
 | `perf [--duration <s>] [--out <file>]` | Prints the app's frame times, thread load and heap every second, then a summary, as [`rn-tizen perf`](../docs/cli.md#rn-tizen-perf) does, on the instance's log port. It needs an app `run` started without `--no-logs` (that one is a release build), and `run` no longer printing its logs. |
-| `status` | Shows the VM and its runtime builds, then every instance: its app, its runtime, its screen, its live screen and its log port. |
+| `status` | Shows a Mac's VM, the runtime builds, then every instance: its app, its runtime, its screen, its live screen and its log port. |
 | `clean` | Deletes every runtime build no instance runs. |
-| `stop` | Stops the instance's app, screen and live screen. The VM and every other instance keep running. |
-| `delete` | Deletes the VM, everything built in it and every instance. |
+| `stop` | Stops the instance's app, screen and live screen. Every other instance keeps running. |
+| `delete` | Deletes a Mac's VM, everything built in it and every instance. On Linux, remove `~/rn-tizen-simulator`. |
 
 ### Remote keys
 
@@ -86,13 +89,13 @@ Back leaves the app at its root screen, as on a TV, `restart` starts it again.
 
 ## Several instances
 
-The VM runs any number of apps side by side, one per **instance**, so several
-people or agents test at once without pressing keys on each other's app. Each
-instance has its own virtual screen and window manager, its own app process and
-staged bundle, its own live screen and its own log port on the Mac. `run` and
-`restart` start one instance's app and leave every other running; `stop`
-stops one instance; a crash takes down its own instance only, and `crash` reads
-that instance's.
+The simulator runs any number of apps side by side, one per **instance**, so
+several people or agents test at once without pressing keys on each other's app.
+Each instance has its own virtual screen and compositor, its own app process
+and staged bundle, its own live screen and its own log port. `run` and `restart`
+start one instance's app and leave every other running; `stop` stops one
+instance; a crash takes down its own instance only, and `crash` reads that
+instance's.
 
 Name the instance once per shell, or on each command:
 
@@ -111,22 +114,22 @@ come from the name alone: `default` takes slot 0, any other name slot
 
 | What | For slot `s` |
 | --- | --- |
-| Display in the VM | `:100+s` |
-| Live screen on the Mac | `40000+s` |
-| Log port on the Mac | `41000+s` |
-| VNC in the VM (forwarded too) | `42000+s` |
+| Display | `:100+s` |
+| Live screen | `40000+s` |
+| Log port | `41000+s` |
+| VNC | `42000+s` |
 
 so `default` is display `:100`, `http://127.0.0.1:40000/` and log port 41000.
 Two names can land on the same slot; the second to start then fails, naming the
 first, and needs another name.
 
-The VM mounts, read-only and at the same path, the deepest directory holding
+A Mac's VM mounts, read-only and at the same path, the deepest directory holding
 this package, the app's react-native and Expo packages and its native
 libraries. It refuses one that is `/`, your home directory or a directory
 above it: keep the app and its `node_modules` in one project directory.
 
-What instances share: the VM, its mounts, and the runtime build of each set of
-native libraries. A project no mount holds yet (another clone, another
+What instances share: the runtime build of each set of native libraries, and on
+a Mac the VM and its mounts. A project no mount holds yet (another clone, another
 worktree, an app with the package installed) gets its own mount beside the
 others, which restarts the VM once and stops every instance in it; from then
 on every project mounted runs without a restart. `limactl edit rn-tizen-sim`
@@ -135,7 +138,7 @@ removes a mount you no longer need.
 ## Runtime builds
 
 The runtime compiles the app's native libraries in (`react-native-svg`, an
-Expo module, the app's own modules), so the VM keeps one build per set of
+Expo module, the app's own modules), so the simulator keeps one build per set of
 them, under `~/rn-tizen-simulator/build/runtimes/<key>`. The key is the first
 12 hex digits of a SHA-256 over this package's `runtime/` (real path), the
 app's react-native, expo-modules-core and expo-modules-jsi (name, version,
@@ -158,8 +161,8 @@ keeps it warm, so running one app after the other rebuilds neither.
 - `status` names the build each instance runs. `shared` is the one build every
   instance ran before builds had keys, at `build/runtime`: an instance staged
   then keeps it, running or not, until its next `run`.
-- After a build, the VM keeps the 4 most recently used builds
-  (`RN_TIZEN_SIMULATOR_RUNTIMES` in the VM changes the count) and deletes
+- After a build, the simulator keeps the 4 most recently used builds
+  (`RN_TIZEN_SIMULATOR_RUNTIMES` changes the count, in the VM on a Mac) and deletes
   older ones, least recently used first, unless an instance is staged on one,
   one is building, or one was used in the last 30 minutes. `clean` deletes every
   build no instance is staged on and none is building, now. A build is about
@@ -170,16 +173,17 @@ keeps it warm, so running one app after the other rebuilds neither.
 - **Logs.** `run` prints the app's logs as `rn-tizen run` does for a TV, from
   the same log stream. `logs` prints everything the app wrote to stdout and
   stderr, including native lines the stream does not carry.
-- **Native crashes.** The VM keeps a core of every crash (systemd-coredump), and
-  `crash` symbolizes the instance's last one with gdb, every thread, down to the
-  file and line in `runtime/host`. `status` says which app crashed.
+- **Native crashes.** Every crash leaves a core, which systemd-coredump keeps
+  where it runs and the instance's directory holds until the next start
+  elsewhere. `crash` symbolizes the instance's last one with gdb, every thread,
+  down to the file and line in `runtime/host`. `status` says which app crashed.
 - **An FHD TV.** An app started with `RN_TIZEN_SIMULATOR_SCREEN_SIZE=1280x720`
   gets a 1280x720 window, so the logical 1920x1080 screen draws at 2/3 in the
   screen's top-left corner. No command sets it yet: start the instance's
   launcher by hand from `limactl shell rn-tizen-sim`, with the variables
   `guest/instance.sh` exports.
 - **A debugger.** The runtime is built `RelWithDebInfo`.
-  `limactl shell rn-tizen-sim` opens a shell in the VM, where
+  On a Mac, `limactl shell rn-tizen-sim` opens a shell in the VM. There,
   `gdb -p $(cat ~/rn-tizen-simulator/instances/<instance>/app.pid)` attaches to
   the running app.
 
@@ -198,25 +202,27 @@ rn-tizen simulator build && rn-tizen simulator restart
 
 | Piece | What it does |
 | --- | --- |
-| [`lima.yaml`](lima.yaml) | The VM: Ubuntu 26.04 LTS for aarch64 under Apple's Virtualization framework (Lima `vz`), 8 CPUs, 12 GiB. It mounts the app's project root read-only and the `react-native-tizen` cache writable, both at their Mac paths, so a build sees the same absolute paths. |
-| [`guest/`](guest) | The scripts the CLI runs in the VM. `provision.sh` installs the toolchain, EFL, Xvfb, matchbox, x11vnc, noVNC and systemd-coredump, and runs again only when it changes. |
+| [`lima.yaml`](lima.yaml) | A Mac's VM: Ubuntu 26.04 LTS for aarch64 under Apple's Virtualization framework (Lima `vz`), 8 CPUs, 12 GiB. It mounts the app's project root read-only and the `react-native-tizen` cache writable, both at their Mac paths, so a build sees the same absolute paths. |
+| [`guest/`](guest) | The scripts the CLI runs, on Linux itself or in the VM. `provision.sh` installs the toolchain, EFL, Xvfb, x11vnc, noVNC and systemd-coredump, and runs again only when it changes; on Linux, `provision.sh --missing` names what the computer lacks. |
 | [`../runtime/cmake/Simulator.cmake`](../runtime/cmake/Simulator.cmake) | With `-DRN_TIZEN_SIMULATOR=ON`, the runtime builds natively on Linux: `TizenNativeAPI` and `target_link_tizen_libraries()` come from Ubuntu's EFL and libcurl plus the shims, so `runtime/host` builds unchanged. |
 | [`shims/`](shims) | The Tizen APIs Linux has no equivalent for: `dlog` writes to stderr, `system_info` answers as a 1920x1080 Tizen 9.0 TV named `Simulator` (or at `RN_TIZEN_SIMULATOR_SCREEN_SIZE`, such as `1280x720`), `app_get_data_path` and `app_get_cache_path` return the instance's own directories in the VM, `app_get_resource_path` the staged app, `ui_app_exit` quits the main loop, `eext_win_keygrab_set` succeeds (the window always has the focus). |
 | [`launcher/`](launcher) | Replaces the TV's .NET shell (`../shell`): starts Elementary, creates the host once the main loop runs, and reads `pause`, `resume`, `open-url`, `tile`, `voice` and `exit` from a control FIFO. |
-| [`viewer/`](viewer) | The live screen: a page served by websockify in the VM, drawing the screen with noVNC from x11vnc, with the remote beside it. Lima forwards its port to the Mac. |
-| [`../src/simulator/`](../src/simulator) | The CLI side: it drives the VM through `limactl`, stages the bundle as a TV package's `res` directory, and reads what the guest scripts report. |
+| [`compositor/`](compositor) | Stands in for the TV's compositor on the virtual screen: shows the app's window fullscreen and focused, and blends it over the video's window, the TV's video plane. |
+| [`viewer/`](viewer) | The live screen: a page served by websockify, drawing the screen with noVNC from x11vnc, with the remote beside it. Lima forwards its port to a Mac. On Linux it needs three more packages: `x11vnc`, `novnc` and `websockify`. |
+| [`../src/simulator/`](../src/simulator) | The CLI side: it runs the scripts, through `limactl` on a Mac, stages the bundle as a TV package's `res` directory, and reads what the guest scripts report. |
 
-Each instance's screen is Xvfb with matchbox, a kiosk window manager that
-shows the app fullscreen and focused as a TV's compositor does; Elementary
-stops drawing a window no window manager has shown. Builds stay on the VM's
-disk under `~/rn-tizen-simulator/build`, behind ccache, and each instance's
-files under `~/rn-tizen-simulator/instances/<instance>`, with the key of the
-build it runs in `runtime`.
+Each instance's screen is Xvfb with that compositor. Builds stay on
+Linux's disk, the VM's on a Mac, under `~/rn-tizen-simulator/build`, behind
+ccache, and each instance's files under
+`~/rn-tizen-simulator/instances/<instance>`, with the key of the build it runs
+in `runtime`.
 
 ## Prerequisites and footprint
 
-- An Apple silicon Mac and [Lima](https://lima-vm.io) 2.0 or later.
-- About 8 GB of disk: the VM with its packages and one runtime build, and
+- Linux, x86-64 or aarch64, with the packages `run` asks for by their names on
+  Debian and Ubuntu 24.04 or later; or an Apple silicon Mac with
+  [Lima](https://lima-vm.io) 2.0 or later.
+- About 8 GB of disk: the packages, a Mac's VM and one runtime build, and
   about 2 GB more per set of native libraries, four at most unless instances
   hold more. The VM disk is sparse and grows up to 60 GiB. `rn-tizen simulator
   clean` frees the builds no instance runs, `rn-tizen simulator delete` all
@@ -231,6 +237,10 @@ build it runs in `runtime`.
 - **No Samsung-only APIs.** Only the shims above exist, and `system_info` knows
   a handful of keys. A host change that links another Tizen library fails the
   configure, naming it, until it has a shim. No AVPlay, no Smart Hub, no voice.
-- **aarch64, not armv7l.** 64-bit pointers and ARMv8 atomics: a bug that only
+- **Video is decoded by libmpv,** in a window under the app's, behind the same
+  `player.h` calls a TV answers. It decodes what FFmpeg decodes, so a codec that
+  plays here can still fail on a set. Without libmpv, `player_create` fails and
+  the player reports an error.
+- **64-bit, not armv7l.** 64-bit pointers and other atomics: a bug that only
   shows on a 32-bit TV does not reproduce here. The runtime links Ubuntu's
   shared libstdc++ and newer glibc, where a TV build carries its own libstdc++.

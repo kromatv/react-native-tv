@@ -1,41 +1,12 @@
-import { closeSync, mkdirSync, openSync, realpathSync, renameSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import type { AppProject } from '../app/app-project.ts';
+import { closeSync, mkdirSync, openSync, renameSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import { UsageError } from '../cli/command.ts';
-import { FixableError } from '../errors.ts';
-import { cacheDir } from '../cache-dir.ts';
-import { findNativeLibraries } from '../libraries/find-native-libraries.ts';
-import { PACKAGE_ROOT } from '../package-paths.ts';
 import type { Task } from '../task.ts';
-import {
-  addMount,
-  createInstance,
-  editInstance,
-  guestRun,
-  guestSpawn,
-  instanceState,
-  type InstanceState,
-  type MountParams,
-  startInstance,
-  stopInstance,
-} from './lima.ts';
+import { guestRun, guestScript, guestSpawn } from './guest.ts';
 import { instanceEnv, type SimulatorInstance } from './instance.ts';
-import { isWithin, mountRoot, requireNarrowMount } from './mount-root.ts';
-
-/** The VM definition, guest scripts, shims, launcher and viewer. */
-export const SIMULATOR_DIR = fileURLToPath(new URL('../../simulator', import.meta.url));
-
-/** What {@link ensureVm} had to do. */
-export type VmPreparation = 'created' | 'started' | 'running';
 
 /** A lifecycle event the launcher delivers to the app, as a TV would. */
 export type LifecycleCommand = 'pause' | 'resume' | 'exit';
-
-export function guestScript(name: string): string {
-  return join(SIMULATOR_DIR, 'guest', `${name}.sh`);
-}
 
 /** Runs guest/<name>.sh on `instance` as a task step, and returns what it printed. */
 export function runInstanceScript(
@@ -47,84 +18,6 @@ export function runInstanceScript(
   return guestRun(task, ['bash', guestScript(name), ...args], instanceEnv(instance));
 }
 
-function simulatorMounts(app: AppProject): MountParams {
-  const { reactNative, expoModulesCore, expoModulesJsi } = app.packages;
-  const libraries = findNativeLibraries(app.root, [reactNative.dir]).libraries;
-  const dirs = [
-    PACKAGE_ROOT,
-    reactNative.dir,
-    expoModulesCore.dir,
-    expoModulesJsi.dir,
-    ...libraries.map((library) => library.dir),
-  ];
-  const root = mountRoot(dirs.map((dir) => realpathSync(dir)));
-  requireNarrowMount(root, realpathSync(homedir()));
-  return { ProjectDir: root, CacheDir: cacheDir() };
-}
-
-/** Installs the VM's packages. Repeating it only installs what is missing. */
-export async function provisionVm(task: Task): Promise<void> {
-  task.progress('packages');
-  await guestRun(task, ['sudo', 'bash', guestScript('provision')]);
-}
-
-function mountsProject(state: InstanceState, projectDir: string): boolean {
-  const mounts = state.config?.mounts ?? [];
-  return mounts.some((mount) => isWithin(projectDir, mount.location));
-}
-
-async function remount(task: Task, state: InstanceState, params: MountParams): Promise<void> {
-  if (state.status === 'Running') await stopInstance(task);
-  if (state.param?.CacheDir !== params.CacheDir) {
-    const projectDir = state.param?.ProjectDir ?? params.ProjectDir;
-    await editInstance(task, { ProjectDir: projectDir, CacheDir: params.CacheDir });
-  }
-  if (!mountsProject(state, params.ProjectDir)) await addMount(task, params.ProjectDir);
-}
-
-/**
- * Makes the VM exist, mount what `app` builds from, run, and hold the packages
- * guest/provision.sh lists. Creating it downloads Ubuntu and installs them,
- * which takes a few minutes once. A project no mount holds yet, such as
- * another checkout, gets a mount of its own beside the others, so the projects
- * mounted before keep theirs; adding it restarts the VM once.
- */
-export async function ensureVm(task: Task, app: AppProject): Promise<VmPreparation> {
-  const params = simulatorMounts(app);
-  mkdirSync(params.CacheDir, { recursive: true });
-  const state = await instanceState();
-  if (state === null) {
-    task.progress('creating');
-    await createInstance(task, join(SIMULATOR_DIR, 'lima.yaml'), params);
-    task.progress('booting');
-    await startInstance(task);
-    await provisionVm(task);
-    return 'created';
-  }
-  const mounted =
-    mountsProject(state, params.ProjectDir) && state.param?.CacheDir === params.CacheDir;
-  const running = mounted && state.status === 'Running';
-  if (!running) {
-    if (!mounted) await remount(task, state, params);
-    task.progress('booting');
-    await startInstance(task);
-  }
-  await provisionVm(task);
-  return running ? 'running' : 'started';
-}
-
-/** Makes sure the VM runs, for a command that needs no app. */
-export async function requireRunningVm(task: Task): Promise<void> {
-  const state = await instanceState();
-  if (state === null) {
-    throw new FixableError(
-      'The simulator VM does not exist yet',
-      'Run `rn-tizen simulator run` in your app: it creates the VM.',
-    );
-  }
-  if (state.status !== 'Running') await startInstance(task);
-}
-
 /**
  * (Re)starts the app staged in `instance` and returns its process id once its
  * window is up. No other instance is touched.
@@ -134,20 +27,7 @@ export async function startApp(task: Task, instance: SimulatorInstance): Promise
   return Number(output.trim().split('\n').at(-1));
 }
 
-/** The Mac's address as the VM reaches it, for the app's network log sink. */
-export async function hostAddress(task: Task): Promise<string> {
-  const output = await guestRun(task, ['getent', 'ahostsv4', 'host.lima.internal']);
-  const address = output.trim().split(/\s+/)[0];
-  if (!address) {
-    throw new FixableError(
-      'The simulator VM cannot resolve host.lima.internal, the address of this Mac',
-      'Check the VM network: `limactl shell rn-tizen-sim getent ahostsv4 host.lima.internal` should print an address.',
-    );
-  }
-  return address;
-}
-
-/** Saves the screen of `instance` as a PNG at `path` on the Mac and returns its absolute path. */
+/** Saves the screen of `instance` as a PNG at `path` and returns its absolute path. */
 export async function saveScreenshot(instance: SimulatorInstance, path: string): Promise<string> {
   const target = resolve(path);
   mkdirSync(dirname(target), { recursive: true });

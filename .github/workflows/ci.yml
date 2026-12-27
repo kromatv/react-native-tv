@@ -50,11 +50,13 @@ jobs:
       native: ${{ needs.changes.outputs.react-native-tizen-native == 'true' }}
       native-apt-packages: >-
         clang lld llvm libclang-rt-dev cmake ninja-build pkg-config ccache python3
-        libefl-all-dev libevas1-engines-x libcurl4-openssl-dev
+        libefl-all-dev libevas1-engines-x libcurl4-openssl-dev libmpv2
+        libx11-dev libxcomposite-dev libxdamage-dev libxfixes-dev libxrender-dev
       native-cache-paths: |
         ~/.cache/ccache
         ~/.cache/react-native-tizen/downloads
         ~/rn-tizen-simulator/build/hermes-host
+      simulator: true
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 

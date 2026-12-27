@@ -23,6 +23,10 @@ on:
         description: Keep a pull request's compiled objects between its pushes.
         type: boolean
         default: false
+      simulator:
+        description: Run the example app on the package's simulator.
+        type: boolean
+        default: false
       packed:
         description: Run the package's check:packed script.
         type: boolean
@@ -160,6 +164,26 @@ jobs:
         with:
           name: runtime-coverage-${{ inputs.package }}
           path: packages/${{ inputs.package }}/coverage/runtime.xml
+          if-no-files-found: error
+          retention-days: 7
+      - name: Run the example on the simulator
+        if: inputs.simulator
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          # shellcheck disable=SC2046
+          sudo apt-get install -y -q --no-install-recommends $(bash simulator/guest/provision.sh --missing)
+          simulator() { bun src/cli/main.ts simulator "$@"; }
+          simulator run --project example --no-logs
+          simulator key Down
+          simulator screenshot "$RUNNER_TEMP/example.png"
+          simulator status
+          simulator stop
+      - if: inputs.simulator
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simulator-screenshot-${{ inputs.package }}
+          path: ${{ runner.temp }}/example.png
           if-no-files-found: error
           retention-days: 7
       - run: ccache --show-stats

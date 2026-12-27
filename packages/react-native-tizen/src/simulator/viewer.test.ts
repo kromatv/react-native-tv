@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FixableError } from '../errors.ts';
 import { recordingTask } from '../fakes.fixtures.ts';
+import { guestIsHere } from './guest.ts';
 import { simulatorInstance } from './instance.ts';
 import { openInBrowser, startViewer, viewerUrl } from './viewer.ts';
 
+vi.mock('./guest.ts', () => ({ guestIsHere: vi.fn() }));
 vi.mock('./simulator.ts', () => ({ runInstanceScript: vi.fn() }));
 
 const instance = simulatorInstance('ts');
@@ -14,7 +16,7 @@ afterEach(() => {
 });
 
 describe('startViewer', () => {
-  it("returns the live screen's URL once the forward answers", async () => {
+  it("returns the live screen's URL once it answers", async () => {
     const fetch = vi
       .fn()
       .mockRejectedValueOnce(new Error('refused'))
@@ -25,7 +27,7 @@ describe('startViewer', () => {
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it('says what to check when the forward never answers', async () => {
+  it('says what to check when it never answers', async () => {
     vi.useFakeTimers();
     vi.stubGlobal(
       'fetch',
@@ -41,11 +43,15 @@ describe('startViewer', () => {
 });
 
 describe('openInBrowser', () => {
-  it("opens the URL with macOS's open", async () => {
+  it.each([
+    ['a Mac', false, '/usr/bin/open'],
+    ['Linux', true, 'xdg-open'],
+  ])("opens the URL in %s's default browser", async (_name, here, program) => {
+    vi.mocked(guestIsHere).mockReturnValue(here);
     const task = recordingTask();
 
     await openInBrowser(task, 'http://127.0.0.1:6080/');
 
-    expect(task.commands).toEqual([['/usr/bin/open', 'http://127.0.0.1:6080/']]);
+    expect(task.commands).toEqual([[program, 'http://127.0.0.1:6080/']]);
   });
 });

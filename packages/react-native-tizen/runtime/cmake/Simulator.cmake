@@ -1,10 +1,10 @@
-# The build for simulator/: aarch64 Linux standing in for a TV. The Tizen
+# The build for simulator/: Linux standing in for a TV. The Tizen
 # native API comes from the distribution's EFL and libcurl plus the shims in
 # simulator/shims, under the target and function TizenNativeApi.cmake defines
 # for a TV, so host/ builds unchanged.
 
 if(CMAKE_CROSSCOMPILING OR NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  message(FATAL_ERROR "RN_TIZEN_SIMULATOR builds natively on Linux, inside the simulator's VM.")
+  message(FATAL_ERROR "RN_TIZEN_SIMULATOR builds natively on Linux: a Linux computer, or the simulator's VM on a Mac.")
 endif()
 
 if(NOT RN_TIZEN_CACHE_DIR)
@@ -41,9 +41,11 @@ add_subdirectory("${_simulator_dir}/shims" "${CMAKE_BINARY_DIR}/simulator/shims"
 # source the build misses must fail the link, not the app's start.
 string(APPEND CMAKE_SHARED_LINKER_FLAGS " -Wl,--no-undefined")
 
+# x86-64 has no inline atomics as wide as React Native's optional numbers.
 add_library(TizenNativeAPI INTERFACE)
 target_link_libraries(TizenNativeAPI INTERFACE
-  PkgConfig::RN_TIZEN_SIMULATOR_EFL PkgConfig::RN_TIZEN_SIMULATOR_CURL rn-tizen-simulator-shims)
+  PkgConfig::RN_TIZEN_SIMULATOR_EFL PkgConfig::RN_TIZEN_SIMULATOR_CURL rn-tizen-simulator-shims
+  "-Wl,--push-state,--as-needed,-latomic,--pop-state")
 
 set(RN_TIZEN_SIMULATOR_LIBRARIES
   elementary ecore ecore_evas ecore_imf ecore_input evas eina eo efl-extension dlog curl
@@ -59,3 +61,4 @@ function(target_link_tizen_libraries target)
 endfunction()
 
 add_subdirectory("${_simulator_dir}/launcher" "${CMAKE_BINARY_DIR}/simulator/launcher")
+add_subdirectory("${_simulator_dir}/compositor" "${CMAKE_BINARY_DIR}/simulator/compositor")

@@ -12,8 +12,9 @@ pid_or_null() {
 
 app_crashed() {
   local dir="$1" pid="$2"
-  ! is_running "$dir/app.pid" &&
-    coredumpctl --no-pager --quiet list "COREDUMP_CMDLINE=$(app_command_line "$dir")" 2>/dev/null |
+  is_running "$dir/app.pid" && return 1
+  [[ -n "$(core_in "$dir")" ]] && return 0
+  coredumpctl --no-pager --quiet list "COREDUMP_CMDLINE=$(app_command_line "$dir")" 2>/dev/null |
     awk -v pid="$pid" '$5 == pid { found = 1 } END { exit !found }'
 }
 

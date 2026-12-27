@@ -1,9 +1,8 @@
 import { z } from 'zod';
 import type { Task } from '../task.ts';
+import { guestRun, guestScript } from './guest.ts';
 import { INSTANCE_NAME, simulatorCommandLine } from './instance.ts';
-import { guestRun } from './lima.ts';
 import { RUNTIME_KEY } from './runtime-key.ts';
-import { guestScript } from './simulator.ts';
 
 const pid = z.number().int().positive().nullable();
 const runtimeKey = z.union([z.string().regex(RUNTIME_KEY), z.literal('')]);
@@ -33,7 +32,7 @@ export type InstanceStatus = z.infer<typeof instanceStatusSchema>;
 /** One runtime build, as guest/status.sh reports it; key `''` is the shared one. */
 export type RuntimeStatus = z.infer<typeof runtimeStatusSchema>;
 
-/** Every runtime build and every instance in the VM, as guest/status.sh reports them. */
+/** Every runtime build and every instance, as guest/status.sh reports them. */
 export type SimulatorStatus = z.infer<typeof statusSchema>;
 
 /** Reads the status line guest/status.sh prints. */
