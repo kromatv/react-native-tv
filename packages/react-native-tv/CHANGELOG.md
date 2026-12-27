@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-alpha.4](https://github.com/kromatv/react-native-tv/compare/react-native-tv-v0.1.0-alpha.3...react-native-tv-v0.1.0-alpha.4) (2026-12-27)
+
+
+### Documentation
+
+* **readme:** keep the wordmark readable on npm's white page in dark mode ([#74](https://github.com/kromatv/react-native-tv/issues/74)) ([fa66325](https://github.com/kromatv/react-native-tv/commit/fa6632557dfa5ca623c0e758a7cd14223e4924d9))
+
 ## [0.1.0-alpha.3](https://github.com/kromatv/react-native-tv/compare/react-native-tv-v0.1.0-alpha.2...react-native-tv-v0.1.0-alpha.3) (2026-12-27)
 
 
