@@ -78,7 +78,7 @@ jobs:
         run: |
           time brew install mpv
           simulator() { node --conditions=source src/cli/main.ts simulator "$@" --instance video; }
-          simulator run --project example --no-logs --entry src/screens/video/main.ts
+          simulator run --project example --no-logs --entry example/src/screens/video/main.ts
           sleep 8
           simulator screenshot --out "$RUNNER_TEMP/video.png"
           grep -v tick ~/rn-webos-simulator/instances/video/app.log | tail -40
