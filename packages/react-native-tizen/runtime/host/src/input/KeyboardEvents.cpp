@@ -17,8 +17,12 @@ constexpr Rect kNothingCovered{
     .origin = {.x = 0, .y = kLogicalScreenSize.height},
     .size = {.width = kLogicalScreenSize.width, .height = 0}};
 
+bool hasPlace(const std::optional<PixelRect> &panel) {
+  return panel && panel->width > 0 && panel->height > 0;
+}
+
 Rect coveredPoints(const std::optional<PixelRect> &panel, facebook::react::Float scale) {
-  if (!panel || panel->width <= 0 || panel->height <= 0) return kNothingCovered;
+  if (!hasPlace(panel)) return kNothingCovered;
   return {
       .origin = {.x = panel->x / scale, .y = panel->y / scale},
       .size = {.width = panel->width / scale, .height = panel->height / scale}};
@@ -38,7 +42,8 @@ ImePanelListener keyboardEvents(
     std::function<void(const std::string &eventName, folly::dynamic payload)> emit) {
   return [scale = pointScaleFactor(windowSize), emit = std::move(emit), last = std::optional<PixelRect>()](
              const std::optional<PixelRect> &panel) mutable {
-    if (panel == last) return;
+    const bool isLosingItsPlace = panel && last && !hasPlace(panel);
+    if (panel == last || isLosingItsPlace) return;
     last = panel;
     emit(panel ? "keyboardDidShow" : "keyboardDidHide", payloadFor(coveredPoints(panel, scale)));
   };
