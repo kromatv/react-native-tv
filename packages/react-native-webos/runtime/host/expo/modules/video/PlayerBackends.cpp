@@ -3,6 +3,7 @@
 #include "AcbPlane.h"
 #include "ExportedWindowPlane.h"
 #include "LunaMediaPlayer.h"
+#include "MpvPlayer.h"
 #include "PipelineQuestions.h"
 #include "PlayerLog.h"
 #include "SimulatedPlayer.h"
@@ -14,6 +15,7 @@
 
 #include <cstdlib>
 #include <format>
+#include <string_view>
 
 namespace rnwebos::expo {
 
@@ -57,12 +59,29 @@ std::unique_ptr<VideoPlane> makePlane(int number) {
   return std::make_unique<ExportedWindowPlane>(number);
 }
 
+#if RN_WEBOS_SIMULATOR
+bool wantsPictures() {
+  const char *video = std::getenv("RN_WEBOS_SIMULATOR_VIDEO");
+  return video != nullptr && std::string_view(video) == "mpv";
+}
+
+std::unique_ptr<PlayerBackend> decodingPlayer(PlayerBackendListener &listener, int number) {
+  if (!wantsPictures()) return nullptr;
+  if (auto player = MpvPlayer::make(listener, number)) return player;
+  playerLog(number, "libmpv.so.2 does not load, so the video is a test picture: install libmpv2", LogLevel::Warning);
+  return nullptr;
+}
+#endif
+
 } // namespace
 
 std::unique_ptr<PlayerBackend> makePlayerBackend(PlayerBackendListener &listener, int number) {
   if (auto *bus = mediaConnection()) {
     return std::make_unique<LunaMediaPlayer>(*bus, makePlane(number), listener, appId(), number);
   }
+#if RN_WEBOS_SIMULATOR
+  if (auto player = decodingPlayer(listener, number)) return player;
+#endif
   return std::make_unique<SimulatedPlayer>(listener, number);
 }
 

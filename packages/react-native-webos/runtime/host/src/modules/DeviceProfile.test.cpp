@@ -30,25 +30,28 @@ auto soon() {
 } // namespace
 
 TEST_CASE("before the TV answers, the profile is the simulator's environment or placeholders") {
-  for (const auto *name : {"RN_WEBOS_MODEL_NAME", "RN_WEBOS_PLATFORM_VERSION", "RN_WEBOS_BUILD", "RN_WEBOS_LOCALE"}) unsetenv(name);
+  for (const auto *name : {"RN_WEBOS_MODEL_NAME", "RN_WEBOS_PLATFORM_VERSION", "RN_WEBOS_BUILD", "RN_WEBOS_LOCALE", "RN_WEBOS_UHD"}) unsetenv(name);
   const auto bare = readDeviceProfile();
   CHECK(bare.modelName == "LG TV");
   CHECK(bare.platformVersion == "unknown");
   CHECK(bare.buildString == "unknown");
   CHECK(bare.screenWidth == 1920);
   CHECK(bare.screenHeight == 1080);
+  CHECK(bare.panelWidth == 0);
   CHECK(bare.locale.empty());
 
   setenv("RN_WEBOS_MODEL_NAME", "Simulator", 1);
   setenv("RN_WEBOS_PLATFORM_VERSION", "simulator", 1);
   setenv("RN_WEBOS_BUILD", "rn-webos-simulator", 1);
   setenv("RN_WEBOS_LOCALE", "fr-FR", 1);
+  setenv("RN_WEBOS_UHD", "true", 1);
   const auto simulated = readDeviceProfile();
-  for (const auto *name : {"RN_WEBOS_MODEL_NAME", "RN_WEBOS_PLATFORM_VERSION", "RN_WEBOS_BUILD", "RN_WEBOS_LOCALE"}) unsetenv(name);
+  for (const auto *name : {"RN_WEBOS_MODEL_NAME", "RN_WEBOS_PLATFORM_VERSION", "RN_WEBOS_BUILD", "RN_WEBOS_LOCALE", "RN_WEBOS_UHD"}) unsetenv(name);
   CHECK(simulated.modelName == "Simulator");
   CHECK(simulated.platformVersion == "simulator");
   CHECK(simulated.buildString == "rn-webos-simulator");
   CHECK(simulated.locale == "fr-FR");
+  CHECK(simulated.panelWidth == 3840);
 }
 
 TEST_CASE("getSystemInfo gives the model, the webOS version, the firmware and whether the panel is Ultra HD") {

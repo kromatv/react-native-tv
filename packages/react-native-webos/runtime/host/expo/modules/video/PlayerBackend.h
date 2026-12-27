@@ -45,8 +45,9 @@ class PlayerBackendListener {
 };
 
 /// One media pipeline that plays a URI on a video plane: the TV's
-/// (LunaMediaPlayer) or the simulator's clock (SimulatedPlayer). Every call
-/// returns at once and its effect is reported to the listener. Main thread only.
+/// (LunaMediaPlayer), or the simulator's libmpv (MpvPlayer) or clock
+/// (SimulatedPlayer). Every call returns at once and its effect is reported to
+/// the listener. Main thread only.
 class PlayerBackend {
  public:
   virtual ~PlayerBackend() = default;

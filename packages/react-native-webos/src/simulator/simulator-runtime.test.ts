@@ -4,14 +4,17 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeApp } from '../app/app.fixtures.ts';
 import { recordingTask } from '../fakes.fixtures.ts';
-import { guestRun } from './lima.ts';
+import { guestRun } from './guest.ts';
 import {
   appRuntimeKey,
   buildSimulatorRuntime,
   cleanSimulatorRuntimes,
 } from './simulator-runtime.ts';
 
-vi.mock('./lima.ts', () => ({ guestRun: vi.fn(async () => '') }));
+vi.mock('./guest.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./guest.ts')>()),
+  guestRun: vi.fn(async () => ''),
+}));
 vi.mock('../runtime/build-runtime.ts', () => ({ ensureCodegen: vi.fn(async () => false) }));
 vi.mock('../libraries/prepare-native-libraries.ts', () => ({
   prepareNativeLibraries: vi.fn(async () => ({
@@ -36,7 +39,7 @@ afterEach(() => {
 });
 
 describe('buildSimulatorRuntime', () => {
-  it("builds in the VM under the app's runtime key and reports ninja's progress", async () => {
+  it("builds in the guest under the app's runtime key and reports ninja's progress", async () => {
     const task = recordingTask();
     const app = fakeApp(root);
     const onWait = vi.fn();

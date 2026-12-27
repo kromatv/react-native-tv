@@ -36,6 +36,7 @@ struct Latch {
 TEST_CASE("runInBackground runs tasks off the calling thread, several at once") {
   Latch started;
   Latch release;
+  Latch finished;
   std::mutex mutex;
   std::set<std::thread::id> threads;
   for (int index = 0; index < 3; ++index) {
@@ -46,10 +47,12 @@ TEST_CASE("runInBackground runs tasks off the calling thread, several at once") 
       }
       started.arrive();
       release.waitFor(1);
+      finished.arrive();
     });
   }
   CHECK(started.waitFor(3));
   release.arrive();
+  REQUIRE(finished.waitFor(3));
   std::lock_guard lock(mutex);
   CHECK(threads.size() == 3);
   CHECK(threads.count(std::this_thread::get_id()) == 0);

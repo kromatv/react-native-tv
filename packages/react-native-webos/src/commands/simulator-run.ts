@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { loadAppProject, type AppProject } from '../app/app-project.ts';
 import { claimWebOSDir } from '../app/webos-dir.ts';
 import { entryPath, type CommandContext } from '../cli/command.ts';
@@ -13,11 +13,19 @@ import { bundleDir, bundleStep, appSetupSteps } from '../pipeline/package-steps.
 import { devServerBundleStep } from '../package/dev-server-bundle.ts';
 import { simulatorCommandLine, type SimulatorInstance } from '../simulator/instance.ts';
 import { launchParams } from '../simulator/launch-params.ts';
+import {
+  compileSimulatorRuntime,
+  packSimulatorRuntime,
+  readySimulatorRuntime,
+  type RuntimeOrigin,
+} from '../simulator/prebuilt-runtime.ts';
 import { screenSize } from '../simulator/screen-size.ts';
-import { ensureVm, hostAddress, startApp, type VmPreparation } from '../simulator/simulator.ts';
+import { ensureMachine, hostAddress, type MachinePreparation } from '../simulator/machine.ts';
+import { startApp } from '../simulator/simulator.ts';
+import { ensureCaBundle } from '../runtime/ca-bundle.ts';
 import { ensureIcuData } from '../runtime/icu-data.ts';
-import { buildSimulatorRuntime } from '../simulator/simulator-runtime.ts';
 import { stageApp, type SimulatorBundle } from '../simulator/stage-app.ts';
+import { tvEnvironment } from '../simulator/tv-profile.ts';
 import { openInBrowser, startViewer, viewerUrl } from '../simulator/viewer.ts';
 
 /** The flags `rn-webos simulator run` and `build` read. */
@@ -29,15 +37,23 @@ export interface SimulatorRunFlags {
   readonly 'no-logs'?: boolean;
   readonly params?: string;
   readonly screen?: string;
+  readonly tv?: string;
   readonly 'log-port'?: string;
   readonly 'dev-server'?: string;
   readonly level?: string;
 }
 
-const PREPARATION_SUMMARY: Readonly<Record<VmPreparation, string>> = {
-  created: 'created and provisioned',
-  started: 'started',
-  running: 'running',
+const PREPARATION_SUMMARY: Readonly<Record<MachinePreparation, string>> = {
+  here: 'this computer',
+  created: 'VM created and provisioned',
+  started: 'VM started',
+  running: 'VM running',
+};
+
+const ORIGIN_SUMMARY: Readonly<Record<RuntimeOrigin, string>> = {
+  built: '',
+  downloaded: ', downloaded',
+  installed: ', downloaded before',
 };
 
 /** An app, and the key of the simulator runtime built for its native libraries. */
@@ -46,35 +62,73 @@ export interface PreparedApp {
   readonly runtime: string;
 }
 
-/** Opens the app and makes the VM and the simulator runtime ready for it. */
-export async function prepareSimulator(
+function openApp(
   reporter: Reporter,
   flags: SimulatorRunFlags,
   context: CommandContext,
-): Promise<PreparedApp> {
+): AppProject {
   const app = loadAppProject(resolve(context.cwd, flags.project ?? '.'), entryPath(flags, context));
   const where = relative(context.cwd, app.root);
   const location = where === '' ? '' : `  ${reporter.paint('gray', where)}`;
   reporter.field('App', `${app.config.packageId} ${app.config.version}${location}`);
+  return app;
+}
+
+function waitNote(reporter: Reporter): () => void {
+  return () => reporter.note('Another simulator build is running: waiting for it to finish.');
+}
+
+/**
+ * Opens the app and makes the simulator and its runtime ready for it: the
+ * runtime `ready` finds or compiles.
+ */
+export async function prepareSimulator(
+  reporter: Reporter,
+  flags: SimulatorRunFlags,
+  context: CommandContext,
+  ready: typeof readySimulatorRuntime = readySimulatorRuntime,
+): Promise<PreparedApp> {
+  const app = openApp(reporter, flags, context);
   if (flags.bundle === undefined) await appSetupSteps(reporter, app);
   await reporter.step(
-    'Simulator VM',
-    (task) => ensureVm(task, app),
+    'Simulator',
+    (task) => ensureMachine(task, app),
     (preparation) => PREPARATION_SUMMARY[preparation],
   );
   const runtime = await reporter.step(
     'Simulator runtime',
-    (task) =>
-      buildSimulatorRuntime(task, app, () =>
-        reporter.note('Another simulator build is running: waiting for it to finish.'),
-      ),
-    (key) => (key === '' ? 'aarch64 Linux' : `aarch64 Linux, ${key}`),
+    (task) => ready(task, app, waitNote(reporter)),
+    ({ key, origin }) => `${process.arch} Linux, ${key}${ORIGIN_SUMMARY[origin]}`,
   );
-  return { app, runtime };
+  return { app, runtime: runtime.key };
+}
+
+/** `rn-webos simulator build`: compiles the runtime the app runs on, whatever is published for it. */
+export async function buildForSimulator(
+  reporter: Reporter,
+  flags: SimulatorRunFlags,
+  context: CommandContext,
+): Promise<void> {
+  await prepareSimulator(reporter, flags, context, compileSimulatorRuntime);
+}
+
+/** `rn-webos simulator pack`: compiles that runtime and writes the archive other computers download. */
+export async function packForSimulator(
+  reporter: Reporter,
+  flags: SimulatorRunFlags & { readonly out?: string },
+  context: CommandContext,
+): Promise<void> {
+  const app = openApp(reporter, flags, context);
+  await reporter.step(
+    'Runtime archive',
+    (task) =>
+      packSimulatorRuntime(task, app, resolve(context.cwd, flags.out ?? '.'), waitNote(reporter)),
+    (archive) => archive ?? 'published already',
+  );
 }
 
 function givenBytecode(path: string): SimulatorBundle {
-  if (existsSync(path)) return { bytecode: path };
+  if (existsSync(path)) return { bytecode: path, assetsDir: join(dirname(path), 'assets') };
   throw new FixableError(
     `The bytecode ${path} does not exist`,
     'Pass --bundle the .hbc that `rn-webos bundle` wrote, or leave it out to bundle the app.',
@@ -122,6 +176,7 @@ export async function runInSimulator(
   context: CommandContext,
   instance: SimulatorInstance,
 ): Promise<void> {
+  const tv = tvEnvironment(flags.tv);
   const minimum = parseLevel(flags.level, 'simulator');
   const printer = new LogPrinter({ paint: reporter.paint, minimum, held: true });
   const server: LogServer | null =
@@ -135,10 +190,12 @@ export async function runInSimulator(
       async (task) => {
         const log = server === null ? null : { host: await hostAddress(task), port: server.port };
         const icuData = await ensureIcuData(task, app.config.locales);
-        await stageApp(instance, app, bundle, log, { key: runtime, icuData });
+        const caBundle = await ensureCaBundle(task);
+        await stageApp(instance, app, bundle, log, { key: runtime, icuData, caBundle });
         return startApp(task, instance, {
           launchParams: launchParams(flags.params),
           screen: screenSize(flags.screen),
+          tv,
         });
       },
       (pid) => `pid ${pid}`,

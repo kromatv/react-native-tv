@@ -1,6 +1,6 @@
 #pragma once
 
-#include "VideoPlane.h"
+#include "ComposedPlane.h"
 
 #include "modules/skparagraph/include/Paragraph.h"
 
@@ -9,32 +9,20 @@
 
 namespace rnwebos::expo {
 
-/// The video plane where there is none: a dark test picture with the player's
-/// state written on it, composited under everything the scene drew, as the
-/// TV composites its plane under the app's graphics. It shows only where the
-/// app left its pixels transparent, so a screenshot tells where the video is,
-/// how large, and whether the hole is there. Main thread only.
-class SimulatedPlane final : public VideoPlane, private SceneLayer {
+/// The plane of a player that decodes nothing: a dark test picture with the
+/// player's state written on it. A screenshot tells where the video is, how
+/// large, and whether the hole is there. Main thread only.
+class SimulatedPlane final : public ComposedPlane {
  public:
-  SimulatedPlane() = default;
-  ~SimulatedPlane() override;
-
-  std::string windowId() override;
-  void show(Scene &scene, const PixelRect &source, const PixelRect &destination) override;
-  void hide() override;
-
   /// What the picture is: a frame of `frame` pixels, `caption` at its top
   /// left and `subtitle`, when not empty, at its bottom.
   void setPicture(PixelSize frame, std::string caption, std::string subtitle);
 
  private:
-  void draw(SkCanvas &canvas) override;
-  void drawFrame(SkCanvas &canvas, const SkRect &target) const;
-  void invalidate();
+  void paint(SkCanvas &canvas, const PixelRect &source, const SkRect &target) override;
+  void resized() override;
+  void drawFrame(SkCanvas &canvas, const PixelRect &source, const SkRect &target) const;
 
-  Scene *scene_{nullptr};
-  PixelRect source_;
-  PixelRect destination_;
   PixelSize frame_;
   std::string caption_;
   std::string subtitle_;

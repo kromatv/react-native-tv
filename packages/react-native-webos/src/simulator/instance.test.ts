@@ -5,10 +5,10 @@ describe('simulatorInstance', () => {
   it('gives the default instance the first display and ports', () => {
     expect(simulatorInstance('default')).toEqual({
       name: 'default',
-      display: 100,
-      viewerPort: 40000,
-      vncPort: 42000,
-      logPort: 41000,
+      display: 1100,
+      viewerPort: 43000,
+      vncPort: 45000,
+      logPort: 44000,
     });
   });
 
@@ -20,11 +20,11 @@ describe('simulatorInstance', () => {
     const names = ['agent-a', 'agent-b', 'ui', 'x', 'a-very-long-instance-name-of-32c'];
 
     for (const instance of names.map(simulatorInstance)) {
-      expect(instance.display).toBeGreaterThan(100);
-      expect(instance.display).toBeLessThan(1100);
-      expect(instance.viewerPort - 40000).toBe(instance.display - 100);
-      expect(instance.logPort - 41000).toBe(instance.display - 100);
-      expect(instance.vncPort - 42000).toBe(instance.display - 100);
+      expect(instance.display).toBeGreaterThan(1100);
+      expect(instance.display).toBeLessThan(2100);
+      expect(instance.viewerPort - 43000).toBe(instance.display - 1100);
+      expect(instance.logPort - 44000).toBe(instance.display - 1100);
+      expect(instance.vncPort - 45000).toBe(instance.display - 1100);
     }
   });
 

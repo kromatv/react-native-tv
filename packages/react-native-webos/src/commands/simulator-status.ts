@@ -4,6 +4,7 @@ import {
   simulatorInstance,
   type SimulatorInstance,
 } from '../simulator/instance.ts';
+import { guestIsHere } from '../simulator/guest.ts';
 import { instanceState } from '../simulator/lima.ts';
 import {
   describeApp,
@@ -39,7 +40,7 @@ function printInstance(
   }
   reporter.field('Screen', describeScreen(instance, status));
   reporter.field('Live screen', describeViewer(instance, status));
-  reporter.field('Log port', `${instance.logPort} on this Mac`);
+  reporter.field('Log port', `${instance.logPort} on this computer`);
 }
 
 function describeRuntimes(runtimes: readonly RuntimeStatus[]): string {
@@ -48,15 +49,23 @@ function describeRuntimes(runtimes: readonly RuntimeStatus[]): string {
   return keys.join(', ');
 }
 
-/** `rn-webos simulator status`: the VM, its runtime builds, then `current` and every other instance. */
+async function vmRuns(reporter: Reporter): Promise<boolean> {
+  if (guestIsHere()) return true;
+  const state = await instanceState();
+  const vm = state === null ? 'not created: rn-webos simulator run' : state.status.toLowerCase();
+  reporter.field('VM', vm);
+  return state?.status === 'Running';
+}
+
+/**
+ * `rn-webos simulator status`: the VM of a Mac, the runtime builds, then
+ * `current` and every other instance.
+ */
 export async function printSimulatorStatus(
   reporter: Reporter,
   current: SimulatorInstance,
 ): Promise<void> {
-  const state = await instanceState();
-  const vm = state === null ? 'not created: rn-webos simulator run' : state.status.toLowerCase();
-  reporter.field('VM', vm);
-  if (state?.status !== 'Running') return;
+  if (!(await vmRuns(reporter))) return;
   const status = await readSimulatorStatus(reporter.task());
   reporter.field('Runtimes', describeRuntimes(status.runtimes));
   const own = status.instances.find((entry) => entry.name === current.name);

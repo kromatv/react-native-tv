@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { z } from 'zod';
 import { cacheDir } from '../cache-dir.ts';
 import {
@@ -28,13 +28,13 @@ import {
 } from '../simulator/instance.ts';
 import { launchParams } from '../simulator/launch-params.ts';
 import { SCREEN_SIZES, screenSize } from '../simulator/screen-size.ts';
-import { deleteInstance, requireLima } from '../simulator/lima.ts';
+import { deleteMachine, requireMachine, requireRunningMachine } from '../simulator/machine.ts';
 import {
   crashReport,
   openUrl,
   pressKeys,
   printLog,
-  requireRunningVm,
+  pushFile,
   saveScreenshot,
   sendControl,
   sendLifecycle,
@@ -44,8 +44,9 @@ import {
   stopSimulator,
 } from '../simulator/simulator.ts';
 import { cleanSimulatorRuntimes } from '../simulator/simulator-runtime.ts';
+import { TV_MODEL_YEARS, tvEnvironment } from '../simulator/tv-profile.ts';
 import { openInBrowser, startViewer } from '../simulator/viewer.ts';
-import { prepareSimulator, runInSimulator } from './simulator-run.ts';
+import { buildForSimulator, packForSimulator, runInSimulator } from './simulator-run.ts';
 import { printSimulatorStatus } from './simulator-status.ts';
 
 const DEFAULT_LOG_LINES = 200;
@@ -85,6 +86,11 @@ const OPTIONS = {
     placeholder: '<size>',
     description: `run, restart: the screen the app gets, ${SCREEN_SIZES[0]} as on a UHD TV or ${SCREEN_SIZES[1]} as on a Full HD TV (default: the instance's last, else ${SCREEN_SIZES[0]})`,
   },
+  tv: {
+    type: 'string',
+    placeholder: '<year>',
+    description: `run, restart: behave as an LG TV of this model year, from ${TV_MODEL_YEARS.at(0)} to ${TV_MODEL_YEARS.at(-1)}: a TV's speed, its webOS version and codecs (default: a recent TV at this computer's speed)`,
+  },
   'no-logs': {
     type: 'boolean',
     description: 'run: exit once the app is up instead of printing its logs',
@@ -93,7 +99,7 @@ const OPTIONS = {
     type: 'string',
     placeholder: '<port>',
     description:
-      "run, perf: the port on this Mac the app streams its logs to (default: the instance's own, see status)",
+      "run, perf: the port on this computer the app streams its logs to (default: the instance's own, see status)",
   },
   ...LEVEL_OPTIONS,
   ...PERF_OPTIONS,
@@ -101,7 +107,7 @@ const OPTIONS = {
     type: 'string',
     placeholder: '<file>',
     description:
-      'screenshot: where to save the PNG (default: simulator/<instance>/screenshot.png in the cache); perf: where to save the samples',
+      'screenshot: where to save the PNG (default: simulator/<instance>/screenshot.png in the cache); perf: where to save the samples; pack: the directory for the archive (default: this one)',
   },
   follow: { type: 'boolean', short: 'f', description: 'logs: keep printing until Ctrl+C' },
   lines: {
@@ -148,7 +154,7 @@ function requirePositionals(invocation: Invocation, what: string): readonly stri
   throw new UsageError(`simulator needs ${what}`, 'simulator');
 }
 
-async function inRunningVm(
+async function inRunningMachine(
   reporter: Reporter,
   title: string,
   work: (task: Task) => Promise<unknown>,
@@ -157,7 +163,7 @@ async function inRunningVm(
   await reporter.step(
     title,
     async (task) => {
-      await requireRunningVm(task);
+      await requireRunningMachine(task);
       await work(task);
     },
     () => summary,
@@ -167,14 +173,13 @@ async function inRunningVm(
 const ACTIONS: Readonly<Record<string, Action>> = {
   run: ({ flags, reporter, context, instance }) =>
     runInSimulator(reporter, flags, context, instance),
-  build: async ({ flags, reporter, context }) => {
-    await prepareSimulator(reporter, flags, context);
-  },
+  build: ({ flags, reporter, context }) => buildForSimulator(reporter, flags, context),
+  pack: ({ flags, reporter, context }) => packForSimulator(reporter, flags, context),
   view: async ({ reporter, instance }) => {
     await reporter.step(
       'Live screen',
       async (task) => {
-        await requireRunningVm(task);
+        await requireRunningMachine(task);
         const url = await startViewer(task, instance);
         await openInBrowser(task, url);
         return url;
@@ -188,7 +193,7 @@ const ACTIONS: Readonly<Record<string, Action>> = {
     await reporter.step(
       'Screenshot',
       async (task) => {
-        await requireRunningVm(task);
+        await requireRunningMachine(task);
         return saveScreenshot(instance, path);
       },
       (saved) => saved,
@@ -196,20 +201,33 @@ const ACTIONS: Readonly<Record<string, Action>> = {
   },
   key: (invocation) => {
     const keys = requirePositionals(invocation, 'the keys to press, e.g. `key Down Enter`');
-    return inRunningVm(
+    return inRunningMachine(
       invocation.reporter,
       'Keys',
       (task) => pressKeys(task, invocation.instance, keys),
       keys.join(' '),
     );
   },
+  push: (invocation) => {
+    const [source = '', path = ''] = requirePositionals(
+      invocation,
+      "a file and its path in the app's data, e.g. `push session.json my-app/session.json`",
+    );
+    if (path === '') throw new UsageError('push takes a file and where it goes', 'simulator');
+    return inRunningMachine(
+      invocation.reporter,
+      'Push',
+      () => pushFile(invocation.instance, resolve(invocation.context.cwd, source), path),
+      path,
+    );
+  },
   pause: ({ reporter, instance }) =>
-    inRunningVm(reporter, 'Pause', (task) => sendLifecycle(task, instance, 'pause')),
+    inRunningMachine(reporter, 'Pause', (task) => sendLifecycle(task, instance, 'pause')),
   resume: ({ reporter, instance }) =>
-    inRunningVm(reporter, 'Resume', (task) => sendLifecycle(task, instance, 'resume')),
+    inRunningMachine(reporter, 'Resume', (task) => sendLifecycle(task, instance, 'resume')),
   'open-url': (invocation) => {
     const [url = ''] = requirePositionals(invocation, 'a URL, e.g. `open-url myapp://item/42`');
-    return inRunningVm(
+    return inRunningMachine(
       invocation.reporter,
       'Deep link',
       (task) => openUrl(task, invocation.instance, url),
@@ -218,7 +236,7 @@ const ACTIONS: Readonly<Record<string, Action>> = {
   },
   relaunch: ({ flags, reporter, instance }) => {
     const params = launchParams(flags.params) ?? '{}';
-    return inRunningVm(
+    return inRunningMachine(
       reporter,
       'Relaunch',
       (task) => sendControl(task, instance, 'relaunch', [params]),
@@ -230,7 +248,7 @@ const ACTIONS: Readonly<Record<string, Action>> = {
       invocation,
       'the text the on-screen keyboard types, e.g. `text "Blade Runner"`',
     ).join(' ');
-    return inRunningVm(
+    return inRunningMachine(
       invocation.reporter,
       'Text',
       (task) => sendControl(task, invocation.instance, 'text', [text]),
@@ -243,7 +261,7 @@ const ACTIONS: Readonly<Record<string, Action>> = {
       'where the pointer goes, in screen pixels, e.g. `pointer 960 540`',
     );
     const move = pointerMove(words);
-    return inRunningVm(
+    return inRunningMachine(
       invocation.reporter,
       'Pointer',
       (task) => sendPointer(task, invocation.instance, [move]),
@@ -253,7 +271,7 @@ const ACTIONS: Readonly<Record<string, Action>> = {
   click: (invocation) => {
     const move = invocation.positionals.length > 0 ? [pointerMove(invocation.positionals)] : [];
     const commands: PointerCommand[] = [...move, { type: 'down' }, { type: 'up' }];
-    return inRunningVm(invocation.reporter, 'Click', (task) =>
+    return inRunningMachine(invocation.reporter, 'Click', (task) =>
       sendPointer(task, invocation.instance, commands),
     );
   },
@@ -266,7 +284,7 @@ const ACTIONS: Readonly<Record<string, Action>> = {
     if (!parsed.success) {
       throw new UsageError(`wheel takes a number of notches, got ${notches}`, 'simulator');
     }
-    return inRunningVm(
+    return inRunningMachine(
       invocation.reporter,
       'Wheel',
       (task) => sendPointer(task, invocation.instance, [{ type: 'wheel', notches: parsed.data }]),
@@ -285,10 +303,11 @@ const ACTIONS: Readonly<Record<string, Action>> = {
     await reporter.step(
       'Restart',
       async (task) => {
-        await requireRunningVm(task);
+        await requireRunningMachine(task);
         return startApp(task, instance, {
           launchParams: launchParams(flags.params),
           screen: screenSize(flags.screen),
+          tv: tvEnvironment(flags.tv),
         });
       },
       (pid) => `pid ${pid}`,
@@ -296,22 +315,22 @@ const ACTIONS: Readonly<Record<string, Action>> = {
   },
   logs: async ({ flags, reporter, instance }) => {
     const lines = lineCount(flags.lines);
-    await requireRunningVm(reporter.task());
+    await requireRunningMachine(reporter.task());
     await printLog(instance, { lines, follow: flags.follow === true });
   },
   crash: async ({ reporter, instance }) => {
     const task = reporter.task();
-    await requireRunningVm(task);
+    await requireRunningMachine(task);
     reporter.line((await crashReport(task, instance)).trimEnd());
   },
   status: ({ reporter, instance }) => printSimulatorStatus(reporter, instance),
   stop: ({ reporter, instance }) =>
-    inRunningVm(reporter, 'Stop', (task) => stopSimulator(task, instance), instance.name),
+    inRunningMachine(reporter, 'Stop', (task) => stopSimulator(task, instance), instance.name),
   clean: async ({ reporter }) => {
     await reporter.step(
       'Clean',
       async (task) => {
-        await requireRunningVm(task);
+        await requireRunningMachine(task);
         return cleanSimulatorRuntimes(task);
       },
       (removed) =>
@@ -321,7 +340,7 @@ const ACTIONS: Readonly<Record<string, Action>> = {
   delete: async ({ reporter }) => {
     await reporter.step(
       'Delete VM',
-      (task) => deleteInstance(task),
+      (task) => deleteMachine(task),
       () => 'rn-webos-sim, with every instance',
     );
   },
@@ -338,10 +357,11 @@ function findAction(name: string | undefined): Action {
   throw new UsageError(`Unknown simulator action ${name}${hint}`, 'simulator');
 }
 
-/** `rn-webos simulator`: runs and drives the app on a virtual TV in a local VM. */
+/** `rn-webos simulator`: runs and drives the app on a virtual TV. */
 export const simulatorCommand: Command = {
   name: 'simulator',
-  summary: 'Run the app on a virtual TV on this Mac, headless or with a live screen, and drive it',
+  summary:
+    'Run the app on a virtual TV on this computer, headless or with a live screen, and drive it',
   options: OPTIONS,
   examples: [
     'rn-webos simulator run                  build, bundle and start the app, then print its logs',
@@ -353,18 +373,20 @@ export const simulatorCommand: Command = {
     'rn-webos simulator key Enter:800        hold a key for 800 ms',
     'rn-webos simulator text "Blade Runner"  type into the focused text field, as the on-screen keyboard does',
     "rn-webos simulator pointer 960 540      move the remote's pointer; click presses its button, wheel -3 scrolls",
+    "rn-webos simulator push session.json my-app/session.json  copy a file into the app's data",
     'rn-webos simulator pause                send the app to the background; resume brings it back',
     'rn-webos simulator open-url myapp://item/42',
     `rn-webos simulator relaunch --params '{"contentTarget":"myapp://item/42"}'  launch the running app again, as the TV does`,
     'rn-webos simulator restart              start the app again, without rebuilding',
     'rn-webos simulator build                rebuild the native runtime only',
+    'rn-webos simulator pack --out dist      the runtime as an archive, for other computers to download',
     'rn-webos simulator clean                remove the runtime builds no instance runs',
     'rn-webos simulator logs -f',
     'rn-webos simulator crash                backtraces of every thread at the last native crash',
     'rn-webos simulator perf --duration 20   frame times, thread load and heap, every second',
-    'rn-webos simulator status               the VM, the runtime and every instance',
-    'rn-webos simulator stop                 stop the app and its screen; the VM keeps running',
-    'rn-webos simulator delete               remove the VM, its builds and every instance',
+    'rn-webos simulator status               the runtime builds and every instance',
+    'rn-webos simulator stop                 stop the app and its screen; other instances keep running',
+    'rn-webos simulator delete               remove the VM of a Mac, its builds and every instance',
     'rn-webos simulator run --instance ui-a  a second app on its own screen, beside the default one',
   ],
   async run(args, context) {
@@ -373,7 +395,7 @@ export const simulatorCommand: Command = {
     const { positionals, options } = splitActionArgs(rest, OPTIONS);
     const flags = parseCommandArgs('simulator', options, OPTIONS);
     const instance = chooseInstance(flags.instance, process.env);
-    requireLima();
+    requireMachine();
     const reporter = new Reporter({ verbose: flags.verbose ?? false });
     await action({ positionals, flags, instance, reporter, context });
   },

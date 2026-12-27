@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Serves the instance's live screen to a browser: x11vnc shares its virtual
 # screen and websockify serves viewer/ with noVNC on $VIEWER_PORT, which Lima
-# forwards to the Mac's localhost. Repeating it leaves a running viewer alone.
+# forwards to a Mac's localhost. Repeating it leaves a running viewer alone.
 set -euo pipefail
 # shellcheck source=SCRIPTDIR/instance.sh
 source "$(dirname "${BASH_SOURCE[0]}")/instance.sh"
@@ -18,6 +18,11 @@ wait_for_port() {
 
 if ! is_running "$XVFB_PID_FILE"; then
   echo "The virtual screen of instance $INSTANCE is not running: start the app with \`rn-webos simulator run$INSTANCE_FLAG\`." >&2
+  exit 1
+fi
+
+if ! command -v x11vnc >/dev/null || ! command -v websockify >/dev/null || [[ ! -d /usr/share/novnc ]]; then
+  echo "The live screen needs three more packages: sudo apt-get install -y x11vnc novnc websockify" >&2
   exit 1
 fi
 

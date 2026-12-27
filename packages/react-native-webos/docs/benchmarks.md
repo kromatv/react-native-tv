@@ -2,8 +2,9 @@
 
 What react-native-webos costs. Almost every number here comes from the
 simulator, on the machine below, with the commands below; the few from a TV
-are under [On a TV](#on-a-tv). None is estimated, and none says how fast an LG
-TV draws.
+are under [On a TV](#on-a-tv). None is estimated but the speed of
+[a simulated TV](#the-simulator-at-a-tvs-speed), and none says how fast an LG TV
+draws.
 
 ## What these numbers are good for
 
@@ -74,6 +75,24 @@ the process's `VmRSS` and `VmHWM`.
 
 The focus stood on row 318 at that point, where its timers put it: the list
 kept up.
+
+## The simulator at a TV's speed
+
+`rn-webos simulator run --tv <year>` slows the main loop 7 times and the
+JavaScript thread 9.5 times, against a cloud machine with four 2.3 GHz Xeon
+cores and no GPU. No LG TV has run `rn-webos perf` yet, so both figures are
+react-native-tizen's, measured on a 2024 Samsung TV with the same bench screen
+([its benchmarks](../../react-native-tizen/docs/benchmarks.md#the-simulator-at-a-tvs-speed)).
+On that machine, 5 to 6 s a phase:
+
+| Phase | | Frames/s | Dropped | JavaScript thread busy | Main loop busy |
+|---|---|---|---|---|---|
+| Focus every 200 ms | without `--tv` | 60.0 | 0 | 5% | 3% |
+| | `--tv 2025` | 60.0 | 0.5 a second | 48% | 10% |
+| Focus every 50 ms | without `--tv` | 60.0 | 0 | 21% | 5% |
+| | `--tv 2025` | 60.0 | 0.2 a second | 100% | 16% |
+| Animation | without `--tv` | 60.0 | 0 | 0% | 2% |
+| | `--tv 2025` | 60.0 | 0.7 a second | 0.3% | 7% |
 
 ## What changed, and by how much
 

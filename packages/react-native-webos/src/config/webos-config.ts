@@ -51,6 +51,7 @@ export const webosSettingsSchema = z
     splash: pngPathSchema.optional(),
     permissions: z.array(z.string().min(1)).optional(),
     locales: z.array(localeSchema).min(1).optional(),
+    simulatorRuntimes: z.url({ protocol: /^https$/, error: 'expected an https URL' }).optional(),
   })
   .strict();
 
@@ -77,6 +78,8 @@ export interface WebOSAppConfig {
   readonly permissions: readonly string[];
   /** The locales `Intl` formats in, besides the root locale ICU always keeps. */
   readonly locales: readonly string[];
+  /** Where runtimes `rn-webos simulator pack` wrote are published, for `simulator run` to download. */
+  readonly simulatorRuntimes: string | undefined;
 }
 
 function formatIssues(error: z.ZodError, root: string): string {
@@ -134,5 +137,6 @@ export function resolveWebOSConfig(
     splash: webos.data.splash,
     permissions: [...new Set([...RUNTIME_PERMISSIONS, ...(webos.data.permissions ?? [])])],
     locales: [...new Set(webos.data.locales ?? DEFAULT_INTL_LOCALES)],
+    simulatorRuntimes: webos.data.simulatorRuntimes,
   };
 }

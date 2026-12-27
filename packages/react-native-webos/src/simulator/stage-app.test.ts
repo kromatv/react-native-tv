@@ -6,14 +6,18 @@ import { PassThrough } from 'node:stream';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeApp } from '../app/app.fixtures.ts';
 import { CommandError } from '../exec.ts';
+import { guestIsHere, guestSpawn } from './guest.ts';
 import { simulatorInstance } from './instance.ts';
-import { guestSpawn } from './lima.ts';
 import { stageApp } from './stage-app.ts';
 
 const archived: string[][] = [];
 let tarExit = 0;
 
-vi.mock('./lima.ts', () => ({ guestSpawn: vi.fn(async () => undefined) }));
+vi.mock('./guest.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./guest.ts')>()),
+  guestIsHere: vi.fn(() => false),
+  guestSpawn: vi.fn(async () => undefined),
+}));
 vi.mock('../package/app-config-file.ts', () => ({ writeAppConfig: vi.fn() }));
 vi.mock('node:child_process', () => ({
   spawn: vi.fn((program: string, args: string[]) => {
@@ -56,7 +60,7 @@ describe('stageApp', () => {
       fakeApp(root),
       { bytecode: file('index.hbc'), assetsDir: join(root, 'assets') },
       { host: '192.168.5.2', port: instance.logPort },
-      { key: '0123456789ab', icuData: file('icudt77l.dat') },
+      { key: '0123456789ab', icuData: file('icudt77l.dat'), caBundle: file('roots.pem') },
     );
 
     expect(archived[0]?.[0]).toBe('/usr/bin/tar');
@@ -68,6 +72,21 @@ describe('stageApp', () => {
     );
   });
 
+  it("archives with Linux's own tar where there is no VM", async () => {
+    vi.mocked(guestIsHere).mockReturnValueOnce(true);
+    const runtime = { key: '', icuData: file('icudt77l.dat'), caBundle: file('roots.pem') };
+
+    await stageApp(
+      simulatorInstance('ts'),
+      fakeApp(root),
+      { bytecode: file('index.hbc') },
+      null,
+      runtime,
+    );
+
+    expect(archived[0]?.slice(0, 4)).toEqual(['tar', '-c', '-h', '-C']);
+  });
+
   it('fails as a command error when tar does', async () => {
     tarExit = 1;
 
@@ -75,6 +94,7 @@ describe('stageApp', () => {
       stageApp(simulatorInstance('ts'), fakeApp(root), { bytecode: file('index.hbc') }, null, {
         key: '',
         icuData: file('icudt77l.dat'),
+        caBundle: file('roots.pem'),
       }),
     ).rejects.toBeInstanceOf(CommandError);
   });

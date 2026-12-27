@@ -10,20 +10,13 @@ import { PACKAGE_ROOT, RUNTIME_DIR } from '../src/package-paths.ts';
 import { ensureCodegen } from '../src/runtime/build-runtime.ts';
 import { sourcesKey } from '../src/runtime/cmake.ts';
 import { ninjaProgress } from '../src/runtime/ninja-progress.ts';
-import { guestRun } from '../src/simulator/lima.ts';
+import { guestRun } from '../src/simulator/guest.ts';
 import type { Task } from '../src/task.ts';
 import { pathInside } from './path-inside.ts';
 import { lcovToSonar } from './sonar-coverage.ts';
 
 const TESTS = 'rn-webos-host-tests';
 const RUNTIME = 'react-native-webos';
-
-type Runner = (
-  task: Task,
-  command: readonly string[],
-  env?: Readonly<Record<string, string>>,
-  onLine?: (line: string) => void,
-) => Promise<string>;
 
 interface TestBuild {
   readonly dir: string;
@@ -36,10 +29,6 @@ interface TestBuild {
   readonly coverage: boolean;
 }
 
-const runHere: Runner = (task, command, env, onLine) =>
-  task.run(command, { env: { ...process.env, ...env }, onLine });
-const runGuest: Runner = process.platform === 'linux' ? runHere : guestRun;
-
 function definitions(build: TestBuild): string[] {
   return [
     '-DRN_WEBOS_SIMULATOR=ON',
@@ -48,7 +37,8 @@ function definitions(build: TestBuild): string[] {
     '-DCMAKE_BUILD_TYPE=RelWithDebInfo',
     '-DCMAKE_C_COMPILER=clang',
     '-DCMAKE_CXX_COMPILER=clang++',
-    '-DCMAKE_LINKER_TYPE=LLD',
+    '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld',
+    '-DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld',
     `-DRN_WEBOS_CACHE_DIR=${cacheDir()}`,
     `-DREACT_NATIVE_DIR=${build.reactNativeDir}`,
     `-DRN_WEBOS_CODEGEN_DIR=${build.codegen}`,
@@ -61,7 +51,7 @@ function definitions(build: TestBuild): string[] {
 
 async function requireHermesCompilers(task: Task, build: TestBuild): Promise<void> {
   const script = 'test -f "$1" && echo yes || true';
-  const present = await runGuest(task, ['bash', '-c', script, 'env', build.hermesCompilers]);
+  const present = await guestRun(task, ['bash', '-c', script, 'env', build.hermesCompilers]);
   if (present.trim() === 'yes') return;
   throw new FixableError(
     'Hermes has no compiler for the simulator yet',
@@ -72,11 +62,11 @@ async function requireHermesCompilers(task: Task, build: TestBuild): Promise<voi
 async function compileTests(task: Task, build: TestBuild): Promise<void> {
   task.progress('configuring');
   const configure = ['cmake', '-S', RUNTIME_DIR, '-B', build.dir, '-G', 'Ninja'];
-  await runGuest(task, [...configure, ...definitions(build)]);
+  await guestRun(task, [...configure, ...definitions(build)]);
   const targets = build.coverage ? [TESTS, RUNTIME] : [TESTS];
   const compile = ['cmake', '--build', build.dir, '--target', ...targets];
   const ccache = { CCACHE_BASEDIR: build.dir, CCACHE_NOHASHDIR: '1' };
-  await runGuest(task, compile, ccache, (line) => {
+  await guestRun(task, compile, ccache, (line) => {
     const progress = ninjaProgress(line);
     if (progress !== null) task.progress(progress);
   });
@@ -84,15 +74,15 @@ async function compileTests(task: Task, build: TestBuild): Promise<void> {
 
 async function runTests(task: Task, build: TestBuild, profile: string): Promise<string> {
   task.progress('running');
-  await runGuest(task, ['rm', '-f', profile]);
+  await guestRun(task, ['rm', '-f', profile]);
   const ctest = ['ctest', '--test-dir', build.dir, '--output-on-failure', '--verbose'];
-  return runGuest(task, ctest, { LLVM_PROFILE_FILE: profile, SDL_VIDEODRIVER: 'dummy' });
+  return guestRun(task, ctest, { LLVM_PROFILE_FILE: profile, SDL_VIDEODRIVER: 'dummy' });
 }
 
 async function exportCoverage(task: Task, build: TestBuild, profile: string): Promise<string> {
   const profdata = join(build.dir, 'tests.profdata');
-  await runGuest(task, ['llvm-profdata', 'merge', '-sparse', profile, '-o', profdata]);
-  return runGuest(task, [
+  await guestRun(task, ['llvm-profdata', 'merge', '-sparse', profile, '-o', profdata]);
+  return guestRun(task, [
     'llvm-cov',
     'export',
     '-format=lcov',
@@ -120,7 +110,7 @@ const worktree = createHash('sha256').update(realpathSync(PACKAGE_ROOT)).digest(
 const buildRoot = await reporter.step('Codegen', async (task) => {
   await ensureCodegen(reactNative, codegen);
   const script = 'source "$1/guest/env.sh" && echo "$BUILD_DIR"';
-  const output = await runGuest(task, [
+  const output = await guestRun(task, [
     'bash',
     '-c',
     script,
