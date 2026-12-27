@@ -1,13 +1,11 @@
 #include "WebSocketConnection.h"
 
+#include "../threading/ThreadName.h"
 #include "NetworkError.h"
 #include "WebSocketHandshake.h"
 #include "WebSocketTransport.h"
 
 #include <poll.h>
-#include <pthread.h>
-#include <sys/eventfd.h>
-#include <unistd.h>
 
 #include <algorithm>
 #include <array>
@@ -91,24 +89,21 @@ class WebSocketConnection::Session {
     }
   }
 
-  void wait(int wakeFd, std::optional<Clock::time_point> deadline) const {
+  void wait(const ThreadWaker &waker, std::optional<Clock::time_point> deadline) const {
     std::array<pollfd, 2> fds{{
         {.fd = transport_.socket(),
          .events = static_cast<short>(POLLIN | (outbox_.empty() ? 0 : POLLOUT)),
          .revents = 0},
-        {.fd = wakeFd, .events = POLLIN, .revents = 0},
+        {.fd = waker.descriptor(), .events = POLLIN, .revents = 0},
     }};
     poll(fds.data(), fds.size(), pollTimeout(deadline));
-    if ((fds[1].revents & POLLIN) != 0) {
-      std::uint64_t count = 0;
-      [[maybe_unused]] auto ignored = ::read(wakeFd, &count, sizeof(count));
-    }
+    if ((fds[1].revents & POLLIN) != 0) waker.reset();
   }
 
-  void drain(int wakeFd, Clock::time_point deadline) {
+  void drain(const ThreadWaker &waker, Clock::time_point deadline) {
     flush();
     while (!outbox_.empty() && Clock::now() < deadline) {
-      wait(wakeFd, deadline);
+      wait(waker, deadline);
       flush();
     }
   }
@@ -123,14 +118,12 @@ class WebSocketConnection::Session {
 WebSocketConnection::WebSocketConnection(WebSocketRequest request, WebSocketListener listener)
     : request_(std::move(request)),
       listener_(std::move(listener)),
-      wakeFd_(eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC)),
       thread_([this] { run(); }) {}
 
 WebSocketConnection::~WebSocketConnection() {
   stopping_ = true;
-  wake();
+  waker_.wake();
   thread_.join();
-  ::close(wakeFd_);
 }
 
 void WebSocketConnection::send(WebSocketOpcode opcode, std::string payload) {
@@ -138,16 +131,11 @@ void WebSocketConnection::send(WebSocketOpcode opcode, std::string payload) {
     std::lock_guard lock(mutex_);
     commands_.emplace_back(opcode, std::move(payload));
   }
-  wake();
+  waker_.wake();
 }
 
 void WebSocketConnection::close(int code, std::string_view reason) {
   send(WebSocketOpcode::Close, encodeWebSocketClose(code, reason));
-}
-
-void WebSocketConnection::wake() const {
-  const std::uint64_t one = 1;
-  [[maybe_unused]] auto ignored = ::write(wakeFd_, &one, sizeof(one));
 }
 
 std::deque<WebSocketConnection::Command> WebSocketConnection::takeCommands() {
@@ -164,7 +152,7 @@ void WebSocketConnection::reportClosed(int code, std::string reason) const {
 }
 
 void WebSocketConnection::run() {
-  pthread_setname_np(pthread_self(), "rn-websocket");
+  nameThisThread("rn-websocket");
   try {
     const auto endpoint = parseWebSocketUrl(request_.url);
     const auto key = makeWebSocketKey();
@@ -194,7 +182,7 @@ std::string WebSocketConnection::handshake(Session &session, std::string &inbox,
     if (!open) throw NetworkError("The server closed the connection during the handshake");
     if (inbox.size() > kMaxHandshakeBytes) throw NetworkError("The handshake response is too long");
     if (Clock::now() >= deadline) throw NetworkError("The server did not answer the handshake");
-    session.wait(wakeFd_, deadline);
+    session.wait(waker_, deadline);
   }
   return {};
 }
@@ -216,7 +204,7 @@ void WebSocketConnection::exchange(Session &session, Incoming &incoming) {
       reportClosed(closing->code, closing->reason);
       return;
     }
-    session.wait(wakeFd_, closing.has_value() ? std::optional(closing->deadline) : std::nullopt);
+    session.wait(waker_, closing.has_value() ? std::optional(closing->deadline) : std::nullopt);
   }
 }
 
@@ -260,7 +248,7 @@ void WebSocketConnection::onServerClose(
   auto [code, reason] = decodeWebSocketClose(frame.payload);
   if (!closing.has_value()) {
     session.queue(WebSocketOpcode::Close, code == kNoStatus ? std::string() : encodeWebSocketClose(code, {}));
-    session.drain(wakeFd_, Clock::now() + kCloseTimeout);
+    session.drain(waker_, Clock::now() + kCloseTimeout);
   }
   reportClosed(code, std::move(reason));
 }

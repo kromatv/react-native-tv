@@ -219,7 +219,7 @@ LG header they include and the LG event layout they decode.
    so Info and the pointer show and hide keys never reach an SDL2 app.
 4. SDL3's text input maps field types to the keyboard (section 10); SDL2's sends
    one default.
-5. The same SDL3 API runs on desktop Linux under Xvfb for the simulator.
+5. The same SDL3 API runs on desktop Linux and macOS for the simulator.
 
 Risk: the SDL3 branch had its first release two months before this was written,
 and the two apps read here that bundle the fork use its SDL2 line. Fallback: `release-2.30.12-webos.6`, what moonlight-tv
@@ -464,8 +464,9 @@ a TV.
   `SDL_webOSGetPanelResolution`.
 - Context: ask for ES 3.0, fall back to ES 2.0; RGBA 8888, stencil 8 with a
   fallback to 0. Clear to alpha 1 unless a video hole is wanted. Swap interval 1.
-- Simulator: the same host on stock SDL 3 under Xvfb. The webOS scancodes exist in
-  the enum on every platform; `event.key.raw` is an evdev code on webOS only.
+- Simulator: the same host on stock SDL 3, whose `dummy` video driver needs no
+  display. The webOS scancodes exist in the enum on every platform;
+  `event.key.raw` is an evdev code on webOS only.
 
 ### Remote keys
 

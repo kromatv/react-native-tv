@@ -3,8 +3,9 @@
 #include "include/core/SkPathBuilder.h"
 #include "include/core/SkPathTypes.h"
 
+#include <fast_float/fast_float.h>
+
 #include <cctype>
-#include <charconv>
 #include <cmath>
 #include <optional>
 
@@ -57,7 +58,7 @@ class Scanner {
     exponent();
     double value = 0;
     const auto *first = text_.data() + unsignedStart;
-    std::from_chars(first, text_.data() + position_, value);
+    fast_float::from_chars(first, text_.data() + position_, value);
     return value;
   }
 

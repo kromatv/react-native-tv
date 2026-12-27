@@ -6,13 +6,15 @@
 #include "MainLoop.h"
 
 #include <SDL3/SDL.h>
+#include <fast_float/fast_float.h>
 #include <fcntl.h>
 #include <folly/json.h>
 #include <poll.h>
-#include <sys/eventfd.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <array>
+#include <cerrno>
 #include <charconv>
 #include <chrono>
 #include <cstdlib>
@@ -119,7 +121,7 @@ void runKeyCommand(std::string_view command, std::string_view arguments) {
 
 float number(std::string_view text) {
   float value = 0;
-  std::from_chars(text.data(), text.data() + text.size(), value);
+  fast_float::from_chars(text.data(), text.data() + text.size(), value);
   return value;
 }
 
@@ -169,6 +171,8 @@ void runCommand(const SimulatorControl::Host &host, std::string_view line) {
   if (command == "pause") return host.pause();
   if (command == "resume") return host.resume();
   if (command == "exit") return host.exit();
+  if (command == "screenshot") return host.screenshot(std::string(arguments));
+  if (command == "window") return host.window(arguments == "shown");
   if (command == "open-url") return host.openUrl(std::string(arguments));
   if (command == "text") return commitText(arguments);
   if (command == "compose") return compose(arguments);
@@ -183,6 +187,10 @@ void runCommand(const SimulatorControl::Host &host, std::string_view line) {
 std::unique_ptr<SimulatorControl> SimulatorControl::open(Host host) {
   const char *path = std::getenv("RN_WEBOS_SIMULATOR_CONTROL");
   if (path == nullptr || *path == '\0') return nullptr;
+  if (mkfifo(path, S_IRUSR | S_IWUSR) != 0 && errno != EEXIST) {
+    log(LogLevel::Warning, std::string("Cannot make the simulator control FIFO ") + path);
+    return nullptr;
+  }
   // Read and write, so the FIFO never reports end of file between two writers.
   const int fifo = ::open(path, O_RDWR | O_NONBLOCK | O_CLOEXEC);
   if (fifo < 0) {
@@ -190,20 +198,18 @@ std::unique_ptr<SimulatorControl> SimulatorControl::open(Host host) {
     return nullptr;
   }
   return std::unique_ptr<SimulatorControl>(
-      new SimulatorControl(fifo, eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK), std::move(host)));
+      new SimulatorControl(fifo, std::move(host)));
 }
 
-SimulatorControl::SimulatorControl(int fifo, int wake, Host host)
-    : fifo_(fifo), wake_(wake), host_(std::make_shared<Host>(std::move(host))), thread_([this] { run(); }) {}
+SimulatorControl::SimulatorControl(int fifo, Host host)
+    : fifo_(fifo), host_(std::make_shared<Host>(std::move(host))), thread_([this] { run(); }) {}
 
+// The FIFO stays open until the process ends: `rn-webos simulator` takes an app
+// whose FIFO has no reader for one that is gone, and starts the next.
 SimulatorControl::~SimulatorControl() {
   thread_.request_stop();
-  if (const std::uint64_t one = 1; write(wake_, &one, sizeof one) < 0) {
-    log(LogLevel::Debug, "Cannot wake the simulator control thread");
-  }
+  waker_.wake();
   thread_.join();
-  close(fifo_);
-  close(wake_);
 }
 
 void SimulatorControl::run() {
@@ -211,7 +217,7 @@ void SimulatorControl::run() {
   std::array<char, 1024> buffer{};
   const auto stop = thread_.get_stop_token();
   while (!stop.stop_requested()) {
-    std::array<pollfd, 2> fds{{{.fd = fifo_, .events = POLLIN, .revents = 0}, {.fd = wake_, .events = POLLIN, .revents = 0}}};
+    std::array<pollfd, 2> fds{{{.fd = fifo_, .events = POLLIN, .revents = 0}, {.fd = waker_.descriptor(), .events = POLLIN, .revents = 0}}};
     if (poll(fds.data(), fds.size(), -1) < 0) continue;
     if ((fds[0].revents & POLLIN) == 0) continue;
     const auto count = read(fifo_, buffer.data(), buffer.size());

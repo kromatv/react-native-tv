@@ -28,8 +28,7 @@ KeyboardFocus::KeyboardFocus(Scene &scene) : scene_(scene) {
 
 KeyboardFocus::~KeyboardFocus() {
   std::erase(keyboards(), this);
-  if (auto *client = std::exchange(focused_, nullptr)) client->keyboardLost();
-  ime_.reset();
+  windowReplaced();
 }
 
 KeyboardFocus *KeyboardFocus::of(const Scene &scene) {
@@ -82,6 +81,11 @@ bool KeyboardFocus::handleKey(const SDL_KeyboardEvent &key, bool isDown) {
 
 bool KeyboardFocus::handleTextEvent(const SDL_Event &event) {
   return ime().handleEvent(event);
+}
+
+void KeyboardFocus::windowReplaced() {
+  if (auto *client = std::exchange(focused_, nullptr)) client->keyboardLost();
+  ime_.reset();
 }
 
 void KeyboardFocus::releaseKeys() {

@@ -38,14 +38,14 @@ function hashPackage(hash: Hash, pkg: FingerprintedPackage): void {
 /**
  * What a simulator runtime is made of, as twelve hexadecimal digits: the
  * sources each package compiles in, whatever directory holds them, and the
- * processor `arch`. Two computers with the same app get the same fingerprint,
+ * `system` it runs on. Two computers with the same app get the same fingerprint,
  * so one can run what the other built.
  */
 export function runtimeFingerprint(
   packages: readonly FingerprintedPackage[],
-  arch: string = process.arch,
+  system: string = `${process.platform}-${process.arch}`,
 ): string {
-  const hash = createHash('sha256').update(`linux-${arch}\0`);
+  const hash = createHash('sha256').update(`${system}\0`);
   const sorted = [...packages].sort((left, right) => (left.name < right.name ? -1 : 1));
   for (const pkg of sorted) hashPackage(hash, pkg);
   return hash.digest('hex').slice(0, 12);

@@ -17,7 +17,11 @@ namespace rnwebos {
 
 namespace {
 
+#if defined(__APPLE__)
+constexpr const char *kSystemFontDirectory = "/System/Library/Fonts";
+#else
 constexpr const char *kSystemFontDirectory = "/usr/share/fonts";
+#endif
 
 struct Engine {
   TextEngine text;
@@ -30,7 +34,7 @@ struct Engine {
 // these a TV has is not documented: the first one found wins.
 const std::vector<SkString> &defaultFamilies() {
   static const std::vector<SkString> families{
-      SkString("LG Smart UI"), SkString("Museo Sans"), SkString("Noto Sans"), SkString("DejaVu Sans")};
+      SkString("LG Smart UI"), SkString("Museo Sans"), SkString("Noto Sans"), SkString("DejaVu Sans"), SkString("Helvetica Neue")};
   return families;
 }
 

@@ -1,102 +1,19 @@
-import { closeSync, createReadStream, existsSync, mkdirSync, openSync, renameSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
+import { dirname, join, normalize, resolve } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { UsageError } from '../cli/command.ts';
 import { FixableError } from '../errors.ts';
-import type { Task } from '../task.ts';
-import { guestRun, guestScript, guestSpawn } from './guest.ts';
-import { instanceEnv, type SimulatorInstance } from './instance.ts';
-import type { ScreenSize } from './screen-size.ts';
-import type { TvEnvironment } from './tv-profile.ts';
+import type { SimulatorInstance } from './instance.ts';
+import { instanceFiles } from './paths.ts';
+import { writeControl } from './running-app.ts';
+
+const SCREENSHOT_TIMEOUT_MS = 10_000;
+const SCREENSHOT_POLL_MS = 5;
+const KEY_GAP_MS = 100;
+const KEY_PRESS_MS = 20;
 
 /** A lifecycle event the simulator delivers to the app, as a TV would. */
 export type LifecycleCommand = 'pause' | 'resume' | 'exit';
-
-/** Runs guest/<name>.sh on `instance` as a task step, and returns what it printed. */
-export function runInstanceScript(
-  task: Task,
-  instance: SimulatorInstance,
-  name: string,
-  args: readonly string[] = [],
-): Promise<string> {
-  return guestRun(task, ['bash', guestScript(name), ...args], instanceEnv(instance));
-}
-
-/** How an app starts: the JSON a TV's app manager would launch it with, and the screen it gets. */
-export interface StartOptions {
-  readonly launchParams?: string;
-  /** Kept from the instance's last start when left out. */
-  readonly screen?: ScreenSize;
-  readonly tv?: TvEnvironment;
-}
-
-/**
- * (Re)starts the app staged in `instance` and returns its process id once its
- * window is up. No other instance is touched.
- */
-export async function startApp(
-  task: Task,
-  instance: SimulatorInstance,
-  { launchParams, screen, tv }: StartOptions = {},
-): Promise<number> {
-  const args = launchParams === undefined ? [] : [launchParams];
-  const env: Record<string, string> = { ...instanceEnv(instance), ...tv };
-  if (screen !== undefined) env['RN_WEBOS_SIMULATOR_SCREEN'] = screen;
-  const output = await guestRun(task, ['bash', guestScript('run'), ...args], env);
-  return Number(output.trim().split('\n').at(-1));
-}
-
-/** Saves the screen of `instance` as a PNG at `path` and returns its absolute path. */
-export async function saveScreenshot(instance: SimulatorInstance, path: string): Promise<string> {
-  const target = resolve(path);
-  mkdirSync(dirname(target), { recursive: true });
-  const partial = `${target}.partial`;
-  const fd = openSync(partial, 'w');
-  try {
-    await guestSpawn(['bash', guestScript('screenshot')], {
-      stdout: fd,
-      env: instanceEnv(instance),
-    });
-  } finally {
-    closeSync(fd);
-  }
-  renameSync(partial, target);
-  return target;
-}
-
-/** Copies the file at `source` to `path` in the data directory of the app in `instance`. */
-export async function pushFile(
-  instance: SimulatorInstance,
-  source: string,
-  path: string,
-): Promise<void> {
-  if (!existsSync(source)) {
-    throw new FixableError(`The file ${source} does not exist`, 'Check the path to copy from.');
-  }
-  await guestSpawn(['bash', guestScript('push'), path], {
-    stdin: createReadStream(source),
-    env: instanceEnv(instance),
-  });
-}
-
-export async function pressKeys(
-  task: Task,
-  instance: SimulatorInstance,
-  keys: readonly string[],
-): Promise<void> {
-  await runInstanceScript(task, instance, 'key', keys);
-}
-
-export async function sendLifecycle(
-  task: Task,
-  instance: SimulatorInstance,
-  command: LifecycleCommand,
-): Promise<void> {
-  await runInstanceScript(task, instance, 'control', [command]);
-}
-
-export async function openUrl(task: Task, instance: SimulatorInstance, url: string): Promise<void> {
-  await sendControl(task, instance, 'open-url', [url]);
-}
 
 /** What the remote's pointer does: where it goes, its button, its wheel. */
 export type PointerCommand =
@@ -104,56 +21,97 @@ export type PointerCommand =
   | { readonly type: 'down' | 'up' | 'leave' }
   | { readonly type: 'wheel'; readonly notches: number };
 
-/** Moves the remote's pointer in `instance`, presses its button or turns its wheel. */
-export async function sendPointer(
-  task: Task,
-  instance: SimulatorInstance,
-  commands: readonly PointerCommand[],
-): Promise<void> {
-  for (const command of commands) {
-    if (command.type === 'move') {
-      await sendControl(task, instance, 'pointer-move', [String(command.x), String(command.y)]);
-    } else if (command.type === 'wheel') {
-      await sendControl(task, instance, 'pointer-wheel', [String(command.notches)]);
-    } else {
-      await sendControl(task, instance, `pointer-${command.type}`, []);
-    }
-  }
-}
-
 /**
  * Writes one line to the control channel of the app in `instance`: the command
  * and its arguments, which `runtime/host/src/platform/SimulatorControl.h` lists.
  */
-export async function sendControl(
-  task: Task,
+export function sendControl(
   instance: SimulatorInstance,
   command: string,
-  args: readonly string[],
-): Promise<void> {
+  args: readonly string[] = [],
+): void {
   if ([command, ...args].some((word) => /[\r\n]/.test(word))) {
     throw new UsageError(`The ${command} argument cannot hold a line break`, 'simulator');
   }
-  await runInstanceScript(task, instance, 'control', [command, ...args]);
+  writeControl(instance, [command, ...args].join(' '));
 }
 
-/** Prints the log of the app in `instance` to this terminal, and follows it when asked. */
-export function printLog(
+export function sendLifecycle(instance: SimulatorInstance, command: LifecycleCommand): void {
+  sendControl(instance, command);
+}
+
+export function openUrl(instance: SimulatorInstance, url: string): void {
+  sendControl(instance, 'open-url', [url]);
+}
+
+/** Moves the remote's pointer in `instance`, presses its button or turns its wheel. */
+export function sendPointer(
   instance: SimulatorInstance,
-  options: { readonly lines: number; readonly follow: boolean },
+  commands: readonly PointerCommand[],
+): void {
+  for (const command of commands) {
+    if (command.type === 'move') {
+      sendControl(instance, 'pointer-move', [String(command.x), String(command.y)]);
+    } else if (command.type === 'wheel') {
+      sendControl(instance, 'pointer-wheel', [String(command.notches)]);
+    } else {
+      sendControl(instance, `pointer-${command.type}`);
+    }
+  }
+}
+
+function parseKey(key: string): { readonly name: string; readonly holdMs: number | null } {
+  const [name = '', hold] = key.split(':', 2);
+  if (hold === undefined) return { name, holdMs: null };
+  if (/^\d+$/.test(hold)) return { name, holdMs: Number(hold) };
+  throw new UsageError(`Not a hold in milliseconds: ${key}`, 'simulator');
+}
+
+/** Presses remote keys on the app in `instance`, in order; `<key>:<milliseconds>` holds one that long. */
+export async function pressKeys(
+  instance: SimulatorInstance,
+  keys: readonly string[],
 ): Promise<void> {
-  const follow = options.follow ? ['-f'] : [];
-  return guestSpawn(['bash', guestScript('logs'), '-n', String(options.lines), ...follow], {
-    env: instanceEnv(instance),
-  });
+  for (const { name, holdMs } of keys.map(parseKey)) {
+    if (holdMs === null) sendControl(instance, 'key', [name]);
+    else sendControl(instance, 'key-hold', [name, String(holdMs)]);
+    await sleep((holdMs ?? KEY_PRESS_MS) + KEY_GAP_MS);
+  }
 }
 
-/** The symbolized backtrace of every thread at the last crash of the app in `instance`. */
-export function crashReport(task: Task, instance: SimulatorInstance): Promise<string> {
-  return runInstanceScript(task, instance, 'crash');
+/** Saves the screen of `instance` as a PNG at `path` and returns its absolute path. */
+export async function saveScreenshot(instance: SimulatorInstance, path: string): Promise<string> {
+  const target = resolve(path);
+  const drawn = join(instanceFiles(instance.name).dir, `screenshot-${process.pid}.png`);
+  rmSync(drawn, { force: true });
+  sendControl(instance, 'screenshot', [drawn]);
+  const deadline = Date.now() + SCREENSHOT_TIMEOUT_MS;
+  while (!existsSync(drawn)) {
+    if (Date.now() > deadline) {
+      throw new FixableError(
+        `The app drew no screenshot in ${SCREENSHOT_TIMEOUT_MS / 1000} s`,
+        `Its log: ${instanceFiles(instance.name).log}`,
+      );
+    }
+    await sleep(SCREENSHOT_POLL_MS);
+  }
+  mkdirSync(dirname(target), { recursive: true });
+  copyFileSync(drawn, target);
+  rmSync(drawn);
+  return target;
 }
 
-/** Stops the app, the viewer and the virtual screen of `instance`; the VM and every other instance keep running. */
-export async function stopSimulator(task: Task, instance: SimulatorInstance): Promise<void> {
-  await runInstanceScript(task, instance, 'stop');
+/** Copies the file at `source` to `path` in the data directory of the app in `instance`. */
+export function pushFile(instance: SimulatorInstance, source: string, path: string): void {
+  if (!existsSync(source)) {
+    throw new FixableError(`The file ${source} does not exist`, 'Check the path to copy from.');
+  }
+  const inside = normalize(path);
+  if (inside.startsWith('..')) {
+    throw new UsageError(`Not a path in the app's data: ${path}`, 'simulator');
+  }
+  const target = join(instanceFiles(instance.name).appData, 'data', inside);
+  mkdirSync(dirname(target), { recursive: true });
+  copyFileSync(source, `${target}.partial`);
+  renameSync(`${target}.partial`, target);
 }

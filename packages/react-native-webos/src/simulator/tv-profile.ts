@@ -1,6 +1,6 @@
 import { UsageError } from '../cli/command.ts';
 
-/** The TV to simulate, as the environment run.sh and the runtime read. */
+/** The TV to simulate, as the environment the runtime reads. */
 export type TvEnvironment = Readonly<Record<string, string>>;
 
 interface TvProfile {
@@ -55,7 +55,7 @@ export function tvEnvironment(year: string | undefined): TvEnvironment {
     );
   }
   return {
-    RN_WEBOS_SIMULATOR_PLATFORM_VERSION: profile.webos,
+    RN_WEBOS_PLATFORM_VERSION: profile.webos,
     RN_WEBOS_SIMULATOR_REFUSED_CODECS: profile.refusedCodecs.join(','),
     ...(year === undefined ? {} : { RN_WEBOS_SIMULATOR_SLOWNESS: TV_SLOWNESS }),
   };

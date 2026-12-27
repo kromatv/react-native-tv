@@ -8,8 +8,9 @@ draws.
 
 ## What these numbers are good for
 
-The simulator draws with Mesa's llvmpipe, a software renderer on the Mac's
-CPU, in a Linux VM. A TV draws on its own GPU, with its own processor. So:
+The simulator they come from drew with Mesa's llvmpipe, a software renderer on
+the Mac's CPU, in the Linux VM it then ran in. A TV draws on its own GPU, with
+its own processor. So:
 
 - A number that compares two builds on the same machine means something: it is
   how the changes under [What changed, and by how much](#what-changed-and-by-how-much)

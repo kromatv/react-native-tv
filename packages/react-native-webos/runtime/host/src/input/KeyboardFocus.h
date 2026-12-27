@@ -56,6 +56,9 @@ class KeyboardFocus final {
   /// their releases: it was paused, or it reloads.
   void releaseKeys();
 
+  /// Starts over in the scene's window, which was replaced: the field that has the keyboard loses it.
+  void windowReplaced();
+
   /// The scene's text input session, created the first time a field takes the keyboard.
   ImeSession &ime();
 

@@ -30,7 +30,7 @@
 > **An alpha, run on two LG TVs.** The example and one production app ran on
 > TVs of LG's Cloud Test Lab, webOS 24 and webOS 25
 > ([what ran](docs/reference/hardware-verification.md)). Everything else was
-> checked in the [simulator](simulator/README.md), and no TV in Developer Mode
+> checked in the [simulator](docs/simulator.md), and no TV in Developer Mode
 > has run it: see [Status](#status).
 
 ## Why
@@ -81,10 +81,10 @@ integration and its simulator.
 - **No LG tools.** `rn-webos` reaches the TV over SSH itself, writes the
   `.ipk` in TypeScript and finds TVs on the network. `ares-*` is never run, and
   a package is not signed. The same code is a Node API.
-- **A simulator.** The same runtime, built for Linux, runs on a Linux computer
-  or in a VM on an Apple silicon Mac, with a live screen, screenshots, remote
-  keys, the pointer and native backtraces. LG's own simulator runs web apps
-  only.
+- **A simulator.** The same runtime, built for macOS or Linux, runs as a program
+  of your computer, with no virtual machine: headless or in a window, with
+  screenshots, remote keys, the pointer and native backtraces. LG's own
+  simulator runs web apps only.
 
 ## Quick start
 
@@ -177,12 +177,11 @@ npx rn-webos run            # package, install, launch, print the logs
 ### Without a TV
 
 ```sh
-brew install lima   # a Mac only
 npx rn-webos simulator run --gui
 ```
 
-runs the app on a virtual TV on the Mac and opens its live screen and a remote
-in the browser. See [the simulator](simulator/README.md).
+runs the app on a virtual TV in a window, with the keyboard and the mouse as the
+remote. See [the simulator](docs/simulator.md).
 
 A real TV can also be reached over the internet: LG's webOS Cloud Test Lab in
 Seller Lounge shows an uploaded package running on a TV in Korea, and TV Labs
@@ -304,7 +303,7 @@ package of the example is 9.3 MB.
 
 - [The `rn-webos` CLI](docs/cli.md): every command and option, the config
   plugin's props, `expo start`, where builds land
-- [The simulator](simulator/README.md): a virtual TV on Linux or an Apple silicon Mac
+- [The simulator](docs/simulator.md): a virtual TV on macOS or Linux
 - [The `webos` Node API](docs/webos-api.md): find TVs, install and launch from
   your own tools
 - [Runtime config](docs/runtime-config.md): what the runtime reads at startup

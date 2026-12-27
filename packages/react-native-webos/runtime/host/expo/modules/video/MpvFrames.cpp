@@ -1,11 +1,10 @@
 #include "MpvFrames.h"
 
 #include "threading/MainThread.h"
+#include "threading/ThreadName.h"
 
 #include "include/core/SkData.h"
 #include "include/core/SkImageInfo.h"
-
-#include <pthread.h>
 
 #include <array>
 #include <cstdlib>
@@ -95,7 +94,7 @@ void MpvFrames::setSize(PixelSize size) {
 }
 
 void MpvFrames::run() {
-  pthread_setname_np(pthread_self(), "rn-video-frames");
+  nameThisThread("rn-video-frames");
   while (const auto change = nextChange()) {
     const bool isNew = change->updated && (api_.renderUpdate(context_) & mpv::kUpdateFrame) != 0;
     if (auto picture = render(sizeDue(isNew, change->resized))) Mailbox::put(mailbox_, std::move(picture));

@@ -1,0 +1,8 @@
+{
+  "version": "43.10.1",
+  "url": "https://github.com/electron/electron/releases/download/v<version>/electron-v<version>-<platform>.zip",
+  "sha256": {
+    "darwin-arm64": "6f5c559b4ff713dbb87b38c28b128a2f26b824041bf1188ea8fa41f5188598ba",
+    "darwin-x64": "e858eedb493d9280a51c17bfb29c37416a22a702d61519adce85d3bd0ead6089"
+  }
+}

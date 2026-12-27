@@ -28,8 +28,8 @@ the only host verified so far.
 - Node.js, which runs Expo's CLI when the app is bundled. `npx expo start` in
   the example needs 22.18 or newer: its Metro config imports `withTV` from
   `src/`, so Node must strip TypeScript types on its own.
-- For the simulator: Linux, or [Lima](https://lima-vm.io) 2.0 or newer on a Mac
-  (`brew install lima`), and about 8 GB of free disk.
+- For the simulator: macOS 14 or newer with Xcode's command line tools, or Linux,
+  CMake, Ninja and about 4 GB of free disk.
 
 `rn-webos doctor` checks all of this and prints the fix for anything missing.
 
@@ -81,9 +81,9 @@ their own, so run it by hand only to prepare a machine ahead of time.
    bun run test:runtime
    ```
 
-3. Try it in the simulator, a virtual TV that builds the same runtime for Linux:
-   on a Linux computer itself, in a Lima VM on a Mac. The first run compiles React
-   Native, which takes about 20 minutes; later runs rebuild only what changed.
+3. Try it in the simulator, a virtual TV that runs the same runtime on your
+   computer. The first run compiles React Native, which takes minutes; later runs
+   rebuild only what changed.
 
    ```sh
    bun src/cli/main.ts simulator run --project example --gui
@@ -96,7 +96,7 @@ their own, so run it by hand only to prepare a machine ahead of time.
    After a change in `runtime/`, rebuild it and restart the app:
    `simulator build`, then `simulator restart`. Pass `--instance <name>` to get a
    screen of your own when someone else uses the same simulator.
-   [`simulator/README.md`](simulator/README.md) has every action and the
+   [`docs/simulator.md`](docs/simulator.md) has every action and the
    simulator's limits.
 
 4. Check it on a TV. On the TV, install the Developer Mode app from LG's

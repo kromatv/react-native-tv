@@ -1,7 +1,8 @@
 #include "MpvMedia.h"
 
+#include <fast_float/fast_float.h>
+
 #include <algorithm>
-#include <charconv>
 #include <cmath>
 #include <format>
 #include <string_view>
@@ -14,7 +15,7 @@ constexpr int kMaxTracks = 256;
 
 double numberIn(std::string_view text) {
   double value = 0;
-  std::from_chars(text.data(), text.data() + text.size(), value);
+  fast_float::from_chars(text.data(), text.data() + text.size(), value);
   return value;
 }
 

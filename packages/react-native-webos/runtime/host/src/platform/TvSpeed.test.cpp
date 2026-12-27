@@ -1,12 +1,14 @@
 #include "TvSpeed.h"
 
+#include "../threading/ThreadName.h"
+
 #include <doctest/doctest.h>
 
-#include <pthread.h>
 #include <time.h>
 
 #include <chrono>
 #include <future>
+#include <thread>
 
 namespace rnwebos {
 
@@ -43,7 +45,7 @@ TEST_CASE("the JavaScript thread takes as long as a TV's once it is found") {
   const auto speed = runAtTvSpeed("1 20");
   std::promise<double> slowness;
   std::jthread javascript([&slowness] {
-    pthread_setname_np(pthread_self(), "rn-js");
+    nameThisThread("rn-js");
     std::this_thread::sleep_for(100ms);
     slowness.set_value(slownessOver(20ms));
   });
@@ -51,8 +53,8 @@ TEST_CASE("the JavaScript thread takes as long as a TV's once it is found") {
 }
 
 TEST_CASE("the app runs at the computer's speed where no slowness is given") {
-  CHECK_FALSE(runAtTvSpeed(nullptr).joinable());
-  CHECK_FALSE(runAtTvSpeed("slow").joinable());
+  CHECK(runAtTvSpeed(nullptr).empty());
+  CHECK(runAtTvSpeed("slow").empty());
 }
 
 } // namespace rnwebos

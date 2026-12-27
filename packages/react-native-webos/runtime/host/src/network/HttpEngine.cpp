@@ -1,11 +1,11 @@
 #include "HttpEngine.h"
 
 #include "CurlMethod.h"
+#include "../threading/ThreadName.h"
 #include "HeaderField.h"
 #include "PackagedRoots.h"
 
 #include <curl/curl.h>
-#include <pthread.h>
 
 #include <format>
 
@@ -193,7 +193,7 @@ void HttpEngine::finish(void *easy, int result) {
 }
 
 void HttpEngine::run() {
-  pthread_setname_np(pthread_self(), "rn-network");
+  nameThisThread("rn-network");
   auto *multi = static_cast<CURLM *>(multi_);
   while (true) {
     std::deque<std::function<void()>> tasks;

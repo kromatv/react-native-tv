@@ -6,7 +6,6 @@ import { onlyVersionChanged } from './only-version-changed.ts';
 const ENTRIES = ['scripts/compile-simulator-runtime.ts', 'scripts/test-runtime.ts'];
 const NATIVE_ROOTS = [
   'runtime/',
-  'simulator/',
   'react-native-overrides/',
   'example/package.json',
   'example/app.json',

@@ -8,6 +8,9 @@ import { UsageError } from '../cli/command.ts';
 export const SCREEN_SIZES = ['1920x1080', '1280x720'] as const;
 export type ScreenSize = (typeof SCREEN_SIZES)[number];
 
+/** The screen an instance has until `--screen` gives it another. */
+export const DEFAULT_SCREEN_SIZE: ScreenSize = '1920x1080';
+
 const screenSizeSchema = z.enum(SCREEN_SIZES);
 
 /** `--screen` as a size the simulator can show, or undefined to keep the instance's. */

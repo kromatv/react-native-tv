@@ -641,18 +641,17 @@ as `--out` saves them (times in milliseconds):
 
 ### `rn-webos simulator`
 
-Runs the app on a virtual TV on this computer, Linux or an Apple silicon Mac (in
-a [Lima](https://lima-vm.io) VM), headless or with a live screen in the browser,
-and drives it. The first run compiles React Native for it, once a Mac has its
-VM; later runs rebuild only what changed.
+Runs the app on a virtual TV on this computer, a Mac or Linux, headless or in a
+window, and drives it. The first run compiles React Native for it; later runs
+rebuild only what changed.
 
 ```sh
-rn-webos simulator run --gui           # build, bundle, start, open the live screen
+rn-webos simulator run --gui           # build, bundle, start, show the screen in a window
 rn-webos simulator run --dev-server http://localhost:8081  # load the bundle from `expo start` instead
 rn-webos simulator run --tv 2021       # at a TV's speed, with a 2021 TV's version and codecs
 rn-webos simulator key Down Enter      # press remote keys
 rn-webos simulator screenshot --out shot.png
-rn-webos simulator crash               # backtraces of the last native crash
+rn-webos simulator crash               # backtrace of the last native crash
 rn-webos simulator perf --duration 20  # frame times, thread load and heap
 rn-webos simulator run --instance ui-a  # a second app on its own screen
 rn-webos simulator run --entry src/screens/svg/main.ts  # one screen
@@ -662,25 +661,24 @@ rn-webos simulator pack --out dist     # the runtime as an archive other compute
 rn-webos simulator clean               # delete the runtime builds no instance runs
 ```
 
-The simulator holds any number of **instances**, each with its own screen, app,
-live screen and log port, so several people or agents use it at once. Every
+The simulator holds any number of **instances**, each with its own screen, app
+and log port, so several people or agents use it at once. Every
 action takes `--instance <name>`, else `$RN_WEBOS_SIMULATOR_INSTANCE`, else
-`default`; `status` lists every instance with its display and ports.
+`default`; `status` lists every instance with its log port.
 
 The runtime compiles the app's native libraries in, so it keeps one runtime
 build per set of them: apps with the same libraries share one, and each instance
 runs the build it was last staged on. It keeps the four most recently used;
 `rn-webos simulator clean` deletes every build no instance runs. A build made on
 one computer runs on the others, a CI runner included: see
-[Runtimes built elsewhere](../simulator/README.md#runtimes-built-elsewhere).
+[Runtimes built elsewhere](simulator.md#runtimes-built-elsewhere).
 
 `run --dev-server <origin>` loads the JavaScript from an `expo start` dev server
 on this computer, as `rn-webos run` does
-([Develop with `expo start`](#develop-with-expo-start)), a Mac's VM reaching the
-Mac at `host.lima.internal`.
+([Develop with `expo start`](#develop-with-expo-start)).
 
 Every action, and how the simulator works, is in
-[`simulator/README.md`](../simulator/README.md).
+[`simulator.md`](simulator.md).
 
 ## Logs
 

@@ -1,128 +1,105 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { recordingTask } from '../fakes.fixtures.ts';
-import * as guest from './guest.ts';
 import { simulatorInstance } from './instance.ts';
+import { instanceFiles } from './paths.ts';
+import { fakeSimulator, type FakeSimulator } from './simulator.fixtures.ts';
 import {
-  crashReport,
   openUrl,
   pressKeys,
-  printLog,
   pushFile,
   saveScreenshot,
   sendControl,
   sendLifecycle,
-  startApp,
-  stopSimulator,
+  sendPointer,
 } from './simulator.ts';
+import { startApp } from './start-app.ts';
+import { showWindow } from './window.ts';
 
-vi.mock('./guest.ts', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./guest.ts')>()),
-  guestRun: vi.fn(async () => ''),
-  guestSpawn: vi.fn(async () => undefined),
-}));
+let simulator: FakeSimulator;
 
-const instance = simulatorInstance('ts');
-let dir: string;
+async function received(...lines: readonly string[]): Promise<void> {
+  await vi.waitFor(() => {
+    const printed = readFileSync(instanceFiles('ts').log, 'utf8').trimEnd().split('\n');
+    expect(printed.slice(-lines.length)).toEqual(lines);
+  });
+}
 
-beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'rn-webos-simulator-'));
+beforeEach(async () => {
+  simulator = fakeSimulator();
+  await startApp(simulator.instance);
 });
 
-afterEach(() => {
-  rmSync(dir, { recursive: true, force: true });
-  vi.clearAllMocks();
+afterEach(async () => {
+  await simulator.remove();
+  vi.unstubAllEnvs();
 });
 
-describe('the guest scripts of an instance', () => {
-  it("reads the app's process id from the last line run prints", async () => {
-    vi.mocked(guest.guestRun).mockResolvedValue('starting\n4242\n');
+describe('the control channel of an instance', () => {
+  it('takes keys, held ones for their time, lifecycle events, deep links and the window', async () => {
+    await pressKeys(simulator.instance, ['Down', 'Enter:30']);
+    sendLifecycle(simulator.instance, 'pause');
+    openUrl(simulator.instance, 'app://x');
+    showWindow(simulator.instance);
 
-    expect(await startApp(recordingTask(), instance)).toBe(4242);
-    expect(guest.guestRun).toHaveBeenCalledWith(
-      expect.anything(),
-      ['bash', expect.stringMatching(/guest\/run\.sh$/)],
-      expect.objectContaining({ RN_WEBOS_SIMULATOR_INSTANCE: 'ts' }),
-    );
+    await received('key Down', 'key-hold Enter 30', 'pause', 'open-url app://x', 'window shown');
   });
 
-  it('starts the app with launch parameters on the screen asked for', async () => {
-    vi.mocked(guest.guestRun).mockResolvedValue('4242\n');
+  it("moves the remote's pointer, presses its button and turns its wheel", async () => {
+    sendPointer(simulator.instance, [
+      { type: 'move', x: 960, y: 540 },
+      { type: 'down' },
+      { type: 'up' },
+      { type: 'wheel', notches: -3 },
+    ]);
 
-    await startApp(recordingTask(), instance, { launchParams: '{"a":1}', screen: '1280x720' });
-
-    expect(guest.guestRun).toHaveBeenLastCalledWith(
-      expect.anything(),
-      ['bash', expect.stringMatching(/guest\/run\.sh$/), '{"a":1}'],
-      expect.objectContaining({ RN_WEBOS_SIMULATOR_SCREEN: '1280x720' }),
-    );
+    await received('pointer-move 960 540', 'pointer-down', 'pointer-up', 'pointer-wheel -3');
   });
 
-  it('refuses a control argument holding a line break', async () => {
-    await expect(sendControl(recordingTask(), instance, 'open-url', ['a\nb'])).rejects.toThrow(
+  it('refuses a line break and a hold that is no number', async () => {
+    expect(() => sendControl(simulator.instance, 'open-url', ['a\nb'])).toThrow(
       'The open-url argument cannot hold a line break',
     );
-    expect(guest.guestRun).not.toHaveBeenCalled();
-  });
-
-  it('sends a deep link as an open-url control', async () => {
-    await openUrl(recordingTask(), instance, 'app://x');
-
-    expect(guest.guestRun).toHaveBeenCalledWith(
-      expect.anything(),
-      ['bash', expect.stringMatching(/control\.sh$/), 'open-url', 'app://x'],
-      expect.anything(),
+    await expect(pressKeys(simulator.instance, ['Enter:long'])).rejects.toThrow(
+      'Not a hold in milliseconds: Enter:long',
     );
   });
 
-  it('prints the log with the lines and follow flag asked for', async () => {
-    await printLog(instance, { lines: 20, follow: true });
-
-    expect(guest.guestSpawn).toHaveBeenCalledWith(
-      ['bash', expect.stringMatching(/logs\.sh$/), '-n', '20', '-f'],
-      expect.anything(),
+  it('says how to start an app where none runs', () => {
+    expect(() => sendLifecycle(simulatorInstance('idle'), 'pause')).toThrow(
+      'No app is running in instance idle',
     );
   });
+});
 
-  it('returns the crash report', async () => {
-    vi.mocked(guest.guestRun).mockResolvedValue('#0 abort\n');
+describe('saveScreenshot', () => {
+  it('saves the picture the app draws and leaves none behind', async () => {
+    const path = join(simulator.home, 'shots', 'screen.png');
 
-    expect(await crashReport(recordingTask(), instance)).toBe('#0 abort\n');
+    expect(await saveScreenshot(simulator.instance, path)).toBe(path);
+    expect(readFileSync(path, 'utf8')).toBe('png\n');
+    expect(readdirSync(instanceFiles('ts').dir)).not.toContainEqual(expect.stringMatching(/png$/));
+  });
+});
+
+describe('pushFile', () => {
+  it("copies a file into the app's data", () => {
+    const source = join(simulator.home, 'session.json');
+    writeFileSync(source, '{}');
+
+    pushFile(simulator.instance, source, 'my-app/session.json');
+
+    const copied = join(instanceFiles('ts').appData, 'data', 'my-app', 'session.json');
+    expect(readFileSync(copied, 'utf8')).toBe('{}');
   });
 
-  it('writes a screenshot through a partial file', async () => {
-    vi.mocked(guest.guestSpawn).mockImplementation(async (_command, streams) => {
-      if (typeof streams?.stdout === 'number') writeFileSync(streams.stdout, 'png');
-    });
-    const path = join(dir, 'shots', 'screen.png');
+  it("refuses a file that is not there and a path out of the app's data", () => {
+    const missing = join(simulator.home, 'missing');
 
-    expect(await saveScreenshot(instance, path)).toBe(path);
-    expect(readFileSync(path, 'utf8')).toBe('png');
-  });
-
-  it("copies a file into the app's data, and refuses one that is not there", async () => {
-    await pushFile(instance, import.meta.filename, 'my-app/session.json');
-
-    expect(guest.guestSpawn).toHaveBeenCalledWith(
-      ['bash', expect.stringMatching(/guest\/push\.sh$/), 'my-app/session.json'],
-      expect.objectContaining({ stdin: expect.objectContaining({ path: import.meta.filename }) }),
+    expect(() => pushFile(simulator.instance, missing, 'a')).toThrow('does not exist');
+    expect(() => pushFile(simulator.instance, import.meta.filename, 'a/../../b')).toThrow(
+      "Not a path in the app's data: a/../../b",
     );
-    await expect(pushFile(instance, join(dir, 'missing'), 'a')).rejects.toThrow('does not exist');
-  });
-
-  it('presses keys, sends a lifecycle event and stops through the guest scripts', async () => {
-    const task = recordingTask();
-
-    await pressKeys(task, instance, ['Down', 'Enter']);
-    await sendLifecycle(task, instance, 'pause');
-    await stopSimulator(task, instance);
-
-    expect(vi.mocked(guest.guestRun).mock.calls.map(([, command]) => command.slice(1))).toEqual([
-      [expect.stringMatching(/key\.sh$/), 'Down', 'Enter'],
-      [expect.stringMatching(/control\.sh$/), 'pause'],
-      [expect.stringMatching(/stop\.sh$/)],
-    ]);
+    expect(existsSync(join(instanceFiles('ts').appData, 'b'))).toBe(false);
   });
 });

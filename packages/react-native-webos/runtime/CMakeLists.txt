@@ -1,4 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
+set(CMAKE_OSX_DEPLOYMENT_TARGET 14.0 CACHE STRING "The oldest macOS the simulator runs on")
 project(react_native_webos LANGUAGES C CXX ASM)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -12,7 +13,7 @@ if(RN_WEBOS_CCACHE)
   set(CMAKE_CXX_COMPILER_LAUNCHER "${RN_WEBOS_CCACHE}")
 endif()
 
-option(RN_WEBOS_SIMULATOR "Build for the Linux simulator in ../simulator instead of a TV" OFF)
+option(RN_WEBOS_SIMULATOR "Build for the simulator in ../simulator instead of a TV" OFF)
 option(RN_WEBOS_TESTS "Build the host's tests, rn-webos-host-tests (simulator builds only)" OFF)
 option(RN_WEBOS_COVERAGE "Instrument the host and its tests for llvm-cov" OFF)
 # A development runtime talks to a dev server (host/devsupport) and has Hermes'
@@ -22,6 +23,12 @@ option(RN_WEBOS_DEVELOPMENT "Build the development runtime: dev server tooling a
 set(REACT_NATIVE_DIR "" CACHE PATH "The react-native package the app depends on")
 if(NOT EXISTS "${REACT_NATIVE_DIR}/ReactCommon")
   message(FATAL_ERROR "REACT_NATIVE_DIR must be a react-native package, got '${REACT_NATIVE_DIR}'")
+endif()
+
+if(APPLE)
+  set(RN_WEBOS_DROP_UNUSED_CODE "LINKER:-dead_strip")
+else()
+  set(RN_WEBOS_DROP_UNUSED_CODE "LINKER:--gc-sections")
 endif()
 
 find_package(Threads REQUIRED)

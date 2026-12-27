@@ -114,6 +114,9 @@ set(_skia_cflags
   ${RN_WEBOS_SKIA_CFLAGS}
   "-I${_skia_icu_include}" -DU_STATIC_IMPLEMENTATION -DU_CHARSET_IS_UTF8=1 -DU_HIDE_OBSOLETE_UTF_OLD_H=1
   -DMESA_EGL_NO_X11_HEADERS -fPIC)
+if(APPLE)
+  list(APPEND _skia_cflags -DU_DISABLE_RENAMING=1 "-I${sdl_SOURCE_DIR}/src/video/khronos" "-mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}")
+endif()
 list(TRANSFORM _skia_cflags PREPEND "\"")
 list(TRANSFORM _skia_cflags APPEND "\"")
 list(JOIN _skia_cflags ", " _skia_cflags)
@@ -167,8 +170,13 @@ set(_skia_args
   "skia_use_perfetto = false"
   # The host compiles with RTTI and derives from Skia's classes.
   "extra_cflags_cc = [ \"-frtti\" ]"
-  "extra_cflags = [ ${_skia_cflags} ]"
-  "target_os = \"linux\"")
+  "extra_cflags = [ ${_skia_cflags} ]")
+if(APPLE)
+  # The TV's fonts, drawn by FreeType as on the TV.
+  list(APPEND _skia_args "target_os = \"mac\"" "skia_use_fonthost_mac = false")
+else()
+  list(APPEND _skia_args "target_os = \"linux\"")
+endif()
 if(RN_WEBOS_SKIA_TARGET_ARGS)
   list(APPEND _skia_args ${RN_WEBOS_SKIA_TARGET_ARGS})
 else()
@@ -229,3 +237,6 @@ add_dependencies(rn_webos_skia rn_webos_skia_build)
 target_include_directories(rn_webos_skia SYSTEM INTERFACE "${RN_WEBOS_SKIA_SOURCE_DIR}")
 target_compile_definitions(rn_webos_skia INTERFACE ${_skia_defines} SK_RELEASE U_USING_ICU_NAMESPACE=0)
 target_link_libraries(rn_webos_skia INTERFACE ${_skia_archives} rn_webos_icuuc ${CMAKE_DL_LIBS} Threads::Threads)
+if(APPLE)
+  target_link_libraries(rn_webos_skia INTERFACE "-framework ApplicationServices")
+endif()

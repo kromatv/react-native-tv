@@ -81,7 +81,7 @@ struct Api {
   void (*renderFree)(RenderContext *){nullptr};
 };
 
-/// The library's calls, or null where `libmpv.so.2` is not installed. Loaded
+/// The library's calls, or null where libmpv 2 is not installed. Loaded
 /// once and never closed.
 const Api *api();
 

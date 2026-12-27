@@ -6,14 +6,18 @@ import { bundledImplementations } from '../libraries/bundled-implementations.ts'
 import { findNativeLibraries } from '../libraries/find-native-libraries.ts';
 import { prepareNativeLibraries } from '../libraries/prepare-native-libraries.ts';
 import { RUNTIME_DIR } from '../package-paths.ts';
-import { ensureCodegen } from '../runtime/build-runtime.ts';
-import { sourcesKey } from '../runtime/cmake.ts';
-import { ninjaProgress } from '../runtime/ninja-progress.ts';
+import { ensureCodegen, RUNTIME_EXECUTABLE } from '../runtime/build-runtime.ts';
+import { buildCMakeProject, sourcesKey } from '../runtime/cmake.ts';
+import { ensureHermesHostCompilers } from '../runtime/hermes-host.ts';
 import type { Task } from '../task.ts';
-import { guestRun, guestScript } from './guest.ts';
-import { RUNTIME_KEY, simulatorRuntimeKey } from './runtime-key.ts';
+import { withLock } from './build-lock.ts';
+import { runtimeDir } from './paths.ts';
+import { simulatorRuntimeKey } from './runtime-key.ts';
+import { markRuntimeUsed, pruneRuntimes, runtimeLock } from './runtimes.ts';
+import { ccacheEnvironment, simulatorDefinitions } from './simulator-build.ts';
 
-const BUILD_WAIT_LINE = 'Waiting for another simulator build to finish...';
+const KEPT_RUNTIMES = 4;
+const KEPT_FOR_MS = 30 * 60 * 1000;
 
 /**
  * The key of the runtime build `app` runs on: this package's runtime/, the
@@ -48,7 +52,7 @@ export async function buildSimulatorRuntime(
   app: AppProject,
   onWait: () => void,
 ): Promise<string> {
-  const { reactNative, expoModulesCore, expoModulesJsi } = app.packages;
+  const { reactNative } = app.packages;
   const key = appRuntimeKey(app);
   const sources = sourcesKey(RUNTIME_DIR, reactNative.dir);
   const name = `${reactNative.name}-${reactNative.version}-simulator-${sources}`;
@@ -56,38 +60,34 @@ export async function buildSimulatorRuntime(
   const codegen = join(root, 'codegen');
   task.progress('codegen');
   await ensureCodegen(reactNative, codegen);
-  const nativeLibraries = await prepareNativeLibraries(
+  const libraries = await prepareNativeLibraries(
     app.root,
     reactNative,
     join(root, 'runtimes', key),
   );
-  task.progress('compiling');
-  const env = {
-    RN_WEBOS_SIMULATOR_RUNTIME: key,
-    RN_WEBOS_CACHE_DIR: cacheDir(),
-    REACT_NATIVE_DIR: realpathSync(reactNative.dir),
-    RN_WEBOS_CODEGEN_DIR: codegen,
-    EXPO_MODULES_CORE_DIR: realpathSync(expoModulesCore.dir),
-    EXPO_MODULES_JSI_DIR: realpathSync(expoModulesJsi.dir),
-    RN_WEBOS_LIBRARIES_FILE: nativeLibraries.file,
-  };
-  await guestRun(task, ['bash', guestScript('build')], env, (line) => {
-    if (line === BUILD_WAIT_LINE) {
-      task.progress('waiting for another build');
-      onWait();
-      return;
-    }
-    const progress = ninjaProgress(line);
-    if (progress !== null) task.progress(progress);
+  await withLock(runtimeLock(key), onWait, async () => {
+    const hermes = await ensureHermesHostCompilers(task);
+    const build = runtimeDir(key);
+    task.progress('compiling');
+    await buildCMakeProject(task, {
+      source: RUNTIME_DIR,
+      build,
+      definitions: simulatorDefinitions({
+        packages: app.packages,
+        codegen,
+        hermesCompilers: hermes.importFile,
+        nativeLibrariesFile: libraries.file,
+      }),
+      targets: [RUNTIME_EXECUTABLE],
+      env: ccacheEnvironment(build),
+    });
+    markRuntimeUsed(key);
   });
+  pruneRuntimes({ newest: KEPT_RUNTIMES, usedWithinMs: KEPT_FOR_MS });
   return key;
 }
 
 /** Removes every runtime build no instance runs, and returns their keys. */
-export async function cleanSimulatorRuntimes(task: Task): Promise<string[]> {
-  const output = await guestRun(task, ['bash', guestScript('clean')]);
-  return output
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => RUNTIME_KEY.test(line) || line === 'runtime');
+export function cleanSimulatorRuntimes(): string[] {
+  return pruneRuntimes({ newest: 0, usedWithinMs: 0 });
 }
