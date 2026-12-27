@@ -224,6 +224,25 @@ removal take; it presses remote keys over the TV's second-screen protocol. LG's
 ([webos-device-protocol.md](reference/webos-device-protocol.md),
 [webos-remote-control.md](reference/webos-remote-control.md)).
 
+## The simulator is a program of the computer
+
+A virtual machine or a display server between the app and the computer costs
+minutes on the first start and gigabytes of disk, and ties the simulator to one
+system. The host needs neither. It draws through EGL, which gives an OpenGL ES
+context with no display on Mesa and on ANGLE; SDL's `dummy` driver delivers its
+events; and the CLI drives it through a FIFO, a named pipe on Windows. So the
+simulator is the runtime compiled for macOS, Linux or Windows, started as any
+program, and a window is a view of its screen that opens and closes while the
+app runs.
+
+The runtime of a Windows computer is compiled on Linux, by llvm-mingw. Its
+sources are the ones of a TV, written for clang and POSIX, and Microsoft's
+compiler and SDK take neither. llvm-mingw is clang with headers that are free to
+download on a CI runner.
+
+Consequence: what only a compositor does (another app over this one, the TV's
+own keyboard) is a command on the FIFO, and a TV checks the rest.
+
 ## Packages are written in TypeScript, and not signed
 
 `rn-webos` writes the `.ipk` itself: an `ar` archive of a control file and a

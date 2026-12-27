@@ -36,7 +36,7 @@ function(rn_webos_add_host_tests target)
   target_link_libraries(${target} PRIVATE ${_host_archive} ${_react_native_archive} doctest::doctest)
   target_compile_reactnative_options(${target} PRIVATE)
   target_compile_options(${target} PRIVATE -Wno-error)
-  target_link_options(${target} PRIVATE "-Wl,--gc-sections")
+  target_link_options(${target} PRIVATE ${RN_WEBOS_DROP_UNUSED_CODE})
   add_test(NAME ${target} COMMAND ${target})
 
   if(RN_WEBOS_COVERAGE)

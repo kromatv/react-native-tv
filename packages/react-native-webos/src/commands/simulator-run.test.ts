@@ -2,22 +2,24 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeApp } from '../app/app.fixtures.ts';
 import { loadAppProject } from '../app/app-project.ts';
-import { claimWebOSDir } from '../app/webos-dir.ts';
 import { Reporter } from '../cli/reporter.ts';
-import { capturedOutput, type CapturedOutput } from '../fakes.fixtures.ts';
+import { capturedOutput, recordingTask, type CapturedOutput } from '../fakes.fixtures.ts';
 import { listenForLogs, type LogServer } from '../logs/log-server.ts';
 import { devServerBundleStep } from '../package/dev-server-bundle.ts';
 import { bundleStep, appSetupSteps } from '../pipeline/package-steps.ts';
 import { simulatorInstance } from '../simulator/instance.ts';
-import { ensureMachine, hostAddress } from '../simulator/machine.ts';
-import { startApp } from '../simulator/simulator.ts';
+import { instanceFiles } from '../simulator/paths.ts';
 import {
   compileSimulatorRuntime,
   packSimulatorRuntime,
   readySimulatorRuntime,
+  unpackSimulatorRuntime,
 } from '../simulator/prebuilt-runtime.ts';
+import { requireToRun } from '../simulator/requirements.ts';
 import { stageApp } from '../simulator/stage-app.ts';
-import { openInBrowser, startViewer } from '../simulator/viewer.ts';
+import { startApp } from '../simulator/start-app.ts';
+import { thisSystem } from '../simulator/system.ts';
+import { showWindow } from '../simulator/window.ts';
 import {
   buildForSimulator,
   packForSimulator,
@@ -28,22 +30,21 @@ import {
 const ROOT = '/work/app';
 
 vi.mock('../app/app-project.ts', () => ({ loadAppProject: vi.fn() }));
-vi.mock('../app/webos-dir.ts', () => ({ claimWebOSDir: vi.fn() }));
 vi.mock('../logs/log-server.ts', () => ({ listenForLogs: vi.fn() }));
 vi.mock('../pipeline/package-steps.ts', () => ({
   bundleStep: vi.fn(),
-  bundleDir: vi.fn(() => '/b'),
   appSetupSteps: vi.fn(),
 }));
 vi.mock('../package/dev-server-bundle.ts', () => ({ devServerBundleStep: vi.fn() }));
 vi.mock('../runtime/icu-data.ts', () => ({
   ensureIcuData: vi.fn(async () => '/cache/icudt77l.dat'),
 }));
-vi.mock('../simulator/machine.ts', () => ({
-  ensureMachine: vi.fn(async () => 'running'),
-  hostAddress: vi.fn(async () => '192.168.5.2'),
+vi.mock('../simulator/requirements.ts', () => ({ requireToRun: vi.fn() }));
+vi.mock('../simulator/start-app.ts', () => ({
+  startApp: vi.fn(async () => 4242),
+  stopApp: vi.fn(),
 }));
-vi.mock('../simulator/simulator.ts', () => ({ startApp: vi.fn(async () => 4242) }));
+vi.mock('../simulator/window.ts', () => ({ showWindow: vi.fn() }));
 vi.mock('../runtime/ca-bundle.ts', () => ({
   ensureCaBundle: vi.fn(async () => '/cache/roots.pem'),
 }));
@@ -51,13 +52,9 @@ vi.mock('../simulator/prebuilt-runtime.ts', () => ({
   compileSimulatorRuntime: vi.fn(),
   packSimulatorRuntime: vi.fn(),
   readySimulatorRuntime: vi.fn(),
+  unpackSimulatorRuntime: vi.fn(),
 }));
 vi.mock('../simulator/stage-app.ts', () => ({ stageApp: vi.fn() }));
-vi.mock('../simulator/viewer.ts', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../simulator/viewer.ts')>()),
-  startViewer: vi.fn(async () => 'http://127.0.0.1:6080/'),
-  openInBrowser: vi.fn(),
-}));
 vi.mock('../cli/log-level-option.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../cli/log-level-option.ts')>()),
   untilInterrupted: vi.fn(async () => undefined),
@@ -88,14 +85,14 @@ afterEach(() => {
 });
 
 describe('prepareSimulator', () => {
-  it('makes the simulator ready and builds the runtime for the app', async () => {
+  it('checks what the runtime needs and builds the runtime for the app', async () => {
     const prepared = await prepareSimulator(reporter, {}, context);
     await prepareSimulator(reporter, { bundle: 'app.hbc' }, context);
 
     expect(appSetupSteps).toHaveBeenCalledOnce();
     expect(prepared.runtime).toBe('0123456789ab');
-    expect(ensureMachine).toHaveBeenCalled();
-    expect(out.text()).toContain('Linux, 0123456789ab');
+    expect(requireToRun).toHaveBeenCalled();
+    expect(out.text()).toMatch(/(Linux|macOS), 0123456789ab/);
   });
 
   it('notes when it waits for another build of the same runtime', async () => {
@@ -117,7 +114,7 @@ describe('buildForSimulator', () => {
     await buildForSimulator(reporter, {}, context);
 
     expect(readySimulatorRuntime).not.toHaveBeenCalled();
-    expect(out.text()).toContain('Linux, ba9876543210');
+    expect(out.text()).toMatch(/(Linux|macOS), ba9876543210/);
   });
 });
 
@@ -127,10 +124,13 @@ describe('packForSimulator', () => {
     vi.mocked(packSimulatorRuntime).mockResolvedValueOnce(null);
 
     await packForSimulator(reporter, { out: 'dist' }, context);
-    await packForSimulator(reporter, {}, context);
+    await packForSimulator(reporter, { for: 'windows-x64' }, context);
 
-    const directories = vi.mocked(packSimulatorRuntime).mock.calls.map(([, , dir]) => dir);
-    expect(directories).toEqual([join(ROOT, 'dist'), ROOT]);
+    const asked = vi.mocked(packSimulatorRuntime).mock.calls.map(([, , where]) => where);
+    expect(asked).toEqual([
+      { dir: join(ROOT, 'dist'), system: thisSystem() },
+      { dir: ROOT, system: { platform: 'win32', arch: 'x64' } },
+    ]);
     expect(out.text()).toContain('/work/app/dist/runtime.tar.gz');
     expect(out.text()).toContain('published already');
   });
@@ -143,18 +143,23 @@ describe('runInSimulator', () => {
     expect(listenForLogs).toHaveBeenCalledWith(instance.logPort, expect.anything(), {
       inUseHint: expect.stringContaining('--instance ts'),
     });
+    expect(bundleStep).toHaveBeenCalledWith(
+      reporter,
+      expect.anything(),
+      instanceFiles('ts').bundle,
+    );
     expect(stageApp).toHaveBeenCalledWith(
       instance,
       expect.anything(),
       expect.objectContaining({ bytecode: '/b/index.webos.hbc' }),
-      { host: '192.168.5.2', port: instance.logPort },
+      { host: '127.0.0.1', port: instance.logPort },
       { key: '0123456789ab', icuData: '/cache/icudt77l.dat', caBundle: '/cache/roots.pem' },
     );
     expect(startApp).toHaveBeenCalled();
     expect(server.close).toHaveBeenCalled();
   });
 
-  it('starts the bytecode --bundle names and its assets without bundling, and streams no logs with --no-logs', async () => {
+  it('starts the bytecode --bundle names and its assets without bundling, and prints no logs with --no-logs', async () => {
     await runInSimulator(
       reporter,
       { bundle: import.meta.filename, 'no-logs': true },
@@ -164,14 +169,32 @@ describe('runInSimulator', () => {
 
     expect(bundleStep).not.toHaveBeenCalled();
     expect(listenForLogs).not.toHaveBeenCalled();
-    expect(hostAddress).not.toHaveBeenCalled();
     expect(stageApp).toHaveBeenCalledWith(
       instance,
       expect.anything(),
       { bytecode: import.meta.filename, assetsDir: join(import.meta.dirname, 'assets') },
-      null,
+      { host: '127.0.0.1', port: instance.logPort },
       expect.anything(),
     );
+  });
+
+  it('runs on the runtime in the archive --runtime names', async () => {
+    const task = expect.anything();
+    vi.mocked(unpackSimulatorRuntime).mockResolvedValue({
+      key: 'ba9876543210',
+      origin: 'unpacked',
+    });
+
+    await runInSimulator(
+      reporter,
+      { runtime: 'dist/runtime.tar.gz', 'no-logs': true },
+      context,
+      instance,
+    );
+
+    expect(readySimulatorRuntime).not.toHaveBeenCalled();
+    expect(unpackSimulatorRuntime).toHaveBeenCalledWith(task, task, `${ROOT}/dist/runtime.tar.gz`);
+    expect(out.text()).toContain('ba9876543210, from its archive');
   });
 
   it('refuses a --bundle that does not exist', async () => {
@@ -186,7 +209,7 @@ describe('runInSimulator', () => {
       javascript: '/b/index.webos.js',
       bytecode: '/b/index.webos.hbc',
       assetsDir: '/b/assets',
-      bundleUrl: 'http://192.168.5.2:8081/.expo/.virtual-metro-entry.bundle?platform=webos',
+      bundleUrl: 'http://127.0.0.1:8081/.expo/.virtual-metro-entry.bundle?platform=webos',
     };
     vi.mocked(devServerBundleStep).mockResolvedValue(devBundle);
 
@@ -198,22 +221,23 @@ describe('runInSimulator', () => {
     );
 
     expect(bundleStep).not.toHaveBeenCalled();
-    expect(claimWebOSDir).toHaveBeenCalledWith(join(ROOT, 'webos'));
     expect(devServerBundleStep).toHaveBeenCalledWith(
       reporter,
       expect.anything(),
-      '/b',
+      instanceFiles('ts').bundle,
       'http://localhost:8081',
-      hostAddress,
+      expect.any(Function),
+    );
+    expect(await vi.mocked(devServerBundleStep).mock.calls[0]?.[4](recordingTask())).toBe(
+      '127.0.0.1',
     );
     expect(vi.mocked(stageApp).mock.calls[0]?.[2]).toBe(devBundle);
   });
 
-  it('opens the live screen with --gui', async () => {
+  it('shows the screen in a window with --gui', async () => {
     await runInSimulator(reporter, { gui: true, 'no-logs': true }, context, instance);
 
-    expect(startViewer).toHaveBeenCalledWith(expect.anything(), instance);
-    expect(openInBrowser).toHaveBeenCalledWith(expect.anything(), 'http://127.0.0.1:6080/');
+    expect(showWindow).toHaveBeenCalledWith(instance);
   });
 
   it('closes the log server when the start fails', async () => {

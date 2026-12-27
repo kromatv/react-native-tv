@@ -7,7 +7,9 @@
 #include <doctest/doctest.h>
 #include <jsi/instrumentation.h>
 
+#include <chrono>
 #include <string>
+#include <thread>
 
 namespace rnwebos {
 
@@ -81,10 +83,12 @@ TEST_CASE_FIXTURE(Blobs, "the blob collector JavaScript holds frees the blob's b
   CHECK(BlobStore::shared().resolve(id, 0, std::nullopt) == "collected");
 
   evaluate(rt, "delete globalThis.collector");
-  // Hermes finalizes a collected object while it sweeps, which one collection may not finish.
+  // Hermes sweeps on a thread of its own, so an object may be finalized after the collection that found it.
+  const auto giveUp = std::chrono::steady_clock::now() + std::chrono::seconds(5);
   bool freed = false;
-  for (int collection = 0; collection < 50 && !freed; ++collection) {
+  while (!freed && std::chrono::steady_clock::now() < giveUp) {
     rt.instrumentation().collectGarbage("test");
+    std::this_thread::sleep_for(std::chrono::milliseconds(1));
     freed = !BlobStore::shared().resolve(id, 0, std::nullopt).has_value();
   }
   CHECK(freed);

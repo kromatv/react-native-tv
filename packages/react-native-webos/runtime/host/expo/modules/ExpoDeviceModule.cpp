@@ -3,6 +3,9 @@
 
 #include <sys/utsname.h>
 #include <unistd.h>
+#if defined(_WIN32)
+#include <windows.h>
+#endif
 
 #include <chrono>
 #include <ctime>
@@ -13,12 +16,20 @@ namespace {
 
 constexpr int kDeviceTypeTv = 4;
 
+#if defined(_WIN32)
+std::optional<double> totalMemory() {
+  MEMORYSTATUSEX memory{.dwLength = sizeof(MEMORYSTATUSEX)};
+  if (GlobalMemoryStatusEx(&memory) == 0) return std::nullopt;
+  return static_cast<double>(memory.ullTotalPhys);
+}
+#else
 std::optional<double> totalMemory() {
   const long pages = sysconf(_SC_PHYS_PAGES);
   const long pageSize = sysconf(_SC_PAGESIZE);
   if (pages <= 0 || pageSize <= 0) return std::nullopt;
   return static_cast<double>(pages) * static_cast<double>(pageSize);
 }
+#endif
 
 std::vector<std::string> cpuArchitectures() {
   utsname system{};
@@ -26,9 +37,15 @@ std::vector<std::string> cpuArchitectures() {
   return {system.machine};
 }
 
+#if defined(__APPLE__) || defined(_WIN32)
+constexpr clockid_t kClockThatCountsSleep = CLOCK_MONOTONIC;
+#else
+constexpr clockid_t kClockThatCountsSleep = CLOCK_BOOTTIME;
+#endif
+
 double uptimeMilliseconds() {
   timespec time{};
-  clock_gettime(CLOCK_BOOTTIME, &time);
+  clock_gettime(kClockThatCountsSleep, &time);
   return static_cast<double>(time.tv_sec) * 1000.0 + static_cast<double>(time.tv_nsec) / 1e6;
 }
 

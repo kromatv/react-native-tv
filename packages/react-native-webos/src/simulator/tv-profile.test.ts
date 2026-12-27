@@ -4,14 +4,14 @@ import { tvEnvironment } from './tv-profile.ts';
 describe('tvEnvironment', () => {
   it("is a recent TV at this computer's speed when no year is given", () => {
     expect(tvEnvironment(undefined)).toEqual({
-      RN_WEBOS_SIMULATOR_PLATFORM_VERSION: '10.0.0',
+      RN_WEBOS_PLATFORM_VERSION: '10.0.0',
       RN_WEBOS_SIMULATOR_REFUSED_CODECS: 'truehd,mlp,flac',
     });
   });
 
   it("is the year's TV at a TV's speed", () => {
     expect(tvEnvironment('2019')).toEqual({
-      RN_WEBOS_SIMULATOR_PLATFORM_VERSION: '4.5.0',
+      RN_WEBOS_PLATFORM_VERSION: '4.5.0',
       RN_WEBOS_SIMULATOR_REFUSED_CODECS: 'truehd,mlp,flac,opus,av1',
       RN_WEBOS_SIMULATOR_SLOWNESS: '7 9.5',
     });

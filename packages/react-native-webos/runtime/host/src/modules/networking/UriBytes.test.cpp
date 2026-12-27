@@ -1,6 +1,7 @@
 #include "UriBytes.h"
 
 #include <doctest/doctest.h>
+#include <unistd.h>
 
 #include <filesystem>
 #include <fstream>

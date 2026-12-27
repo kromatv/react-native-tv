@@ -6,8 +6,6 @@
 #include <folly/dynamic.h>
 #include <folly/json.h>
 
-#include <unistd.h>
-
 #include <chrono>
 #include <format>
 
@@ -81,7 +79,7 @@ void NetworkLogSink::adopt(int socket) {
 void NetworkLogSink::disconnect() {
   if (socket_ < 0) return;
   setCrashReportDescriptor(-1);
-  close(socket_);
+  closeTcp(socket_);
   socket_ = -1;
 }
 

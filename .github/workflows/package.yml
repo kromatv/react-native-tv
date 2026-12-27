@@ -27,6 +27,10 @@ on:
         description: Run the example app on the package's simulator.
         type: boolean
         default: false
+      simulator-macos:
+        description: Compile the native runtime on a Mac too, and run the example app there.
+        type: boolean
+        default: false
       packed:
         description: Run the package's check:packed script.
         type: boolean
@@ -173,8 +177,10 @@ jobs:
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: |
-          # shellcheck disable=SC2046
-          sudo apt-get install -y -q --no-install-recommends $(bash simulator/guest/provision.sh --missing)
+          if [ -f simulator/guest/provision.sh ]; then
+            # shellcheck disable=SC2046
+            sudo apt-get install -y -q --no-install-recommends $(bash simulator/guest/provision.sh --missing)
+          fi
           simulator() { bun src/cli/main.ts simulator "$@"; }
           simulator run --project example --no-logs
           simulator key Down
@@ -199,6 +205,70 @@ jobs:
         with:
           path: ~/.cache/ccache
           key: ${{ steps.pull-request-ccache.outputs.cache-primary-key }}
+
+  native-macos:
+    name: Native runtime (simulator, Apple silicon)
+    if: inputs.native && inputs.simulator-macos
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 1G
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+    defaults:
+      run:
+        working-directory: packages/${{ inputs.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+      - run: bun install --frozen-lockfile
+        working-directory: .
+      - name: Install the build tools
+        run: |
+          for tool in cmake ninja ccache; do
+            command -v "$tool" >/dev/null || brew install "$tool"
+          done
+          clang --version
+          cmake --version
+      - id: native-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ github.workspace }}/.ccache
+            ~/.cache/${{ inputs.package }}
+          key: native-${{ inputs.package }}-${{ runner.os }}-${{ runner.arch }}-${{ github.sha }}
+          restore-keys: native-${{ inputs.package }}-${{ runner.os }}-${{ runner.arch }}-
+      - name: Compile the runtime
+        run: bun scripts/compile-simulator-runtime.ts example
+      - name: Run the example on the simulator
+        run: |
+          simulator() { bun src/cli/main.ts simulator "$@"; }
+          simulator run --project example --no-logs
+          simulator key Down
+          simulator screenshot --out "$RUNNER_TEMP/example.png"
+          bun ../../scripts/check-screenshot.ts "$RUNNER_TEMP/example.png"
+          simulator status
+          simulator stop
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simulator-screenshot-${{ inputs.package }}-macos
+          path: ${{ runner.temp }}/example.png
+          if-no-files-found: error
+          retention-days: 7
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ github.workspace }}/.ccache
+            ~/.cache/${{ inputs.package }}
+          key: ${{ steps.native-cache.outputs.cache-primary-key }}
 
   sonar:
     name: SonarCloud

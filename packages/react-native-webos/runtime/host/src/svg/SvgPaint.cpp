@@ -1,7 +1,8 @@
 #include "SvgPaint.h"
 
+#include <fast_float/fast_float.h>
+
 #include <array>
-#include <charconv>
 #include <cstdint>
 #include <string_view>
 #include <utility>
@@ -95,7 +96,7 @@ std::optional<Length> lengthFromString(std::string_view text) {
   text = trimmed(text);
   if (!text.empty() && text.front() == '+') text.remove_prefix(1);
   float value = 0;
-  const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+  const auto [end, error] = fast_float::from_chars(text.data(), text.data() + text.size(), value);
   if (error != std::errc{}) return std::nullopt;
   const auto unit = trimmed(text.substr(static_cast<std::size_t>(end - text.data())));
   if (unit == "%") return Length{.value = value, .percent = true};

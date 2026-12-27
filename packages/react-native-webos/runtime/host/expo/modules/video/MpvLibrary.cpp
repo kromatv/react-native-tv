@@ -2,13 +2,27 @@
 
 #include <dlfcn.h>
 
+#include <array>
 #include <bit>
 
 namespace rnwebos::expo::mpv {
 
 namespace {
 
-constexpr const char *kLibrary = "libmpv.so.2";
+#if defined(__APPLE__)
+constexpr std::array kLibraries{"@rpath/libmpv.2.dylib", "/opt/homebrew/lib/libmpv.2.dylib", "/usr/local/lib/libmpv.2.dylib"};
+#elif defined(_WIN32)
+constexpr std::array kLibraries{"libmpv-2.dll"};
+#else
+constexpr std::array kLibraries{"libmpv.so.2"};
+#endif
+
+void *openLibrary() {
+  for (const char *name : kLibraries) {
+    if (void *library = dlopen(name, RTLD_NOW | RTLD_LOCAL)) return library;
+  }
+  return nullptr;
+}
 
 template <typename Function>
 bool bind(void *library, const char *name, Function &function) {
@@ -17,7 +31,7 @@ bool bind(void *library, const char *name, Function &function) {
 }
 
 const Api *loadApi() {
-  void *library = dlopen(kLibrary, RTLD_NOW | RTLD_LOCAL);
+  void *library = openLibrary();
   if (library == nullptr) return nullptr;
   static Api api;
   const bool complete =

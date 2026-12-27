@@ -8,5 +8,5 @@ const reporter = new Reporter({ verbose: true });
 await reporter.step(
   'Simulator runtime',
   (task) => buildSimulatorRuntime(task, app, () => undefined),
-  (key) => `${process.arch} Linux, ${key}`,
+  (key) => `${process.platform} ${process.arch}, ${key}`,
 );

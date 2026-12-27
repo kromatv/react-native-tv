@@ -6,13 +6,9 @@
 #include "MainLoop.h"
 
 #include <SDL3/SDL.h>
-#include <fcntl.h>
+#include <fast_float/fast_float.h>
 #include <folly/json.h>
-#include <poll.h>
-#include <sys/eventfd.h>
-#include <unistd.h>
 
-#include <array>
 #include <charconv>
 #include <chrono>
 #include <cstdlib>
@@ -26,7 +22,6 @@ namespace rnwebos {
 
 namespace {
 
-constexpr std::size_t kMaxLine = 4096;
 constexpr auto kPressLength = std::chrono::milliseconds(60);
 
 constexpr std::string_view kShift = "Shift+";
@@ -119,7 +114,7 @@ void runKeyCommand(std::string_view command, std::string_view arguments) {
 
 float number(std::string_view text) {
   float value = 0;
-  std::from_chars(text.data(), text.data() + text.size(), value);
+  fast_float::from_chars(text.data(), text.data() + text.size(), value);
   return value;
 }
 
@@ -169,6 +164,8 @@ void runCommand(const SimulatorControl::Host &host, std::string_view line) {
   if (command == "pause") return host.pause();
   if (command == "resume") return host.resume();
   if (command == "exit") return host.exit();
+  if (command == "screenshot") return host.screenshot(std::string(arguments));
+  if (command == "window") return host.window(arguments == "shown");
   if (command == "open-url") return host.openUrl(std::string(arguments));
   if (command == "text") return commitText(arguments);
   if (command == "compose") return compose(arguments);
@@ -183,50 +180,16 @@ void runCommand(const SimulatorControl::Host &host, std::string_view line) {
 std::unique_ptr<SimulatorControl> SimulatorControl::open(Host host) {
   const char *path = std::getenv("RN_WEBOS_SIMULATOR_CONTROL");
   if (path == nullptr || *path == '\0') return nullptr;
-  // Read and write, so the FIFO never reports end of file between two writers.
-  const int fifo = ::open(path, O_RDWR | O_NONBLOCK | O_CLOEXEC);
-  if (fifo < 0) {
-    log(LogLevel::Warning, std::string("Cannot open the simulator control FIFO ") + path);
-    return nullptr;
+  auto onLine = [host = std::make_shared<const Host>(std::move(host))](std::string line) {
+    runOnMainThread([host, line = std::move(line)] { runCommand(*host, line); });
+  };
+  if (auto channel = SimulatorChannel::open(path, std::move(onLine)); channel != nullptr) {
+    return std::unique_ptr<SimulatorControl>(new SimulatorControl(std::move(channel)));
   }
-  return std::unique_ptr<SimulatorControl>(
-      new SimulatorControl(fifo, eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK), std::move(host)));
+  log(LogLevel::Warning, std::string("Cannot make the simulator's control channel ") + path);
+  return nullptr;
 }
 
-SimulatorControl::SimulatorControl(int fifo, int wake, Host host)
-    : fifo_(fifo), wake_(wake), host_(std::make_shared<Host>(std::move(host))), thread_([this] { run(); }) {}
-
-SimulatorControl::~SimulatorControl() {
-  thread_.request_stop();
-  if (const std::uint64_t one = 1; write(wake_, &one, sizeof one) < 0) {
-    log(LogLevel::Debug, "Cannot wake the simulator control thread");
-  }
-  thread_.join();
-  close(fifo_);
-  close(wake_);
-}
-
-void SimulatorControl::run() {
-  std::string pending;
-  std::array<char, 1024> buffer{};
-  const auto stop = thread_.get_stop_token();
-  while (!stop.stop_requested()) {
-    std::array<pollfd, 2> fds{{{.fd = fifo_, .events = POLLIN, .revents = 0}, {.fd = wake_, .events = POLLIN, .revents = 0}}};
-    if (poll(fds.data(), fds.size(), -1) < 0) continue;
-    if ((fds[0].revents & POLLIN) == 0) continue;
-    const auto count = read(fifo_, buffer.data(), buffer.size());
-    if (count <= 0) continue;
-    pending.append(buffer.data(), static_cast<std::size_t>(count));
-    auto end = pending.find('\n');
-    while (end != std::string::npos) {
-      auto line = pending.substr(0, end);
-      pending.erase(0, end + 1);
-      end = pending.find('\n');
-      if (line.empty()) continue;
-      runOnMainThread([host = host_, line = std::move(line)] { runCommand(*host, line); });
-    }
-    if (pending.size() > kMaxLine) pending.clear();
-  }
-}
+SimulatorControl::SimulatorControl(std::unique_ptr<SimulatorChannel> channel) : channel_(std::move(channel)) {}
 
 } // namespace rnwebos

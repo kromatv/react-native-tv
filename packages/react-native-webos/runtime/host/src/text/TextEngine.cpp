@@ -17,7 +17,13 @@ namespace rnwebos {
 
 namespace {
 
+#if defined(__APPLE__)
+constexpr const char *kSystemFontDirectory = "/System/Library/Fonts";
+#elif defined(_WIN32)
+constexpr const char *kSystemFontDirectory = "C:/Windows/Fonts";
+#else
 constexpr const char *kSystemFontDirectory = "/usr/share/fonts";
+#endif
 
 struct Engine {
   TextEngine text;
@@ -30,7 +36,8 @@ struct Engine {
 // these a TV has is not documented: the first one found wins.
 const std::vector<SkString> &defaultFamilies() {
   static const std::vector<SkString> families{
-      SkString("LG Smart UI"), SkString("Museo Sans"), SkString("Noto Sans"), SkString("DejaVu Sans")};
+      SkString("LG Smart UI"), SkString("Museo Sans"), SkString("Noto Sans"), SkString("DejaVu Sans"), SkString("Helvetica Neue"),
+      SkString("Segoe UI")};
   return families;
 }
 
@@ -63,7 +70,7 @@ int registerAppFont(const std::string &family, const std::vector<std::filesystem
   std::lock_guard lock(shared.text.mutex);
   int registered = 0;
   for (const auto &file : files) {
-    auto typeface = shared.system->makeFromFile(file.c_str(), 0);
+    auto typeface = shared.system->makeFromFile(file.string().c_str(), 0);
     if (!typeface) {
       log(LogLevel::Warning, "Not a font Skia can read: " + file.string());
       continue;

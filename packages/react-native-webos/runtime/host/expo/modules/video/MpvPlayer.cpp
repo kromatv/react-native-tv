@@ -47,7 +47,11 @@ constexpr std::array kOptions{
 
 // ALSA complains on stderr at every load where the computer has no sound card.
 bool hasSound() {
+#if defined(__APPLE__) || defined(_WIN32)
+  return true;
+#else
   return access("/dev/snd", F_OK) == 0 || std::getenv("PULSE_SERVER") != nullptr;
+#endif
 }
 
 // FFmpeg reads `http_proxy` alone, whatever the scheme.

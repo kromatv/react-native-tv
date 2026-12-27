@@ -26,7 +26,25 @@ set(HERMES_ENABLE_TOOLS OFF CACHE BOOL "" FORCE)
 set(HERMES_ENABLE_DEBUGGER ${RN_WEBOS_DEVELOPMENT} CACHE BOOL "" FORCE)
 set(HERMES_ENABLE_INTL ON CACHE BOOL "" FORCE)
 
-add_subdirectory("${hermes_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/hermes" EXCLUDE_FROM_ALL)
+# On a Mac Hermes takes Unicode and Intl from Apple's frameworks, whose answers
+# are not a TV's: the simulator tells it that this is no Apple system.
+if(APPLE)
+  add_compile_definitions(HERMES_PLATFORM_UNICODE=HERMES_PLATFORM_UNICODE_ICU)
+  set(HERMES_APPLE_TARGET_PLATFORM "${CMAKE_OSX_SYSROOT}")
+  set(APPLE OFF)
+  add_subdirectory("${hermes_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/hermes" EXCLUDE_FROM_ALL)
+  set(APPLE ON)
+elseif(WIN32)
+  # Hermes counts on libstdc++'s headers including these.
+  set(_saved_cxx_flags "${CMAKE_CXX_FLAGS}")
+  string(APPEND CMAKE_CXX_FLAGS " -include exception -include vector -include type_traits")
+  add_subdirectory("${hermes_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/hermes" EXCLUDE_FROM_ALL)
+  set(CMAKE_CXX_FLAGS "${_saved_cxx_flags}")
+  target_include_directories(LLVHSupport_obj PRIVATE "${hermes_SOURCE_DIR}/external/llvh/lib/Support")
+  target_sources(LLVHSupport_obj PRIVATE "${CMAKE_CURRENT_LIST_DIR}/../windows/hermes/Atomic.cpp")
+else()
+  add_subdirectory("${hermes_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/hermes" EXCLUDE_FROM_ALL)
+endif()
 # Hermes links ICU to the archive and not to the objects it compiles from.
 target_link_libraries(hermesPlatformIntl_obj ${ICU_LIBRARIES})
 # Its ICU toLocaleUpperCase and toLocaleLowerCase return the words "uppered"

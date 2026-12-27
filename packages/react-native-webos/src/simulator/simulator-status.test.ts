@@ -1,80 +1,66 @@
-import { describe, expect, it } from 'vitest';
-import { describeApp, describeRuntime, parseSimulatorStatus } from './simulator-status.ts';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { simulatorInstance } from './instance.ts';
+import { instanceFiles, runtimeDir } from './paths.ts';
+import { FAKE_RUNTIME, fakeSimulator, type FakeSimulator } from './simulator.fixtures.ts';
+import { describeApp, describeRuntime, readSimulatorStatus } from './simulator-status.ts';
+import { startApp } from './start-app.ts';
 
-const running =
-  '{"name":"default","staged":true,"app":4301,"lastApp":4301,"crashed":false,"screen":4290,"viewer":null,"runtime":"0123456789ab","runtimeBuilt":true}';
-const crashed =
-  '{"name":"agent-a","staged":true,"app":null,"lastApp":5120,"crashed":true,"screen":5101,"viewer":null,"runtime":"","runtimeBuilt":false}';
+let simulator: FakeSimulator;
 
-describe('parseSimulatorStatus', () => {
-  it('reads every instance from the last line the guest script printed', () => {
-    const status = parseSimulatorStatus(
-      `limactl noise\n{"runtimes":[{"key":"0123456789ab","built":true}],"instances":[${running},${crashed}]}\n`,
+beforeEach(() => {
+  simulator = fakeSimulator();
+});
+
+afterEach(async () => {
+  await simulator.remove();
+  vi.unstubAllEnvs();
+});
+
+describe('readSimulatorStatus', () => {
+  it('knows every runtime build and what runs in every instance', async () => {
+    mkdirSync(runtimeDir('aaaaaaaaaaaa'));
+    simulator.stage(simulatorInstance('ui'), FAKE_RUNTIME);
+    const pid = await startApp(simulator.instance);
+
+    const { runtimes, instances } = readSimulatorStatus();
+
+    expect(runtimes).toContainEqual({ key: FAKE_RUNTIME, built: true });
+    expect(runtimes).toContainEqual({ key: 'aaaaaaaaaaaa', built: false });
+    expect(instances.map((instance) => describeApp(instance.name, instance)).sort()).toEqual([
+      `running (pid ${pid})`,
+      'stopped: rn-webos simulator restart --instance ui',
+    ]);
+  });
+
+  it('points at the crash report of an app that crashed', () => {
+    const files = instanceFiles('ts');
+    writeFileSync(files.pid, '5120\n');
+    writeFileSync(files.log, '{"level":"error","message":"Native crash: SIGSEGV at 0x0"}\n');
+
+    const [crashed] = readSimulatorStatus().instances;
+
+    expect(describeApp('ts', crashed)).toBe(
+      'crashed (pid 5120): rn-webos simulator crash --instance ts',
     );
-
-    expect(status.instances.map((instance) => instance.name)).toEqual(['default', 'agent-a']);
-    expect(status.instances[0]?.app).toBe(4301);
   });
 
-  it('reads the runtime build each instance runs', () => {
-    const status = parseSimulatorStatus(
-      `{"runtimes":[{"key":"0123456789ab","built":true}],"instances":[${running},${crashed}]}`,
-    );
+  it('reads a computer that never ran the simulator', async () => {
+    await simulator.remove();
 
-    expect(status.instances.map((instance) => instance.runtime)).toEqual(['0123456789ab', '']);
-  });
-
-  it('rejects a runtime key that is not one', () => {
-    const status = `{"runtimes":[{"key":"../build","built":true}],"instances":[]}`;
-
-    expect(() => parseSimulatorStatus(status)).toThrow();
-  });
-
-  it('reads a VM that holds no instance yet', () => {
-    expect(parseSimulatorStatus('{"runtimes":[],"instances":[]}').instances).toEqual([]);
-  });
-
-  it('rejects an instance name that is not one', () => {
-    const status = `{"runtimes":[{"key":"0123456789ab","built":true}],"instances":[${running.replace('"default"', '"../x"')}]}`;
-
-    expect(() => parseSimulatorStatus(status)).toThrow();
+    expect(readSimulatorStatus()).toEqual({ runtimes: [], instances: [] });
   });
 });
 
 describe('describeApp', () => {
-  const [defaultInstance, agent] = parseSimulatorStatus(
-    `{"runtimes":[{"key":"0123456789ab","built":true}],"instances":[${running},${crashed}]}`,
-  ).instances;
-
-  it('points a crashed app at the crash report of its instance', () => {
-    expect(describeApp('agent-a', agent)).toBe(
-      'crashed (pid 5120): rn-webos simulator crash --instance agent-a',
-    );
-  });
-
-  it('offers a restart for an app that exited', () => {
-    const stopped = defaultInstance === undefined ? undefined : { ...defaultInstance, app: null };
-
-    expect(describeApp('default', stopped)).toBe('stopped: rn-webos simulator restart');
-  });
-
-  it('offers a run for an instance the VM does not hold', () => {
-    expect(describeApp('agent-b', undefined)).toBe(
-      'not started: rn-webos simulator run --instance agent-b',
-    );
+  it('offers a run for an instance that holds no app', () => {
+    expect(describeApp('ui', undefined)).toBe('not started: rn-webos simulator run --instance ui');
   });
 });
 
 describe('describeRuntime', () => {
-  it('names a build by its key', () => {
-    expect(describeRuntime('0123456789ab', true)).toBe('0123456789ab');
-  });
-
-  it('says when a build is not built', () => {
-    expect(describeRuntime('0123456789ab', false)).toBe('0123456789ab, not built');
-  });
-
-  it('calls the build from before each app had its own the shared one', () => {
-    expect(describeRuntime('', true)).toBe('shared');
+  it('says when a build is not finished', () => {
+    expect(describeRuntime({ key: FAKE_RUNTIME, built: true })).toBe(FAKE_RUNTIME);
+    expect(describeRuntime({ key: FAKE_RUNTIME, built: false })).toBe(`${FAKE_RUNTIME}, not built`);
   });
 });

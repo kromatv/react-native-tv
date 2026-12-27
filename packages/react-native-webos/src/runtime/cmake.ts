@@ -13,6 +13,8 @@ interface CMakeProject {
   readonly build: string;
   readonly definitions: Readonly<Record<string, string>>;
   readonly targets?: readonly string[];
+  /** Added to the environment of the build. */
+  readonly env?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -57,6 +59,7 @@ export async function buildCMakeProject(task: Task, project: CMakeProject): Prom
   await configure(task, project, flags);
   const targetFlags = project.targets?.length ? ['--target', ...project.targets] : [];
   await task.run(['cmake', '--build', project.build, ...targetFlags], {
+    env: { ...process.env, ...project.env },
     onLine: (line) => {
       const progress = ninjaProgress(line);
       if (progress !== null) task.progress(progress);

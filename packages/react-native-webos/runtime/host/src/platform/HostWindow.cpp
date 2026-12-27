@@ -1,7 +1,8 @@
 #include "HostWindow.h"
 
-#include "AcbLibrary.h"
 #include "../logging/Log.h"
+#include "AcbLibrary.h"
+#include "SimulatorScreen.h"
 
 #include "include/core/SkColorSpace.h"
 #include "include/gpu/ganesh/GrBackendSurface.h"
@@ -51,7 +52,26 @@ const char *glString(unsigned int name) {
 } // namespace
 
 HostWindow::HostWindow(const std::string &title, PixelSize size, const std::string &shaderCacheDirectory)
-    : shaderCache_(std::make_unique<ShaderCache>(shaderCacheDirectory)) {
+    : shaderCache_(std::make_unique<ShaderCache>(shaderCacheDirectory)), size_(size) {
+#if RN_WEBOS_SIMULATOR
+  size_ = SimulatorScreen::sizeOr(size);
+  simulator_ = std::make_unique<SimulatorScreen>(title, size_);
+#else
+  openWindow(title);
+#endif
+  createSurface();
+  log(LogLevel::Info,
+      std::format(
+          "Rendering with Skia on {} ({}), SDL {} driver, {}x{} at {:.2f} Hz",
+          glString(GL_VERSION),
+          glString(GL_RENDERER),
+          SDL_GetCurrentVideoDriver(),
+          size_.width,
+          size_.height,
+          refreshRate()));
+}
+
+void HostWindow::openWindow(const std::string &title) {
   if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) throw sdlError("Cannot start SDL video");
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
   SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
@@ -68,7 +88,7 @@ HostWindow::HostWindow(const std::string &title, PixelSize size, const std::stri
   for (const int version : kContextVersions) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, version);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
-    window_ = SDL_CreateWindow(title.c_str(), size.width, size.height, flags);
+    window_ = SDL_CreateWindow(title.c_str(), size_.width, size_.height, flags);
     if (window_ == nullptr) continue;
     context_ = SDL_GL_CreateContext(window_);
     if (context_ != nullptr) break;
@@ -78,22 +98,13 @@ HostWindow::HostWindow(const std::string &title, PixelSize size, const std::stri
   if (window_ == nullptr || context_ == nullptr) throw sdlError("Cannot open an OpenGL ES window");
   SDL_GL_SetSwapInterval(1);
   SDL_GetWindowSizeInPixels(window_, &size_.width, &size_.height);
-  createSurface();
-  log(LogLevel::Info,
-      std::format(
-          "Rendering with Skia on {} ({}), SDL {} driver, {}x{} at {:.2f} Hz",
-          glString(GL_VERSION),
-          glString(GL_RENDERER),
-          SDL_GetCurrentVideoDriver(),
-          size_.width,
-          size_.height,
-          refreshRate()));
 }
 
 HostWindow::~HostWindow() {
   surface_.reset();
   if (gpu_) gpu_->abandonContext();
   gpu_.reset();
+  if (simulator_) return;
   if (context_ != nullptr) SDL_GL_DestroyContext(context_);
   if (window_ != nullptr) SDL_DestroyWindow(window_);
   SDL_QuitSubSystem(SDL_INIT_VIDEO);
@@ -128,7 +139,7 @@ GrDirectContext &HostWindow::gpu() {
 }
 
 SDL_Window *HostWindow::sdlWindow() const {
-  return window_;
+  return simulator_ ? simulator_->sdlWindow() : window_;
 }
 
 void HostWindow::flush() {
@@ -137,7 +148,11 @@ void HostWindow::flush() {
 
 void HostWindow::present() {
   flush();
-  SDL_GL_SwapWindow(window_);
+  if (simulator_) {
+    simulator_->present(*surface_);
+  } else {
+    SDL_GL_SwapWindow(window_);
+  }
   gpu_->performDeferredCleanup(kUnusedFor);
 }
 
@@ -157,8 +172,23 @@ bool HostWindow::readPixels(SkBitmap &pixels) {
   return surface_->readPixels(pixels, 0, 0);
 }
 
+bool HostWindow::showSimulator(bool shown) {
+  if (!simulator_) return false;
+  if (shown) return simulator_->show();
+  simulator_->hide();
+  return true;
+}
+
+bool HostWindow::isSimulatorShown() const {
+  return simulator_ && simulator_->isShown();
+}
+
+SDL_Event HostWindow::inSurfacePixels(const SDL_Event &event) const {
+  return simulator_ ? simulator_->inScreenPixels(event) : event;
+}
+
 float HostWindow::refreshRate() const {
-  const auto *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(window_));
+  const auto *mode = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(sdlWindow()));
   return mode != nullptr ? mode->refresh_rate : 0;
 }
 

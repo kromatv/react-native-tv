@@ -83,24 +83,33 @@ jobs:
       native: ${{ needs.changes.outputs.react-native-webos-native == 'true' }}
       native-apt-packages: >-
         clang lld llvm libclang-rt-dev cmake ninja-build generate-ninja pkg-config ccache python3
-        libegl-dev libgles-dev libcurl4-openssl-dev libicu-dev
+        libegl-dev libgles-dev libgl1-mesa-dri zlib1g-dev libicu-dev
         libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev
         libxtst-dev libxkbcommon-dev libmpv2 fonts-dejavu-core fonts-noto-core
       native-cache-paths: |
         ~/.cache/ccache
         ~/.cache/react-native-webos/downloads
-        ~/rn-webos-simulator/build/hermes-host
+        ~/.cache/react-native-webos/hermes
         ~/rn-webos-simulator/build/skia
       pull-request-ccache: true
       simulator: true
+      simulator-macos: true
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  react-native-webos-windows:
+    name: react-native-webos (Windows)
+    needs: changes
+    if: needs.changes.outputs.react-native-webos-native == 'true'
+    uses: ./.github/workflows/simulator-windows.yml
+    with:
+      package: react-native-webos
 
   # A job a path filter skips reports nothing under its own name, so a ruleset
   # that required each package's jobs would wait for ever. It requires this one.
   result:
     name: CI result
-    needs: [changes, react-native-tizen, react-native-tv, react-native-webos]
+    needs: [changes, react-native-tizen, react-native-tv, react-native-webos, react-native-webos-windows]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

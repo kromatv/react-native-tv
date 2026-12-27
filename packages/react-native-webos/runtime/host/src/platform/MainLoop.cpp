@@ -237,7 +237,7 @@ int MainLoop::run() {
     const auto now = Clock::now();
     auto wakeAt = state.nextTimer();
     // A swap that waits for the display paces the frames by itself; where it
-    // returns at once, as under Xvfb, the frame period does.
+    // returns at once, as in the simulator, the frame period does.
     if (state.wantsFrame()) wakeAt = std::min(wakeAt, state.nextFrame);
     int timeout = wakeAt == Clock::time_point::max() ? -1 : millisecondsUntil(wakeAt, now);
     {

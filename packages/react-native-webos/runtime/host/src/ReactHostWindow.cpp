@@ -39,6 +39,12 @@ void ReactHost::emitDeviceEvent(const std::string &eventName, folly::dynamic pay
       "RCTDeviceEventEmitter", "emit", folly::dynamic::array(eventName, std::move(payload)));
 }
 
+void ReactHost::showSimulator(bool shown) {
+  window_->showSimulator(shown);
+  input_.keyboardFocus->windowReplaced();
+  scene_->invalidate();
+}
+
 void ReactHost::handleEvent(const SDL_Event &event) {
   if (!overlays_.errorScreen->isShown() && input_.pointerInput->handleEvent(event)) return;
   switch (event.type) {
@@ -58,8 +64,10 @@ void ReactHost::handleEvent(const SDL_Event &event) {
       if (overlays_.errorScreen->isShown() || overlays_.alertDialog->isShown()) return;
       input_.keyboardFocus->handleTextEvent(event);
       return;
-    case SDL_EVENT_QUIT:
     case SDL_EVENT_WINDOW_CLOSE_REQUESTED:
+      if (window_->isSimulatorShown()) return showSimulator(false);
+      [[fallthrough]];
+    case SDL_EVENT_QUIT:
       exit();
       return;
     case SDL_EVENT_DID_ENTER_BACKGROUND:

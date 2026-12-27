@@ -75,8 +75,8 @@ Keys while a field has the keyboard, by SDL scancode:
 `example/src/screens/text-input` (`src/screens/text-input/main.ts`), 2026-11-11,
 stock SDL 3 on X11 under Xvfb, Mesa llvmpipe. X11 has no on-screen keyboard and
 the simulator's keys are SDL events the host makes itself, so the keyboard is
-played through the app's control FIFO (`platform/SimulatorControl.h`,
-`simulator/guest/control.sh`): `text <text>` commits, `compose <text>` composes,
+played through the app's control FIFO
+(`runtime/host/src/platform/SimulatorControl.h`): `text <text>` commits, `compose <text>` composes,
 `keyboard shown|hidden` is the panel; `key Shift+Left` is a key with Shift.
 
 | Fact | Tag |
