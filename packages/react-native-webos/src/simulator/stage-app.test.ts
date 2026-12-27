@@ -60,7 +60,7 @@ describe('stageApp', () => {
       fakeApp(root),
       { bytecode: file('index.hbc'), assetsDir: join(root, 'assets') },
       { host: '192.168.5.2', port: instance.logPort },
-      { key: '0123456789ab', icuData: file('icudt77l.dat') },
+      { key: '0123456789ab', icuData: file('icudt77l.dat'), caBundle: file('roots.pem') },
     );
 
     expect(archived[0]?.[0]).toBe('/usr/bin/tar');
@@ -74,7 +74,7 @@ describe('stageApp', () => {
 
   it("archives with Linux's own tar where there is no VM", async () => {
     vi.mocked(guestIsHere).mockReturnValueOnce(true);
-    const runtime = { key: '', icuData: file('icudt77l.dat') };
+    const runtime = { key: '', icuData: file('icudt77l.dat'), caBundle: file('roots.pem') };
 
     await stageApp(
       simulatorInstance('ts'),
@@ -94,6 +94,7 @@ describe('stageApp', () => {
       stageApp(simulatorInstance('ts'), fakeApp(root), { bytecode: file('index.hbc') }, null, {
         key: '',
         icuData: file('icudt77l.dat'),
+        caBundle: file('roots.pem'),
       }),
     ).rejects.toBeInstanceOf(CommandError);
   });

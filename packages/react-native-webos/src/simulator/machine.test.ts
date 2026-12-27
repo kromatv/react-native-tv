@@ -12,6 +12,7 @@ import {
   deleteMachine,
   ensureMachine,
   hostAddress,
+  requireBuildPackages,
   requireMachine,
   requireRunningMachine,
 } from './machine.ts';
@@ -34,11 +35,11 @@ vi.mock('./lima.ts', () => ({
 
 let dir: string;
 
-function projectApp() {
+function projectApp(webos: Record<string, unknown> = {}) {
   const root = join(dir, 'app');
   mkdirSync(root);
   writeFileSync(join(root, 'package.json'), '{"name":"app"}');
-  return fakeApp(root);
+  return fakeApp(root, webos);
 }
 
 beforeEach(() => {
@@ -69,9 +70,21 @@ describe('a Linux computer', () => {
       'bash',
       expect.stringMatching(/guest\/provision\.sh$/),
       '--missing',
+      'all',
     ]);
     expect(lima.requireLima).not.toHaveBeenCalled();
     expect(lima.instanceState).not.toHaveBeenCalled();
+  });
+
+  it('needs no compiler for an app whose runtimes are published, until it compiles one', async () => {
+    const task = recordingTask();
+    const app = projectApp({ simulatorRuntimes: 'https://example.org/runtimes' });
+
+    await ensureMachine(task, app);
+    await requireBuildPackages(task);
+
+    const asked = vi.mocked(guestRun).mock.calls.map(([, command]) => command.at(-1));
+    expect(asked).toEqual(['run', 'all']);
   });
 
   it('says how to install the packages it lacks', async () => {
@@ -96,6 +109,12 @@ describe('a Linux computer', () => {
 });
 
 describe('a Mac', () => {
+  it('has the compilers in its VM', async () => {
+    await requireBuildPackages(recordingTask());
+
+    expect(guestRun).not.toHaveBeenCalled();
+  });
+
   it('needs Lima', () => {
     requireMachine();
 

@@ -65,6 +65,7 @@ config: Expo generates no webOS project.
 | `splash` | none | A 1920x1080 PNG, relative to the app, shown while the app loads (`splashBackground`). Another size is refused. |
 | `permissions` | none | ACG groups of the Luna calls the app's own native code makes, such as `network.query`. They join the five the runtime always declares in `requiredACG`: `lunabus.query`, `application.launcher`, `settings.query`, `systemconfig.query` and `tts.operation`. webOS TV 26 Re:New refuses a call outside the declared groups. |
 | `locales` | `["en"]` | The locales `Intl` formats in and text is broken into lines for, as BCP 47 tags (`fr`, `pt-BR`). Each adds its ICU data (by language) to the package and FormatJS's data to the bundle, its language's where FormatJS files it there (`pt-BR` takes `pt`); any other locale falls back to the device's, then to the first listed. Japanese, Chinese, Thai, Lao, Khmer and Burmese add their word dictionary, 2 MB for the first two. |
+| `simulatorRuntimes` | none | An `https` directory the app's simulator runtimes are published in, as `rn-webos simulator pack` writes them. `simulator run` downloads the one for the app's native code instead of compiling it. |
 
 An unknown key is an error, so a typo does not pass silently.
 
@@ -656,6 +657,7 @@ rn-webos simulator run --instance ui-a  # a second app on its own screen
 rn-webos simulator run --entry src/screens/svg/main.ts  # one screen
 rn-webos simulator relaunch --params '{"contentTarget":"myapp://item/42"}'  # launch it again, as the TV does with a deep link
 rn-webos simulator restart --screen 1280x720  # the screen a Full HD TV gives an app
+rn-webos simulator pack --out dist     # the runtime as an archive other computers download
 rn-webos simulator clean               # delete the runtime builds no instance runs
 ```
 
@@ -667,7 +669,9 @@ action takes `--instance <name>`, else `$RN_WEBOS_SIMULATOR_INSTANCE`, else
 The runtime compiles the app's native libraries in, so it keeps one runtime
 build per set of them: apps with the same libraries share one, and each instance
 runs the build it was last staged on. It keeps the four most recently used;
-`rn-webos simulator clean` deletes every build no instance runs.
+`rn-webos simulator clean` deletes every build no instance runs. A build made on
+one computer runs on the others, a CI runner included: see
+[Runtimes built elsewhere](../simulator/README.md#runtimes-built-elsewhere).
 
 `run --dev-server <origin>` loads the JavaScript from an `expo start` dev server
 on this computer, as `rn-webos run` does

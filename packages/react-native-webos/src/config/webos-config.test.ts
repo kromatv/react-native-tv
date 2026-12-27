@@ -24,6 +24,7 @@ describe('resolveWebOSConfig', () => {
       splash: undefined,
       permissions: [...RUNTIME_PERMISSIONS],
       locales: ['en'],
+      simulatorRuntimes: undefined,
     });
   });
 
@@ -157,5 +158,14 @@ describe('resolveWebOSConfig', () => {
     expect(() => resolveWebOSConfig(expo({ package: 'a.b', locales: ['fr_FR'] }))).toThrow(
       `${WHERE}.locales.0:`,
     );
+  });
+
+  it('takes an https URL for simulatorRuntimes, and nothing else', () => {
+    const url = 'https://example.org/runtimes';
+    const resolve = (simulatorRuntimes: string) =>
+      resolveWebOSConfig(expo({ package: 'a.b', simulatorRuntimes }));
+
+    expect(resolve(url).simulatorRuntimes).toBe(url);
+    expect(() => resolve('http://example.org')).toThrow(`${WHERE}.simulatorRuntimes: expected`);
   });
 });

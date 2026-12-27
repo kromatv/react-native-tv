@@ -8,6 +8,7 @@ import { BYTECODE_FILE } from '../bundle/bundle-app.ts';
 import { CommandError } from '../exec.ts';
 import { writeAppConfig } from '../package/app-config-file.ts';
 import { RUNTIME_CONFIG_FILE, runtimeConfig, type LogEndpoint } from '../package/runtime-config.ts';
+import { CA_BUNDLE_FILE } from '../package/stage-app.ts';
 import { guestIsHere, guestScript, guestSpawn } from './guest.ts';
 import { instanceEnv, type SimulatorInstance } from './instance.ts';
 
@@ -19,10 +20,11 @@ export interface SimulatorBundle {
   readonly bundleUrl?: string;
 }
 
-/** What an instance runs besides the bundle: its runtime build and the ICU data it reads. */
+/** What an instance runs besides the bundle: its runtime build, and the ICU data and root certificates it reads. */
 export interface SimulatorRuntime {
   readonly key: string;
   readonly icuData: string;
+  readonly caBundle: string;
 }
 
 async function writeResources(
@@ -30,10 +32,11 @@ async function writeResources(
   app: AppProject,
   bundle: SimulatorBundle,
   log: LogEndpoint | null,
-  icuData: string,
+  runtime: SimulatorRuntime,
 ) {
   await copyFile(bundle.bytecode, join(dir, BYTECODE_FILE));
-  await copyFile(icuData, join(dir, basename(icuData)));
+  await copyFile(runtime.icuData, join(dir, basename(runtime.icuData)));
+  await copyFile(runtime.caBundle, join(dir, CA_BUNDLE_FILE));
   await writeAppConfig(app.root, dir);
   if (bundle.assetsDir !== undefined && existsSync(bundle.assetsDir)) {
     await cp(bundle.assetsDir, join(dir, 'assets'), { recursive: true });
@@ -64,8 +67,8 @@ function archive(dir: string) {
 
 /**
  * Replaces the app staged in `instance` with `bundle` and `app`'s config, laid
- * out as a TV package's `res` directory with the ICU data, to run on the
- * runtime build `runtime` names. `log` streams the app's logs to this
+ * out as a TV package's `res` directory with the ICU data and the root
+ * certificates, to run on the runtime build `runtime` names. `log` streams the app's logs to this
  * computer's log server.
  */
 export async function stageApp(
@@ -77,7 +80,7 @@ export async function stageApp(
 ): Promise<void> {
   const dir = await mkdtemp(join(tmpdir(), 'rn-webos-simulator-'));
   try {
-    await writeResources(dir, app, bundle, log, runtime.icuData);
+    await writeResources(dir, app, bundle, log, runtime);
     const tar = archive(dir);
     await Promise.all([
       guestSpawn(['bash', guestScript('stage')], {

@@ -44,7 +44,7 @@ import {
 } from '../simulator/simulator.ts';
 import { cleanSimulatorRuntimes } from '../simulator/simulator-runtime.ts';
 import { openInBrowser, startViewer } from '../simulator/viewer.ts';
-import { prepareSimulator, runInSimulator } from './simulator-run.ts';
+import { buildForSimulator, packForSimulator, runInSimulator } from './simulator-run.ts';
 import { printSimulatorStatus } from './simulator-status.ts';
 
 const DEFAULT_LOG_LINES = 200;
@@ -100,7 +100,7 @@ const OPTIONS = {
     type: 'string',
     placeholder: '<file>',
     description:
-      'screenshot: where to save the PNG (default: simulator/<instance>/screenshot.png in the cache); perf: where to save the samples',
+      'screenshot: where to save the PNG (default: simulator/<instance>/screenshot.png in the cache); perf: where to save the samples; pack: the directory for the archive (default: this one)',
   },
   follow: { type: 'boolean', short: 'f', description: 'logs: keep printing until Ctrl+C' },
   lines: {
@@ -166,9 +166,8 @@ async function inRunningMachine(
 const ACTIONS: Readonly<Record<string, Action>> = {
   run: ({ flags, reporter, context, instance }) =>
     runInSimulator(reporter, flags, context, instance),
-  build: async ({ flags, reporter, context }) => {
-    await prepareSimulator(reporter, flags, context);
-  },
+  build: ({ flags, reporter, context }) => buildForSimulator(reporter, flags, context),
+  pack: ({ flags, reporter, context }) => packForSimulator(reporter, flags, context),
   view: async ({ reporter, instance }) => {
     await reporter.step(
       'Live screen',
@@ -358,6 +357,7 @@ export const simulatorCommand: Command = {
     `rn-webos simulator relaunch --params '{"contentTarget":"myapp://item/42"}'  launch the running app again, as the TV does`,
     'rn-webos simulator restart              start the app again, without rebuilding',
     'rn-webos simulator build                rebuild the native runtime only',
+    'rn-webos simulator pack --out dist      the runtime as an archive, for other computers to download',
     'rn-webos simulator clean                remove the runtime builds no instance runs',
     'rn-webos simulator logs -f',
     'rn-webos simulator crash                backtraces of every thread at the last native crash',

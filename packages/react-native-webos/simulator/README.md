@@ -64,6 +64,7 @@ everything the tools inside print. Every action takes `--instance <name>` (see
 | `crash` | Prints the backtrace of every thread at the instance's last native crash, with file and line. |
 | `perf [--duration <s>] [--out <file>]` | Prints the app's frame times, thread load and heap every second, then a summary, as [`rn-webos perf`](../docs/cli.md#rn-webos-perf) does, on the instance's log port. It needs an app `run` started without `--no-logs` (that one is a release build), and `run` no longer printing its logs. |
 | `status` | Shows a Mac's VM, the runtime builds, then every instance: its app, its runtime, its screen, its live screen and its log port. |
+| `pack [--out <dir>]` | Compiles that runtime and writes it as an archive for [other computers](#runtimes-built-elsewhere), unless it is published already. |
 | `clean` | Deletes every runtime build no instance runs. |
 | `stop` | Stops the instance's app, screen and live screen. Every other instance keeps running. |
 | `delete` | Deletes a Mac's VM, everything built in it and every instance. On Linux, remove `~/rn-webos-simulator`. |
@@ -176,6 +177,34 @@ keeps it warm, so running one app after the other rebuilds neither.
   build no instance is staged on and none is building, now. A build is about
   2 GB.
 
+### Runtimes built elsewhere
+
+Compiling takes minutes; a runtime another computer compiled is a 10 MB
+download. An app says where its runtimes are published in the config plugin:
+
+```json
+["@kromatv/react-native-webos", {
+  "package": "com.example.myapp",
+  "simulatorRuntimes": "https://github.com/example/myapp/releases/download/simulator-runtimes"
+}]
+```
+
+`pack --out <dir>`, on a CI runner, compiles the app's runtime there and writes
+`react-native-webos-simulator-linux-<arch>-<fingerprint>.tar.gz`, to upload to
+that place; it compiles nothing when the file is there already. `run` then
+downloads it, on a Linux computer or into a Mac's VM, and that computer needs
+none of the compilers.
+
+- The fingerprint covers the content of every native source and codegen spec
+  the runtime compiles, this package's, React Native's, Expo's and each native
+  library's, and the processor. A change to any of them gives another file
+  name, so `run` never starts an app on another runtime than its own.
+- `run` compiles when nothing is published for the fingerprint, and goes on
+  building an app this computer has built. `build` always compiles.
+- The archive holds the executable with its symbols and no debug information:
+  `crash` names functions, without files and lines.
+- A runtime runs on the Ubuntu release it was compiled on, or a later one.
+
 ## Debugging
 
 - **Logs.** `run` prints the app's logs as `rn-webos run` does for a TV, from
@@ -211,7 +240,7 @@ rn-webos simulator build && rn-webos simulator restart
 | Piece | What it does |
 | --- | --- |
 | [`lima.yaml`](lima.yaml) | A Mac's VM: Ubuntu 26.04 LTS for aarch64 under Apple's Virtualization framework (Lima `vz`), 8 CPUs, 12 GiB. It mounts the app's project root read-only and the `react-native-webos` cache writable, both at their Mac paths, so a build sees the same absolute paths. |
-| [`guest/`](guest) | The scripts the CLI runs, on Linux itself or in the VM. `provision.sh` installs the toolchain, GN, Mesa, SDL's X11 headers, Xvfb, matchbox, x11vnc, noVNC and systemd-coredump, and runs again only when it changes; on Linux, `provision.sh --missing` names what the computer lacks. |
+| [`guest/`](guest) | The scripts the CLI runs, on Linux itself or in the VM. `provision.sh` installs the toolchain, GN, Mesa, SDL's X11 headers, Xvfb, matchbox, x11vnc, noVNC and systemd-coredump, and runs again only when it changes; on Linux, `provision.sh --missing` names what the computer lacks. `pack-runtime.sh` and `install-runtime.sh` write and read the archive of a runtime. |
 | [`../runtime/cmake/Simulator.cmake`](../runtime/cmake/Simulator.cmake) | With `-DRN_WEBOS_SIMULATOR=ON`, the runtime builds natively on Linux: the OpenGL ES a TV's sysroot provides comes from Mesa, and SDL, built from the same source as for a TV, opens an X11 window instead of a webOS surface. `runtime/host` builds unchanged. |
 | The app itself | The same `react-native-webos` executable as on a TV. It takes its directories from the environment (`RN_WEBOS_RESOURCE_DIR`, `RN_WEBOS_APP_DATA_DIR`), and a simulator build reads `pause`, `resume`, `open-url`, `exit`, remote keys and pointer moves from a control FIFO (`runtime/host/src/platform/SimulatorControl.h`). The TV's Luna bus does not exist here, so what depends on it answers as on a TV that refuses the call. |
 | [`viewer/`](viewer) | The live screen: a page served by websockify, drawing the screen with noVNC from x11vnc, with the remote beside it. Lima forwards its port to a Mac. On Linux it needs three more packages: `x11vnc`, `novnc` and `websockify`. |
