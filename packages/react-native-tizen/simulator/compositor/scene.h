@@ -14,14 +14,18 @@ typedef struct {
   Window window;
   Damage damage;
   Picture picture;
-  int x, y, width, height;
+  int x;
+  int y;
+  int width;
+  int height;
   bool hasAlpha;
 } SceneLayer;
 
 typedef struct {
   Display *display;
   Window root;
-  int width, height;
+  int width;
+  int height;
   int damageEvent;
   Picture screen;
   Picture buffer;

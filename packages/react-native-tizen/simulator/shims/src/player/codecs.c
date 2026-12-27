@@ -7,13 +7,14 @@
  * such as `dts,av1`: the ones the simulated TV has no decoder for. */
 static bool isRefused(const char *codec) {
   const char *refused = getenv("RN_TIZEN_SIMULATOR_REFUSED_CODECS");
-  size_t length = strlen(codec);
-  while (refused != NULL && length > 0) {
-    size_t entry = strcspn(refused, ",");
-    if (entry == length && strncmp(refused, codec, length) == 0) return true;
-    refused = refused[entry] == ',' ? refused + entry + 1 : NULL;
-  }
-  return false;
+  char *entries = refused != NULL ? strdup(refused) : NULL;
+  if (entries == NULL) return false;
+  char *rest = NULL;
+  const char *entry = strtok_r(entries, ",", &rest);
+  while (entry != NULL && strcmp(entry, codec) != 0) entry = strtok_r(NULL, ",", &rest);
+  bool found = entry != NULL;
+  free(entries);
+  return found;
 }
 
 static char *textOf(player_h player, const char *property) {

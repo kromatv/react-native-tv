@@ -71,7 +71,7 @@ static bool hasSound(void) {
 static MpvHandle *startMpv(const MpvApi *mpv) {
   MpvHandle *handle = mpv->create();
   if (handle == NULL) return NULL;
-  for (size_t i = 0; i < sizeof kOptions / sizeof *kOptions; ++i) {
+  for (size_t i = 0; i < sizeof kOptions / sizeof kOptions[0]; ++i) {
     mpv->setOptionString(handle, kOptions[i][0], kOptions[i][1]);
   }
   if (!hasSound()) mpv->setOptionString(handle, "ao", "null");

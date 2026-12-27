@@ -14,7 +14,7 @@ static void markDirty(Scene *scene, int x, int y, int width, int height) {
   XFixesDestroyRegion(scene->display, region);
 }
 
-static Picture createBuffer(Scene *scene, XRenderPictFormat *format) {
+static Picture createBuffer(Scene *scene, const XRenderPictFormat *format) {
   int depth = DefaultDepth(scene->display, DefaultScreen(scene->display));
   Pixmap pixmap = XCreatePixmap(
       scene->display, scene->root, (unsigned)scene->width, (unsigned)scene->height, (unsigned)depth);
@@ -56,7 +56,7 @@ bool sceneOpen(Scene *scene, Display *display) {
   return true;
 }
 
-static void dropLayer(Scene *scene, SceneLayer *layer) {
+static void dropLayer(Scene *scene, const SceneLayer *layer) {
   XDamageDestroy(scene->display, layer->damage);
   XRenderFreePicture(scene->display, layer->picture);
 }
@@ -66,7 +66,7 @@ static void addLayer(Scene *scene, Window window) {
   if (scene->layerCount == SCENE_MAX_LAYERS) return;
   if (!XGetWindowAttributes(scene->display, window, &attributes)) return;
   if (attributes.map_state != IsViewable || attributes.class != InputOutput) return;
-  XRenderPictFormat *format = XRenderFindVisualFormat(scene->display, attributes.visual);
+  const XRenderPictFormat *format = XRenderFindVisualFormat(scene->display, attributes.visual);
   if (format == NULL) return;
   Pixmap pixmap = XCompositeNameWindowPixmap(scene->display, window);
   XRenderPictureAttributes inferiors = {.subwindow_mode = IncludeInferiors};

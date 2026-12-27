@@ -48,21 +48,18 @@ static struct timespec duration(int64_t value) {
   return (struct timespec){.tv_sec = value / 1000000000LL, .tv_nsec = value % 1000000000LL};
 }
 
-static void waitOut(int signal, siginfo_t *info, void *context) {
-  (void)signal;
-  (void)context;
+/* The signal SIGRTMIN + index has threads[index] wait for what it owes. */
+static void waitOut(int signal) {
   int before = errno;
-  int64_t owed = atomic_exchange(&waits[info->si_value.sival_int & 1], 0);
+  int64_t owed = atomic_exchange(&waits[signal - SIGRTMIN], 0);
   struct timespec left = duration(owed);
   while (nanosleep(&left, &left) != 0) continue;
   errno = before;
 }
 
 static void hold(int index, int64_t owed) {
-  siginfo_t info = {.si_signo = SIGRTMIN, .si_code = SI_QUEUE, .si_pid = getpid(), .si_uid = getuid()};
-  info.si_value.sival_int = index;
   atomic_store(&waits[index], owed);
-  syscall(SYS_rt_tgsigqueueinfo, getpid(), threads[index].thread, SIGRTMIN, &info);
+  syscall(SYS_tgkill, getpid(), threads[index].thread, SIGRTMIN + index);
 }
 
 /* Linux's encoding of the processor time clock of any thread of the process:
@@ -91,8 +88,10 @@ static pid_t javascriptThread(void) {
   pid_t found = 0;
   DIR *tasks = opendir("/proc/self/task");
   if (tasks == NULL) return 0;
-  for (struct dirent *entry = readdir(tasks); entry != NULL && found == 0; entry = readdir(tasks)) {
+  const struct dirent *entry = readdir(tasks);
+  while (entry != NULL && found == 0) {
     if (isJavascript(entry->d_name)) found = atoi(entry->d_name);
+    entry = readdir(tasks);
   }
   closedir(tasks);
   return found;
@@ -161,7 +160,7 @@ static double onThisComputer(double slowness, double speed) {
 
 void tvSpeedStart(TvSlowness slowness) {
   static double javascript;
-  struct sigaction action = {.sa_sigaction = waitOut, .sa_flags = SA_SIGINFO | SA_RESTART};
+  struct sigaction action = {.sa_handler = waitOut, .sa_flags = SA_RESTART};
   double speed = REFERENCE_PROBE_NANOSECONDS / (double)probe();
   javascript = onThisComputer(slowness.javascript, speed);
   double mainLoop = onThisComputer(slowness.mainLoop, speed);
@@ -169,6 +168,7 @@ void tvSpeedStart(TvSlowness slowness) {
           javascript);
   sigemptyset(&action.sa_mask);
   sigaction(SIGRTMIN, &action, NULL);
+  sigaction(SIGRTMIN + 1, &action, NULL);
   follow(&threads[0], gettid(), mainLoop);
   pthread_t watcher;
   if (pthread_create(&watcher, NULL, watch, &javascript) == 0) pthread_detach(watcher);
