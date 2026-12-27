@@ -8,6 +8,8 @@
 #include <jsi/jsi.h>
 #include <react/runtime/hermes/HermesInstance.h>
 
+#include <chrono>
+#include <future>
 #include <memory>
 #include <string>
 #include <utility>
@@ -67,15 +69,18 @@ class ProbeInstance final {
     return *instance_;
   }
 
-  /// Makes an object only JavaScript holds, then drops it: `heard` gets
-  /// "collected" once the engine frees it.
-  void makeGarbage() {
-    jsThread_->runOnQueueSync([this] {
+  /// Makes an object only JavaScript holds, then drops it. The future is ready
+  /// once the engine has freed it, which Hermes does on a thread of its own.
+  std::future<void> makeGarbage() {
+    auto tracked = std::make_shared<Tracked>();
+    auto freed = tracked->freed.get_future();
+    jsThread_->runOnQueueSync([this, tracked = std::move(tracked)]() mutable {
       auto &runtime = *static_cast<Runtime *>(instance_->getJavaScriptContext());
       runtime.global().setProperty(
-          runtime, "garbage", facebook::jsi::Object::createFromHostObject(runtime, std::make_shared<Tracked>(heard_)));
+          runtime, "garbage", facebook::jsi::Object::createFromHostObject(runtime, std::move(tracked)));
       runtime.global().setProperty(runtime, "garbage", Value::undefined());
     });
+    return freed;
   }
 
   std::vector<std::string> heard() const {
@@ -87,13 +92,11 @@ class ProbeInstance final {
  private:
   class Tracked final : public facebook::jsi::HostObject {
    public:
-    explicit Tracked(std::vector<std::string> &heard) : heard_(heard) {}
     ~Tracked() override {
-      heard_.push_back("collected");
+      freed.set_value();
     }
 
-   private:
-    std::vector<std::string> &heard_;
+    std::promise<void> freed;
   };
 
   const std::shared_ptr<TaskQueueThread> jsThread_ = std::make_shared<TaskQueueThread>("rn-js-gate-test");
@@ -118,13 +121,12 @@ TEST_CASE("InstanceGate passes calls to JavaScript until it is closed, then drop
 TEST_CASE("InstanceGate has JavaScript collect its garbage until it is closed") {
   ProbeInstance probe;
   InstanceGate gate(probe.instance());
-  probe.makeGarbage();
-  CHECK(probe.heard().empty());
+  const auto freed = probe.makeGarbage();
+  CHECK(freed.wait_for(std::chrono::seconds(0)) == std::future_status::timeout);
 
   gate.collectGarbage();
-  gate.callFunctionOnModule("Probe", "say", folly::dynamic::array("after"));
 
-  CHECK(probe.heard() == std::vector<std::string>{"collected", "after"});
+  CHECK(freed.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
   gate.close();
   CHECK_NOTHROW(gate.collectGarbage());
 }
