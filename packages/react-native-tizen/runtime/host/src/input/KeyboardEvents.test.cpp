@@ -76,6 +76,31 @@ TEST_CASE("an open keyboard is sent again when it moves, not when it is the same
           {"keyboardDidShow", payload(0, 620, 1920, 460)}, {"keyboardDidShow", payload(0, 540, 1920, 540)}});
 }
 
+TEST_CASE("a keyboard that loses its place as it closes is not sent as opening again") {
+  Harness keyboard(kFullHd);
+
+  keyboard.panelChanged(kKeyboard);
+  keyboard.panelChanged(PixelRect{});
+  keyboard.panelChanged(std::nullopt);
+
+  CHECK(
+      keyboard.events ==
+      std::vector<Event>{
+          {"keyboardDidShow", payload(0, 620, 1920, 460)}, {"keyboardDidHide", payload(0, 1080, 1920, 0)}});
+}
+
+TEST_CASE("a keyboard whose place the TV says late is sent again with it") {
+  Harness keyboard(kFullHd);
+
+  keyboard.panelChanged(PixelRect{});
+  keyboard.panelChanged(kKeyboard);
+
+  CHECK(
+      keyboard.events ==
+      std::vector<Event>{
+          {"keyboardDidShow", payload(0, 1080, 1920, 0)}, {"keyboardDidShow", payload(0, 620, 1920, 460)}});
+}
+
 TEST_CASE("a keyboard that never opened sends nothing when it closes") {
   Harness keyboard(kFullHd);
 
