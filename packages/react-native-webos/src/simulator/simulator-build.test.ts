@@ -37,4 +37,20 @@ describe('simulatorDefinitions', () => {
     });
     expect(mac).not.toHaveProperty('CMAKE_EXE_LINKER_FLAGS');
   });
+
+  it('builds for Windows with llvm-mingw', () => {
+    const windows = simulatorDefinitions({
+      packages: fakeApp(root).packages,
+      codegen: '/codegen',
+      hermesCompilers: '/hermes/ImportHostCompilers.cmake',
+      windows: { llvmMingw: '/llvm-mingw', arch: 'arm64' },
+    });
+
+    expect(windows).toMatchObject({
+      CMAKE_TOOLCHAIN_FILE: expect.stringMatching(/windows\.cmake$/),
+      CMAKE_SYSTEM_PROCESSOR: 'aarch64',
+      LLVM_MINGW_DIR: '/llvm-mingw',
+    });
+    expect(windows).not.toHaveProperty('CMAKE_CXX_COMPILER');
+  });
 });

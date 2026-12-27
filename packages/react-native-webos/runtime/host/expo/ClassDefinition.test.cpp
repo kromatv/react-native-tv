@@ -143,11 +143,11 @@ TEST_CASE("Collecting a shared object's JavaScript instance frees its native obj
   ExpoTestRuntime expo;
   const auto before = releasedCounters().load();
   expo.eval("(() => { for (let i = 0; i < 8; ++i) new expo.modules.ClassTestModule.Counter(i); })()");
-  // Hermes finalizes a collected object while it sweeps, which one collection may not finish.
-  for (int collection = 0; collection < 50 && releasedCounters() < before + 8; ++collection) {
+  // Hermes sweeps on a thread of its own, so an object may be finalized after the collection that found it.
+  CHECK(expo.pumpUntil([&] {
     expo.runtime().instrumentation().collectGarbage("test");
-  }
-  CHECK(releasedCounters() >= before + 8);
+    return releasedCounters() >= before + 8;
+  }));
 }
 
 TEST_CASE("A native event reaches the JavaScript instance paired with the object, and not a released one") {

@@ -3,7 +3,6 @@
 #include <doctest/doctest.h>
 
 #include <signal.h>
-#include <ucontext.h>
 #include <unistd.h>
 
 #include <array>
@@ -12,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -97,16 +97,39 @@ class Pipe final {
   std::array<int, 2> ends_{};
 };
 
-void pointAt(ucontext_t &context, const std::byte *instruction) {
-  const auto address = std::bit_cast<std::uintptr_t>(instruction);
+class FaultAt {
+ public:
+  explicit FaultAt(const std::byte *instruction) {
+    const auto address = std::bit_cast<std::uintptr_t>(instruction);
+#if defined(__APPLE__)
+    context_.uc_mcontext = &machine_;
 #if defined(__aarch64__)
-  context.uc_mcontext.pc = address;
-#elif defined(__x86_64__)
-  context.uc_mcontext.gregs[REG_RIP] = static_cast<greg_t>(address);
-#elif defined(__arm__)
-  context.uc_mcontext.arm_pc = address;
+    machine_.__ss.__pc = address;
+#else
+    machine_.__ss.__rip = address;
 #endif
-}
+#elif defined(__aarch64__)
+    context_.uc_mcontext.pc = address;
+#elif defined(__x86_64__)
+    context_.uc_mcontext.gregs[REG_RIP] = static_cast<greg_t>(address);
+#elif defined(__arm__)
+    context_.uc_mcontext.arm_pc = address;
+#endif
+  }
+
+  FaultAt(const FaultAt &) = delete;
+  FaultAt &operator=(const FaultAt &) = delete;
+
+  void *context() {
+    return &context_;
+  }
+
+ private:
+#if defined(__APPLE__)
+  std::remove_pointer_t<mcontext_t> machine_{};
+#endif
+  ucontext_t context_{};
+};
 
 std::size_t countOf(const std::string &text, const std::string &part) {
   std::size_t count = 0;
@@ -136,16 +159,15 @@ TEST_CASE("installCrashReporter reports a crash in native code, then hands every
   struct sigaction installed{};
   sigaction(SIGSEGV, nullptr, &installed);
   siginfo_t info{};
-  ucontext_t withoutInstruction{};
-  ucontext_t inCompiledCode{};
+  FaultAt withoutInstruction(nullptr);
   const std::vector<std::byte> compiledCode(16);
-  pointAt(inCompiledCode, compiledCode.data());
+  FaultAt inCompiledCode(compiledCode.data());
   chainedWithInfo = 0;
   setCrashReportDescriptor(faultsOutsideLibraries.writeEnd());
-  installed.sa_sigaction(SIGSEGV, &info, &withoutInstruction);
+  installed.sa_sigaction(SIGSEGV, &info, withoutInstruction.context());
   const auto afterFaultWithoutInstruction = chainedWithInfo;
   chainedWithInfo = 0;
-  installed.sa_sigaction(SIGSEGV, &info, &inCompiledCode);
+  installed.sa_sigaction(SIGSEGV, &info, inCompiledCode.context());
   const auto afterFaultInCompiledCode = chainedWithInfo;
   setCrashReportDescriptor(-1);
   const auto outsideReports = faultsOutsideLibraries.drain();

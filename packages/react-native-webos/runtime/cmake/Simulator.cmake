@@ -3,11 +3,11 @@
 # Mac. Skia, SDL, libcurl and Mbed TLS are built from the same sources as for
 # a TV.
 
-if(NOT CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin)$")
-  message(FATAL_ERROR "RN_WEBOS_SIMULATOR builds on Linux and macOS, not on ${CMAKE_SYSTEM_NAME}.")
+if(NOT CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin|Windows)$")
+  message(FATAL_ERROR "RN_WEBOS_SIMULATOR builds for Linux, macOS and Windows, not for ${CMAKE_SYSTEM_NAME}.")
 endif()
 
-if(APPLE)
+if(APPLE OR WIN32)
   include("${CMAKE_CURRENT_LIST_DIR}/Angle.cmake")
   return()
 endif()

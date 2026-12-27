@@ -7,11 +7,7 @@
 #include <folly/dynamic.h>
 #include <folly/json.h>
 
-#include <sys/socket.h>
-#include <unistd.h>
-
 #include <array>
-#include <cerrno>
 #include <chrono>
 #include <format>
 #include <future>
@@ -85,7 +81,7 @@ ControlLink::~ControlLink() {
   {
     std::lock_guard lock(mutex_);
     stopping_ = true;
-    if (socket_ >= 0) shutdown(socket_, SHUT_RDWR);
+    if (socket_ >= 0) shutDownTcp(socket_);
   }
   wake_.notify_all();
   thread_.join();
@@ -106,7 +102,7 @@ void ControlLink::run() {
       if (adopt(socket) && sendLine(socket, folly::dynamic::object("type", "control")("version", 1)("app", app_))) serve(socket);
       perfRequested_.store(false);
       forget();
-      close(socket);
+      closeTcp(socket);
     }
     waitToReconnect();
   }
@@ -133,10 +129,9 @@ void ControlLink::serve(int socket) {
   std::string pending;
   std::array<char, 512> chunk{};
   while (true) {
-    const ssize_t received = recv(socket, chunk.data(), chunk.size(), 0);
-    if (received < 0 && errno == EINTR) continue;
-    if (received <= 0) return;
-    pending.append(chunk.data(), static_cast<std::size_t>(received));
+    const auto received = receiveSome(socket, chunk.data(), chunk.size());
+    if (received == 0) return;
+    pending.append(chunk.data(), received);
     while (const auto line = takeLine(pending)) {
       if (!answer(socket, *line)) return;
     }

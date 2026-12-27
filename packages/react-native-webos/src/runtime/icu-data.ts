@@ -3,6 +3,7 @@ import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { FixableError } from '../errors.ts';
 import { cacheDir } from '../cache-dir.ts';
+import { tarProgram } from '../tar.ts';
 import type { Task } from '../task.ts';
 import { archiveFileName, pinnedDependency } from './dependencies.ts';
 import { downloadVerified } from './download.ts';
@@ -155,7 +156,15 @@ async function extractFullIcuData(task: Task, full: string): Promise<void> {
   await downloadVerified(pin.url, pin.sha256, archive);
   await mkdir(dirname(full), { recursive: true });
   const member = `icu/source/data/in/${basename(full)}`;
-  await task.run(['tar', '-xzf', archive, '-C', dirname(full), '--strip-components=4', member]);
+  await task.run([
+    tarProgram(),
+    '-xzf',
+    archive,
+    '-C',
+    dirname(full),
+    '--strip-components=4',
+    member,
+  ]);
 }
 
 async function readCachedIcuData(full: string): Promise<IcuCommonData> {

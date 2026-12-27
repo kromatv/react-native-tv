@@ -15,9 +15,9 @@ std::string downloadAsset(const std::string &url, const std::optional<std::strin
   if (!url.empty() && url.front() == '/') return fileUri(url);
   const auto key = md5Hash.value_or(md5Hex(url));
   const auto path = std::filesystem::path(appDirectories().cache) / ("ExponentAsset-" + key + "." + type);
-  if (auto cached = readFile(path); cached && (!md5Hash || md5Hex(*cached) == *md5Hash)) return fileUri(path.string());
+  if (auto cached = readFile(path); cached && (!md5Hash || md5Hex(*cached) == *md5Hash)) return fileUri(path.generic_string());
   writeFileAtomically(path, httpGet(url));
-  return fileUri(path.string());
+  return fileUri(path.generic_string());
 }
 
 class ExpoAssetModule final : public Module {

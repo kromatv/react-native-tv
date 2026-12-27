@@ -1,0 +1,107 @@
+name: Simulator (Windows)
+
+on:
+  workflow_call:
+    inputs:
+      package:
+        description: The directory in packages/ whose simulator to try.
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    name: Compile the runtime on Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 1G
+    defaults:
+      run:
+        working-directory: packages/${{ inputs.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+      - run: bun install --frozen-lockfile
+        working-directory: .
+      - name: Install the build tools
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            clang lld llvm cmake ninja-build pkg-config ccache python3 xz-utils
+      - id: native-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ github.workspace }}/.ccache
+            ~/.cache/${{ inputs.package }}
+          key: native-${{ inputs.package }}-windows-x64-${{ github.sha }}
+          restore-keys: native-${{ inputs.package }}-windows-x64-
+      - name: Compile and pack the runtime
+        run: bun src/cli/main.ts simulator pack --project example --for windows-x64 --out "$RUNNER_TEMP/runtime" --verbose
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simulator-runtime-${{ inputs.package }}-windows
+          path: ${{ runner.temp }}/runtime/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ github.workspace }}/.ccache
+            ~/.cache/${{ inputs.package }}
+          key: ${{ steps.native-cache.outputs.cache-primary-key }}
+
+  run:
+    name: Run the example on Windows
+    needs: compile
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: packages/${{ inputs.package }}
+    steps:
+      # The runtime's name covers its sources, line endings included.
+      - run: git config --global core.autocrlf false
+        working-directory: .
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+      - run: bun install --frozen-lockfile
+        working-directory: .
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: simulator-runtime-${{ inputs.package }}-windows
+          path: packages/${{ inputs.package }}/runtime-archive
+      - name: Run the example on the simulator
+        run: |
+          simulator() { bun src/cli/main.ts simulator "$@"; }
+          simulator run --project example --runtime runtime-archive/*.tar.gz --no-logs
+          simulator key Down
+          simulator screenshot --out example.png
+          simulator status
+          simulator logs -n 40
+          simulator stop
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simulator-screenshot-${{ inputs.package }}-windows
+          path: packages/${{ inputs.package }}/example.png
+          if-no-files-found: error
+          retention-days: 7

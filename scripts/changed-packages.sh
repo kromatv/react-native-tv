@@ -27,6 +27,7 @@ shared=(
   scripts/changed-packages.sh
   .github/workflows/ci.yml
   .github/workflows/package.yml
+  .github/workflows/simulator-windows.yml
 )
 
 all=false

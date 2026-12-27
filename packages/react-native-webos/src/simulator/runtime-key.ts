@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { ResolvedPackage } from '../app/app-packages.ts';
+import { systemName, type SimulatorSystem } from './system.ts';
 
 /** A native library as a simulator runtime compiles it in. */
 export interface KeyedLibrary {
@@ -13,6 +14,7 @@ export interface KeyedLibrary {
 export interface RuntimeCode {
   readonly packages: readonly ResolvedPackage[];
   readonly libraries: readonly KeyedLibrary[];
+  readonly system: SimulatorSystem;
 }
 
 function compareNames(left: string, right: string): number {
@@ -33,6 +35,6 @@ export function simulatorRuntimeKey(code: RuntimeCode): string {
   const libraries = [...code.libraries]
     .sort((left, right) => compareNames(left.name, right.name))
     .map((library) => [library.name, library.version, library.dir, library.implementation]);
-  const canonical = JSON.stringify({ packages, libraries });
+  const canonical = JSON.stringify({ system: systemName(code.system), packages, libraries });
   return createHash('sha256').update(canonical).digest('hex').slice(0, 12);
 }

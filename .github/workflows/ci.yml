@@ -95,11 +95,19 @@ jobs:
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
+  react-native-webos-windows:
+    name: react-native-webos (Windows)
+    needs: changes
+    if: needs.changes.outputs.react-native-webos-native == 'true'
+    uses: ./.github/workflows/simulator-windows.yml
+    with:
+      package: react-native-webos
+
   # A job a path filter skips reports nothing under its own name, so a ruleset
   # that required each package's jobs would wait for ever. It requires this one.
   result:
     name: CI result
-    needs: [changes, react-native-tizen, react-native-tv, react-native-webos]
+    needs: [changes, react-native-tizen, react-native-tv, react-native-webos, react-native-webos-windows]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

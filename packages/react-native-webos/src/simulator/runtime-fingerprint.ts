@@ -1,6 +1,7 @@
 import { createHash, type Hash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { thisSystem, type SimulatorSystem } from './system.ts';
 
 /** A package whose native code a simulator runtime compiles in, and its name in the fingerprint. */
 export interface FingerprintedPackage {
@@ -27,7 +28,10 @@ function compiledFiles(dir: string): string[] {
 }
 
 function hashPackage(hash: Hash, pkg: FingerprintedPackage): void {
-  const files = compiledFiles(pkg.dir).map((path) => ({ path, name: relative(pkg.dir, path) }));
+  const files = compiledFiles(pkg.dir).map((path) => ({
+    path,
+    name: relative(pkg.dir, path).replaceAll('\\', '/'),
+  }));
   files.sort((left, right) => Buffer.compare(Buffer.from(left.name), Buffer.from(right.name)));
   for (const { path, name } of files) {
     const content = readFileSync(path);
@@ -43,9 +47,9 @@ function hashPackage(hash: Hash, pkg: FingerprintedPackage): void {
  */
 export function runtimeFingerprint(
   packages: readonly FingerprintedPackage[],
-  system: string = `${process.platform}-${process.arch}`,
+  { platform, arch }: SimulatorSystem = thisSystem(),
 ): string {
-  const hash = createHash('sha256').update(`${system}\0`);
+  const hash = createHash('sha256').update(`${platform}-${arch}\0`);
   const sorted = [...packages].sort((left, right) => (left.name < right.name ? -1 : 1));
   for (const pkg of sorted) hashPackage(hash, pkg);
   return hash.digest('hex').slice(0, 12);

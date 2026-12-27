@@ -7,14 +7,8 @@
 
 #include <SDL3/SDL.h>
 #include <fast_float/fast_float.h>
-#include <fcntl.h>
 #include <folly/json.h>
-#include <poll.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
-#include <array>
-#include <cerrno>
 #include <charconv>
 #include <chrono>
 #include <cstdlib>
@@ -28,7 +22,6 @@ namespace rnwebos {
 
 namespace {
 
-constexpr std::size_t kMaxLine = 4096;
 constexpr auto kPressLength = std::chrono::milliseconds(60);
 
 constexpr std::string_view kShift = "Shift+";
@@ -187,52 +180,14 @@ void runCommand(const SimulatorControl::Host &host, std::string_view line) {
 std::unique_ptr<SimulatorControl> SimulatorControl::open(Host host) {
   const char *path = std::getenv("RN_WEBOS_SIMULATOR_CONTROL");
   if (path == nullptr || *path == '\0') return nullptr;
-  if (mkfifo(path, S_IRUSR | S_IWUSR) != 0 && errno != EEXIST) {
-    log(LogLevel::Warning, std::string("Cannot make the simulator control FIFO ") + path);
-    return nullptr;
-  }
-  // Read and write, so the FIFO never reports end of file between two writers.
-  const int fifo = ::open(path, O_RDWR | O_NONBLOCK | O_CLOEXEC);
-  if (fifo < 0) {
-    log(LogLevel::Warning, std::string("Cannot open the simulator control FIFO ") + path);
-    return nullptr;
-  }
-  return std::unique_ptr<SimulatorControl>(
-      new SimulatorControl(fifo, std::move(host)));
+  auto channel = SimulatorChannel::open(path, [host = std::make_shared<const Host>(std::move(host))](std::string line) {
+    runOnMainThread([host, line = std::move(line)] { runCommand(*host, line); });
+  });
+  if (channel != nullptr) return std::unique_ptr<SimulatorControl>(new SimulatorControl(std::move(channel)));
+  log(LogLevel::Warning, std::string("Cannot make the simulator's control channel ") + path);
+  return nullptr;
 }
 
-SimulatorControl::SimulatorControl(int fifo, Host host)
-    : fifo_(fifo), host_(std::make_shared<Host>(std::move(host))), thread_([this] { run(); }) {}
-
-// The FIFO stays open until the process ends: `rn-webos simulator` takes an app
-// whose FIFO has no reader for one that is gone, and starts the next.
-SimulatorControl::~SimulatorControl() {
-  thread_.request_stop();
-  waker_.wake();
-  thread_.join();
-}
-
-void SimulatorControl::run() {
-  std::string pending;
-  std::array<char, 1024> buffer{};
-  const auto stop = thread_.get_stop_token();
-  while (!stop.stop_requested()) {
-    std::array<pollfd, 2> fds{{{.fd = fifo_, .events = POLLIN, .revents = 0}, {.fd = waker_.descriptor(), .events = POLLIN, .revents = 0}}};
-    if (poll(fds.data(), fds.size(), -1) < 0) continue;
-    if ((fds[0].revents & POLLIN) == 0) continue;
-    const auto count = read(fifo_, buffer.data(), buffer.size());
-    if (count <= 0) continue;
-    pending.append(buffer.data(), static_cast<std::size_t>(count));
-    auto end = pending.find('\n');
-    while (end != std::string::npos) {
-      auto line = pending.substr(0, end);
-      pending.erase(0, end + 1);
-      end = pending.find('\n');
-      if (line.empty()) continue;
-      runOnMainThread([host = host_, line = std::move(line)] { runCommand(*host, line); });
-    }
-    if (pending.size() > kMaxLine) pending.clear();
-  }
-}
+SimulatorControl::SimulatorControl(std::unique_ptr<SimulatorChannel> channel) : channel_(std::move(channel)) {}
 
 } // namespace rnwebos

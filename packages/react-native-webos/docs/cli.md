@@ -641,8 +641,8 @@ as `--out` saves them (times in milliseconds):
 
 ### `rn-webos simulator`
 
-Runs the app on a virtual TV on this computer, a Mac or Linux, headless or in a
-window, and drives it. The first run compiles React Native for it; later runs
+Runs the app on a virtual TV on this computer (macOS, Linux or Windows),
+headless or in a window, and drives it. The first run compiles React Native for it; later runs
 rebuild only what changed.
 
 ```sh
@@ -658,6 +658,7 @@ rn-webos simulator run --entry src/screens/svg/main.ts  # one screen
 rn-webos simulator relaunch --params '{"contentTarget":"myapp://item/42"}'  # launch it again, as the TV does with a deep link
 rn-webos simulator restart --screen 1280x720  # the screen a Full HD TV gives an app
 rn-webos simulator pack --out dist     # the runtime as an archive other computers download
+rn-webos simulator pack --for windows-x64 --out dist  # the same for a Windows computer, compiled on Linux
 rn-webos simulator clean               # delete the runtime builds no instance runs
 ```
 
@@ -670,7 +671,7 @@ The runtime compiles the app's native libraries in, so it keeps one runtime
 build per set of them: apps with the same libraries share one, and each instance
 runs the build it was last staged on. It keeps the four most recently used;
 `rn-webos simulator clean` deletes every build no instance runs. A build made on
-one computer runs on the others, a CI runner included: see
+one computer runs on others of its system, a CI runner included: see
 [Runtimes built elsewhere](simulator.md#runtimes-built-elsewhere).
 
 `run --dev-server <origin>` loads the JavaScript from an `expo start` dev server

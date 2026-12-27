@@ -65,6 +65,12 @@ const OPTIONS = {
     placeholder: '<file.hbc>',
     description: 'run: start this Hermes bytecode instead of bundling the app',
   },
+  runtime: {
+    type: 'string',
+    placeholder: '<archive>',
+    description:
+      'run: run on the runtime in this archive, which `pack` wrote, instead of downloading or compiling one',
+  },
   'dev-server': {
     type: 'string',
     placeholder: '<origin>',
@@ -105,6 +111,12 @@ const OPTIONS = {
     placeholder: '<file>',
     description:
       'screenshot: where to save the PNG (default: simulator/<instance>/screenshot.png in the cache); perf: where to save the samples; pack: the directory for the archive (default: this one)',
+  },
+  for: {
+    type: 'string',
+    placeholder: '<system>',
+    description:
+      'pack: the system the archive runs on, windows-x64 or windows-arm64 (default: this one)',
   },
   follow: { type: 'boolean', short: 'f', description: 'logs: keep printing until Ctrl+C' },
   lines: {
@@ -333,6 +345,7 @@ export const simulatorCommand: Command = {
     'rn-webos simulator restart              start the app again, without rebuilding',
     'rn-webos simulator build                rebuild the native runtime only',
     'rn-webos simulator pack --out dist      the runtime as an archive, for other computers to download',
+    'rn-webos simulator pack --for windows-x64 --out dist  the same for a Windows computer, compiled here',
     'rn-webos simulator clean                remove the runtime builds no instance runs',
     'rn-webos simulator logs -f',
     'rn-webos simulator crash                backtrace of the last native crash',

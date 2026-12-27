@@ -9,7 +9,7 @@ namespace fs = std::filesystem;
 namespace {
 
 std::string childPath(const FileSystemDirectory &directory, const std::string &name) {
-  return (fs::path(directory.path()) / name).string();
+  return (fs::path(directory.path()) / name).generic_string();
 }
 
 } // namespace
@@ -67,7 +67,7 @@ std::vector<folly::dynamic> FileSystemDirectory::listAsRecords() const {
   for (fs::directory_iterator entry(path(), error), end; !error && entry != end; entry.increment(error)) {
     std::error_code typeError;
     const bool directory = entry->is_directory(typeError);
-    const auto child = entry->path().string();
+    const auto child = entry->path().generic_string();
     records.emplace_back(folly::dynamic::object("isDirectory", directory)(
         "uri", directory ? FileSystemDirectory(child).uri() : FileSystemFile(child).uri()));
   }

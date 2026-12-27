@@ -81,9 +81,9 @@ integration and its simulator.
 - **No LG tools.** `rn-webos` reaches the TV over SSH itself, writes the
   `.ipk` in TypeScript and finds TVs on the network. `ares-*` is never run, and
   a package is not signed. The same code is a Node API.
-- **A simulator.** The same runtime, built for macOS or Linux, runs as a program
-  of your computer, with no virtual machine: headless or in a window, with
-  screenshots, remote keys, the pointer and native backtraces. LG's own
+- **A simulator.** The same runtime, built for macOS, Linux or Windows, runs as a
+  program of your computer, with no virtual machine: headless or in a window,
+  with screenshots, remote keys, the pointer and native backtraces. LG's own
   simulator runs web apps only.
 
 ## Quick start
@@ -303,7 +303,7 @@ package of the example is 9.3 MB.
 
 - [The `rn-webos` CLI](docs/cli.md): every command and option, the config
   plugin's props, `expo start`, where builds land
-- [The simulator](docs/simulator.md): a virtual TV on macOS or Linux
+- [The simulator](docs/simulator.md): a virtual TV on macOS, Linux or Windows
 - [The `webos` Node API](docs/webos-api.md): find TVs, install and launch from
   your own tools
 - [Runtime config](docs/runtime-config.md): what the runtime reads at startup
