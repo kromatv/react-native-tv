@@ -1,6 +1,7 @@
-import { closeSync, mkdirSync, openSync, renameSync } from 'node:fs';
+import { closeSync, createReadStream, existsSync, mkdirSync, openSync, renameSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { UsageError } from '../cli/command.ts';
+import { FixableError } from '../errors.ts';
 import type { Task } from '../task.ts';
 import { guestRun, guestScript, guestSpawn } from './guest.ts';
 import { instanceEnv, type SimulatorInstance } from './instance.ts';
@@ -58,6 +59,21 @@ export async function saveScreenshot(instance: SimulatorInstance, path: string):
   }
   renameSync(partial, target);
   return target;
+}
+
+/** Copies the file at `source` to `path` in the data directory of the app in `instance`. */
+export async function pushFile(
+  instance: SimulatorInstance,
+  source: string,
+  path: string,
+): Promise<void> {
+  if (!existsSync(source)) {
+    throw new FixableError(`The file ${source} does not exist`, 'Check the path to copy from.');
+  }
+  await guestSpawn(['bash', guestScript('push'), path], {
+    stdin: createReadStream(source),
+    env: instanceEnv(instance),
+  });
 }
 
 export async function pressKeys(

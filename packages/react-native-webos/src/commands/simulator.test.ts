@@ -17,6 +17,7 @@ vi.mock('../simulator/simulator.ts', () => ({
   crashReport: vi.fn(async () => 'thread 1\n'),
   openUrl: vi.fn(),
   pressKeys: vi.fn(),
+  pushFile: vi.fn(),
   printLog: vi.fn(),
   saveScreenshot: vi.fn(async (_instance: unknown, path: string) => path),
   sendPointer: vi.fn(),
@@ -171,6 +172,17 @@ describe('rn-webos simulator', () => {
   it('refuses a pointer position that is not two pixel numbers', async () => {
     await expect(simulate('pointer', 'left')).rejects.toThrow('The pointer takes x and y');
     await expect(simulate('wheel', 'down')).rejects.toThrow('wheel takes a number of notches');
+  });
+
+  it("copies a file into the app's data, given where it goes", async () => {
+    await simulate('push', 'session.json', 'my-app/session.json');
+
+    expect(simulator.pushFile).toHaveBeenCalledWith(
+      expect.anything(),
+      '/app/session.json',
+      'my-app/session.json',
+    );
+    await expect(simulate('push', 'session.json')).rejects.toThrow('where it goes');
   });
 
   it('asks open-url for its URL', async () => {
