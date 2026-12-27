@@ -40,11 +40,16 @@ describe('the guest scripts of an instance', () => {
   it("reads the app's process id from the last line run prints", async () => {
     vi.mocked(guest.guestRun).mockResolvedValue('starting\n4242\n');
 
-    expect(await startApp(recordingTask(), instance)).toBe(4242);
+    expect(await startApp(recordingTask(), instance, { RN_TIZEN_SIMULATOR_FRAME_RATE: '50' })).toBe(
+      4242,
+    );
     expect(guest.guestRun).toHaveBeenCalledWith(
       expect.anything(),
       ['bash', expect.stringMatching(/guest\/run\.sh$/)],
-      expect.objectContaining({ RN_TIZEN_SIMULATOR_INSTANCE: 'ts' }),
+      expect.objectContaining({
+        RN_TIZEN_SIMULATOR_INSTANCE: 'ts',
+        RN_TIZEN_SIMULATOR_FRAME_RATE: '50',
+      }),
     );
   });
 

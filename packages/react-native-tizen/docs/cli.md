@@ -646,6 +646,7 @@ VM; later runs rebuild only what changed.
 ```sh
 rn-tizen simulator run --gui           # build, bundle, start, open the live screen
 rn-tizen simulator run --dev-server http://localhost:8081  # load the bundle from `expo start` instead
+rn-tizen simulator run --tv 2021       # at the speed, version and codecs of a 2021 TV
 rn-tizen simulator key Down Enter      # press remote keys
 rn-tizen simulator screenshot --out shot.png
 rn-tizen simulator crash               # backtraces of the last native crash

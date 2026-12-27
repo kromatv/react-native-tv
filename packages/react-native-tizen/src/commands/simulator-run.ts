@@ -22,6 +22,7 @@ import { ensureMachine, hostAddress, type MachinePreparation } from '../simulato
 import { startApp } from '../simulator/simulator.ts';
 import { ensureIcuData } from '../runtime/icu-data.ts';
 import { stageApp, type SimulatorBundle } from '../simulator/stage-app.ts';
+import { tvEnvironment } from '../simulator/tv-profile.ts';
 import { openInBrowser, startViewer, viewerUrl } from '../simulator/viewer.ts';
 
 /** The flags `rn-tizen simulator run` and `build` read. */
@@ -34,6 +35,7 @@ export interface SimulatorRunFlags {
   readonly 'log-port'?: string;
   readonly 'dev-server'?: string;
   readonly level?: string;
+  readonly tv?: string;
 }
 
 const PREPARATION_SUMMARY: Readonly<Record<MachinePreparation, string>> = {
@@ -169,6 +171,7 @@ export async function runInSimulator(
   context: CommandContext,
   instance: SimulatorInstance,
 ): Promise<void> {
+  const tv = tvEnvironment(flags.tv);
   const minimum = parseLevel(flags.level, 'simulator');
   const printer = new LogPrinter({ paint: reporter.paint, minimum, held: true });
   const server: LogServer | null =
@@ -183,7 +186,7 @@ export async function runInSimulator(
         const log = server === null ? null : { host: await hostAddress(task), port: server.port };
         const icuData = await ensureIcuData(task, app.config.locales);
         await stageApp(instance, app, bundle, log, { key: runtime, icuData });
-        return startApp(task, instance);
+        return startApp(task, instance, tv);
       },
       (pid) => `pid ${pid}`,
     );

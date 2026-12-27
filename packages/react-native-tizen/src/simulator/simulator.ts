@@ -5,6 +5,7 @@ import { FixableError } from '../errors.ts';
 import type { Task } from '../task.ts';
 import { guestRun, guestScript, guestSpawn } from './guest.ts';
 import { instanceEnv, type SimulatorInstance } from './instance.ts';
+import type { TvEnvironment } from './tv-profile.ts';
 
 /** A lifecycle event the launcher delivers to the app, as a TV would. */
 export type LifecycleCommand = 'pause' | 'resume' | 'exit';
@@ -21,10 +22,15 @@ export function runInstanceScript(
 
 /**
  * (Re)starts the app staged in `instance` and returns its process id once its
- * window is up. No other instance is touched.
+ * window is up, behaving as `tv`. No other instance is touched.
  */
-export async function startApp(task: Task, instance: SimulatorInstance): Promise<number> {
-  const output = await runInstanceScript(task, instance, 'run');
+export async function startApp(
+  task: Task,
+  instance: SimulatorInstance,
+  tv: TvEnvironment,
+): Promise<number> {
+  const environment = { ...instanceEnv(instance), ...tv };
+  const output = await guestRun(task, ['bash', guestScript('run')], environment);
   return Number(output.trim().split('\n').at(-1));
 }
 

@@ -1,3 +1,5 @@
+#include "tv_speed.h"
+
 #include <react-native-tizen/react-native-tizen.h>
 
 #include <Ecore.h>
@@ -108,6 +110,18 @@ static void listenForControl(Launcher *launcher, const char *path) {
   ecore_main_fd_handler_add(fd, ECORE_FD_READ, onControlReadable, launcher, NULL, NULL);
 }
 
+/* Behaves as the TV the environment describes: RN_TIZEN_SIMULATOR_FRAME_RATE is
+ * its screen's, RN_TIZEN_SIMULATOR_SLOWNESS how many times slower its main loop
+ * and its JavaScript run, such as `4 9`. */
+static void behaveAsTheTv(void) {
+  const char *frameRate = getenv("RN_TIZEN_SIMULATOR_FRAME_RATE");
+  const char *slowness = getenv("RN_TIZEN_SIMULATOR_SLOWNESS");
+  double framesPerSecond = frameRate != NULL ? strtod(frameRate, NULL) : 0;
+  TvSlowness slow = {0};
+  if (framesPerSecond > 0) ecore_animator_frametime_set(1 / framesPerSecond);
+  if (slowness != NULL && sscanf(slowness, "%lf %lf", &slow.mainLoop, &slow.javascript) == 2) tvSpeedStart(slow);
+}
+
 int main(int argc, char **argv) {
   if (argc != 2 && argc != 3) {
     fprintf(stderr, "usage: %s <resource-dir> [<control-fifo>]\n", argv[0]);
@@ -118,6 +132,7 @@ int main(int argc, char **argv) {
   elm_init(argc, argv);
   ecore_event_handler_add(ECORE_EVENT_SIGNAL_EXIT, onExitSignal, NULL);
   if (argc == 3) listenForControl(&launcher, argv[2]);
+  behaveAsTheTv();
   ecore_job_add(startHost, &launcher);
   ecore_main_loop_begin();
   rn_tizen_host_destroy(launcher.host);

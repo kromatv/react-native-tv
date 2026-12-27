@@ -34,7 +34,7 @@ static int errorOf(int mpvError) {
   }
 }
 
-static void failed(player_h player, int mpvError) {
+static void failed(player_h player, int error) {
   pthread_mutex_lock(&player->mutex);
   player->state = PLAYER_STATE_IDLE;
   player->current = false;
@@ -42,7 +42,7 @@ static void failed(player_h player, int mpvError) {
   player->seeking = false;
   PlayerCallbacks callbacks = player->callbacks;
   pthread_mutex_unlock(&player->mutex);
-  if (callbacks.error != NULL) callbacks.error(errorOf(mpvError), callbacks.errorData);
+  if (callbacks.error != NULL) callbacks.error(error, callbacks.errorData);
 }
 
 static void sought(player_h player) {
@@ -62,10 +62,28 @@ static void replied(player_h player, const MpvEvent *event) {
   bool isLast = event->reply == PLAYER_LOAD_REPLY + player->load && player->preparing;
   if (isLast) player->current = event->error >= 0;
   pthread_mutex_unlock(&player->mutex);
-  if (isLast && event->error < 0) failed(player, event->error);
+  if (isLast && event->error < 0) failed(player, errorOf(event->error));
+}
+
+static void refused(player_h player, int error) {
+  const char *stop[] = {"stop", NULL};
+  failed(player, error);
+  player->mpv->commandAsync(player->handle, 0, stop);
+}
+
+static bool isAwaited(player_h player) {
+  pthread_mutex_lock(&player->mutex);
+  bool awaited = player->current && player->preparing;
+  pthread_mutex_unlock(&player->mutex);
+  return awaited;
 }
 
 static void loaded(player_h player) {
+  int error = isAwaited(player) ? playerCodecError(player) : PLAYER_ERROR_NONE;
+  if (error != PLAYER_ERROR_NONE) {
+    refused(player, error);
+    return;
+  }
   pthread_mutex_lock(&player->mutex);
   bool isReady = player->current && player->preparing;
   if (isReady) {
@@ -81,10 +99,15 @@ static void ended(player_h player, const MpvEndFile *end) {
   pthread_mutex_lock(&player->mutex);
   bool isCurrent = player->current;
   pthread_mutex_unlock(&player->mutex);
-  if (isCurrent && end->reason == MPV_END_FILE_REASON_ERROR) failed(player, end->error);
+  if (isCurrent && end->reason == MPV_END_FILE_REASON_ERROR) failed(player, errorOf(end->error));
 }
 
 static void videoChanged(player_h player) {
+  int error = playerState(player) >= PLAYER_STATE_READY ? playerCodecError(player) : PLAYER_ERROR_NONE;
+  if (error != PLAYER_ERROR_NONE) {
+    refused(player, error);
+    return;
+  }
   int width = (int)playerNumber(player, "dwidth", 0);
   int height = (int)playerNumber(player, "dheight", 0);
   if (width <= 0 || height <= 0) return;

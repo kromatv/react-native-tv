@@ -40,6 +40,7 @@ import {
   stopSimulator,
 } from '../simulator/simulator.ts';
 import { cleanSimulatorRuntimes } from '../simulator/simulator-runtime.ts';
+import { TV_MODEL_YEARS, tvEnvironment } from '../simulator/tv-profile.ts';
 import { openInBrowser, startViewer } from '../simulator/viewer.ts';
 import { buildForSimulator, packForSimulator, runInSimulator } from './simulator-run.ts';
 import { printSimulatorStatus } from './simulator-status.ts';
@@ -65,6 +66,11 @@ const OPTIONS = {
     placeholder: '<origin>',
     description:
       'run: load the bundle from this `expo start` dev server instead of bundling the app: Fast Refresh, r to reload, LogBox and logs in its terminal',
+  },
+  tv: {
+    type: 'string',
+    placeholder: '<year>',
+    description: `run, restart: behave as a Samsung TV of this model year, from ${TV_MODEL_YEARS.at(0)} to ${TV_MODEL_YEARS.at(-1)}: its speed, frame rate, Tizen version and codecs (default: a recent TV at this computer's speed)`,
   },
   gui: { type: 'boolean', description: 'run: also open the live screen and remote in the browser' },
   'no-logs': {
@@ -230,12 +236,12 @@ const ACTIONS: Readonly<Record<string, Action>> = {
       app: null,
       inUseHint: `Another \`${simulatorCommandLine('run', instance.name)}\` is printing its logs: stop it, or start the app with --no-logs.`,
     }).then(() => undefined),
-  restart: async ({ reporter, instance }) => {
+  restart: async ({ flags, reporter, instance }) => {
     await reporter.step(
       'Restart',
       async (task) => {
         await requireRunningMachine(task);
-        return startApp(task, instance);
+        return startApp(task, instance, tvEnvironment(flags.tv));
       },
       (pid) => `pid ${pid}`,
     );

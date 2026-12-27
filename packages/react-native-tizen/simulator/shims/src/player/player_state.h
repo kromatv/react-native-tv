@@ -74,4 +74,8 @@ double playerNumber(player_h player, const char *name, double missing);
 void playerSetNumber(player_h player, const char *name, double value);
 void playerSetFlag(player_h player, const char *name, bool value);
 
+/* The error a TV without a decoder for the picture or the sound that mpv chose
+ * gives, or PLAYER_ERROR_NONE. */
+int playerCodecError(player_h player);
+
 void playerPlaneClose(PlayerPlane *plane);

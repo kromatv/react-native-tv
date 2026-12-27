@@ -50,7 +50,7 @@ everything the tools inside print. Every action takes `--instance <name>` (see
 
 | Command | What it does |
 | --- | --- |
-| `run` | Creates or starts a Mac's VM, builds the runtime, bundles the app with Metro and Hermes, starts it and prints its logs. `--bundle <file.hbc>` starts a ready bundle instead, with the `assets` folder beside it; `--no-logs` returns once the app is up; `--level` works as for `rn-tizen run`. The logs come in on the instance's own port; `--log-port` picks another. |
+| `run` | Creates or starts a Mac's VM, builds the runtime, bundles the app with Metro and Hermes, starts it and prints its logs. `--bundle <file.hbc>` starts a ready bundle instead, with the `assets` folder beside it; `--no-logs` returns once the app is up; `--level` works as for `rn-tizen run`; `--tv <year>` behaves as [a TV of that year](#as-a-tv-of-a-model-year). The logs come in on the instance's own port; `--log-port` picks another. |
 | `view` | Opens the live screen and remote of the running app. |
 | `screenshot [--out <file.png>]` | Saves the screen as a PNG and prints the path. Default `~/.cache/react-native-tizen/simulator/<instance>/screenshot.png`. |
 | `key <key>...` | Presses remote keys in order: `key Down Down Enter`. |
@@ -59,7 +59,7 @@ everything the tools inside print. Every action takes `--instance <name>` (see
 | `open-url <url>` | Delivers a deep link, as the TV does when another app opens this one. |
 | `tile <url>` | Delivers a deep link as a Smart Hub preview tile press does: `SmartHubPreview.launchedFromTile` turns true. The simulator has no Smart Hub, so `SmartHubPreview.set` answers `published: false`. |
 | `voice <json>` | Hands the app one voice command as the TV's shell builds it after Samsung's voice service (`'{"type":"selectTitle","title":"Dune"}'`, `'{"type":"skip","seconds":30}'`, `'{"type":"search","utterance":"blade runner"}'`), and logs the app state and content context it would answer. The simulator has no voice service, so `Voice.isAvailable` stays false. |
-| `restart` | Starts the staged app again, without rebuilding. |
+| `restart` | Starts the staged app again, without rebuilding, with `--tv <year>` as [a TV of that year](#as-a-tv-of-a-model-year). |
 | `build` | Rebuilds the app's native runtime only, after a change in `runtime/`; `restart` then runs it. Apps with the same native libraries share it (see [Runtime builds](#runtime-builds)). |
 | `logs [-f] [-n <lines>]` | Prints the app's stdout and stderr, and follows them with `-f`. |
 | `crash` | Prints the backtrace of every thread at the instance's last native crash, with file and line. |
@@ -69,6 +69,24 @@ everything the tools inside print. Every action takes `--instance <name>` (see
 | `clean` | Deletes every runtime build no instance runs. |
 | `stop` | Stops the instance's app, screen and live screen. Every other instance keeps running. |
 | `delete` | Deletes a Mac's VM, everything built in it and every instance. On Linux, remove `~/rn-tizen-simulator`. |
+
+### As a TV of a model year
+
+A computer runs the app many times faster than a TV, so a screen that is smooth
+here can stutter there. `run --tv 2024` and `restart --tv 2024` start the app as
+a Samsung UHD TV of that model year, from 2018 to 2026:
+
+| | With `--tv <year>` | Without |
+| --- | --- | --- |
+| Speed | a TV's: the main loop and the JavaScript thread wait after each stretch of work as long as a TV would have gone on with it | this computer's |
+| Frame rate | 50 Hz | 60 Hz |
+| `Platform.Version` | the Tizen version the year's sets came with | 9.0 |
+| Codecs the player refuses | DTS, TrueHD, FLAC and 10-bit H.264, plus AV1 before 2020 | the same, AV1 plays |
+
+The speed is the one of [the set in the benchmarks](../docs/benchmarks.md#the-simulator-at-a-tvs-speed),
+whatever the year: no other year was measured. The launcher times a short loop
+when it starts, so a faster or slower computer lands on the same speed, as long
+as it has a processor to spare for each of the two threads.
 
 ### Remote keys
 
@@ -236,7 +254,7 @@ rn-tizen simulator build && rn-tizen simulator restart
 | [`lima.yaml`](lima.yaml) | A Mac's VM: Ubuntu 26.04 LTS for aarch64 under Apple's Virtualization framework (Lima `vz`), 8 CPUs, 12 GiB. It mounts the app's project root read-only and the `react-native-tizen` cache writable, both at their Mac paths, so a build sees the same absolute paths. |
 | [`guest/`](guest) | The scripts the CLI runs, on Linux itself or in the VM. `provision.sh` installs the toolchain, EFL, Xvfb, x11vnc, noVNC and systemd-coredump, and runs again only when it changes; on Linux, `provision.sh --missing` names what the computer lacks. `pack-runtime.sh` and `install-runtime.sh` write and read the archive of a runtime. |
 | [`../runtime/cmake/Simulator.cmake`](../runtime/cmake/Simulator.cmake) | With `-DRN_TIZEN_SIMULATOR=ON`, the runtime builds natively on Linux: `TizenNativeAPI` and `target_link_tizen_libraries()` come from Ubuntu's EFL and libcurl plus the shims, so `runtime/host` builds unchanged. |
-| [`shims/`](shims) | The Tizen APIs Linux has no equivalent for: `dlog` writes to stderr, `system_info` answers as a 1920x1080 Tizen 9.0 TV named `Simulator` (or at `RN_TIZEN_SIMULATOR_SCREEN_SIZE`, such as `1280x720`), `app_get_data_path` and `app_get_cache_path` return the instance's own directories in the VM, `app_get_resource_path` the staged app, `ui_app_exit` quits the main loop, `eext_win_keygrab_set` succeeds (the window always has the focus). |
+| [`shims/`](shims) | The Tizen APIs Linux has no equivalent for: `dlog` writes to stderr, `system_info` answers as a 1920x1080 Tizen 9.0 TV named `Simulator` (or at `RN_TIZEN_SIMULATOR_SCREEN_SIZE`, such as `1280x720`, and with `RN_TIZEN_SIMULATOR_PLATFORM_VERSION`), `app_get_data_path` and `app_get_cache_path` return the instance's own directories in the VM, `app_get_resource_path` the staged app, `ui_app_exit` quits the main loop, `eext_win_keygrab_set` succeeds (the window always has the focus). |
 | [`launcher/`](launcher) | Replaces the TV's .NET shell (`../shell`): starts Elementary, creates the host once the main loop runs, and reads `pause`, `resume`, `open-url`, `tile`, `voice` and `exit` from a control FIFO. |
 | [`compositor/`](compositor) | Stands in for the TV's compositor on the virtual screen: shows the app's window fullscreen and focused, and blends it over the video's window, the TV's video plane. |
 | [`viewer/`](viewer) | The live screen: a page served by websockify, drawing the screen with noVNC from x11vnc, with the remote beside it. Lima forwards its port to a Mac. On Linux it needs three more packages: `x11vnc`, `novnc` and `websockify`. |
@@ -269,9 +287,13 @@ in `runtime`.
   a handful of keys. A host change that links another Tizen library fails the
   configure, naming it, until it has a shim. No AVPlay, no Smart Hub, no voice.
 - **Video is decoded by libmpv,** in a window under the app's, behind the same
-  `player.h` calls a TV answers. It decodes what FFmpeg decodes, so a codec that
-  plays here can still fail on a set. Without libmpv, `player_create` fails and
+  `player.h` calls a TV answers. It refuses the codecs no Samsung TV has a decoder
+  for ([As a TV of a model year](#as-a-tv-of-a-model-year)), and otherwise
+  decodes what FFmpeg decodes, so a file that plays here can still fail on a set:
+  a container, a profile or a resolution its decoder does not take. Without libmpv, `player_create` fails and
   the player reports an error.
+- **A TV's speed is an average.** `--tv` slows the two threads the app's code
+  runs on. A TV's GPU, video decoder, memory and storage are not simulated.
 - **64-bit, not armv7l.** 64-bit pointers and other atomics: a bug that only
   shows on a 32-bit TV does not reproduce here. The runtime links Ubuntu's
   shared libstdc++ and newer glibc, where a TV build carries its own libstdc++.
