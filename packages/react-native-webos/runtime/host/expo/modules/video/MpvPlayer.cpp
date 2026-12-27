@@ -102,7 +102,7 @@ std::unique_ptr<MpvPlayer> MpvPlayer::make(PlayerBackendListener &listener, int 
     api->terminateDestroy(handle);
     return nullptr;
   }
-  std::unique_ptr<MpvPlayer> player(new MpvPlayer(*api, handle, listener, number));
+  auto player = std::unique_ptr<MpvPlayer>(new MpvPlayer(*api, handle, listener, number));
   return player->frames_ != nullptr ? std::move(player) : nullptr;
 }
 
@@ -144,7 +144,7 @@ VideoPlane &MpvPlayer::plane() {
 }
 
 void MpvPlayer::command(std::uint64_t reply, std::initializer_list<const char *> words) {
-  std::vector<const char *> terminated(words);
+  std::vector terminated(words);
   terminated.push_back(nullptr);
   api_.commandAsync(player_, reply, terminated.data());
 }

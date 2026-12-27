@@ -25,7 +25,9 @@ class ComposedPlane : public VideoPlane, private SceneLayer {
   /// blended with `SkBlendMode::kDstOver`, which leaves the app's pixels on top.
   virtual void paint(SkCanvas &canvas, const PixelRect &source, const SkRect &target) = 0;
   /// The view changed size.
-  virtual void resized() {}
+  virtual void resized() {
+    // Only a plane that keeps its picture at the view's size has to follow.
+  }
 
   /// The picture changed: the scene is drawn again when it shows it.
   void invalidate();

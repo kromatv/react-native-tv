@@ -1,5 +1,7 @@
 #pragma once
 
+#include <thread>
+
 namespace rnwebos {
 
 /// Runs the simulator at a TV's speed on a computer that is many times faster:
@@ -8,7 +10,8 @@ namespace rnwebos {
 /// gone on with the same work. Every other thread stands for a TV's GPU or
 /// video decoder and runs free. `slowness` is how many times longer a TV takes
 /// than the computer the figures were read on, for the main loop then for
-/// JavaScript, such as `7 9.5`; null runs at this computer's speed.
-void runAtTvSpeed(const char *slowness);
+/// JavaScript, such as `7 9.5`; null runs at this computer's speed. It lasts as long as the
+/// thread it returns.
+[[nodiscard]] std::jthread runAtTvSpeed(const char *slowness);
 
 } // namespace rnwebos

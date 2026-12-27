@@ -29,8 +29,8 @@ bool isDeepH264(std::string_view codec, std::string_view pixels) {
 } // namespace
 
 int refusedCodecError(const mpv::Api &api, mpv::Handle *player) {
-  const auto video = mpvProperty(api, player, "current-tracks/video/codec");
-  if (isRefused(video) || isDeepH264(video, mpvProperty(api, player, "video-params/pixelformat"))) {
+  if (const auto video = mpvProperty(api, player, "current-tracks/video/codec");
+      isRefused(video) || isDeepH264(video, mpvProperty(api, player, "video-params/pixelformat"))) {
     return kVideoCodecNotSupported;
   }
   return isRefused(mpvProperty(api, player, "current-tracks/audio/codec")) ? kAudioCodecNotSupported : 0;

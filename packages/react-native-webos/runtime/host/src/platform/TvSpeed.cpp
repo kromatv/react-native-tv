@@ -2,6 +2,8 @@
 
 #include "../logging/Log.h"
 
+#include <folly/lang/Hint.h>
+
 #include <pthread.h>
 #include <signal.h>
 #include <sys/syscall.h>
@@ -36,7 +38,12 @@ constexpr int kSearchTicks = 20;
 /// What `probe` takes on the computer the slowness of the TVs was read on.
 constexpr nanoseconds kReferenceProbe = 509us;
 
-std::array<std::atomic<std::int64_t>, 2> waits;
+/// The nanoseconds each of the two threads still owes: the signal
+/// `SIGRTMIN + index` has it wait for them.
+std::array<std::atomic<std::int64_t>, 2> &waits() {
+  static constinit std::array<std::atomic<std::int64_t>, 2> owed{};
+  return owed;
+}
 
 nanoseconds timeOf(clockid_t clock) {
   timespec time{};
@@ -44,9 +51,9 @@ nanoseconds timeOf(clockid_t clock) {
   return std::chrono::seconds(time.tv_sec) + nanoseconds(time.tv_nsec);
 }
 
-void waitOut(int /*signal*/, siginfo_t *info, void * /*context*/) {
+void waitOut(int signal) {
   const int before = errno;
-  const auto owed = waits[static_cast<std::size_t>(info->si_value.sival_int & 1)].exchange(0);
+  const auto owed = waits()[static_cast<std::size_t>(signal - SIGRTMIN)].exchange(0);
   timespec left{.tv_sec = owed / 1'000'000'000, .tv_nsec = owed % 1'000'000'000};
   while (nanosleep(&left, &left) != 0) continue;
   errno = before;
@@ -55,7 +62,8 @@ void waitOut(int /*signal*/, siginfo_t *info, void * /*context*/) {
 /// Makes one thread of this process wait for the time a TV would still work.
 class SlowThread final {
  public:
-  SlowThread(int index, double slowness) : index_(index), slowness_(slowness) {}
+  SlowThread(int index, double slowness)
+      : signal_(SIGRTMIN + index), wait_(waits()[static_cast<std::size_t>(index)]), slowness_(slowness) {}
 
   bool isFollowing() const {
     return thread_ != 0;
@@ -68,7 +76,7 @@ class SlowThread final {
     clock_ = static_cast<clockid_t>(~static_cast<unsigned>(thread) << 3 | 6);
     seen_ = timeOf(clock_);
     owed_ = 0ns;
-    waits[static_cast<std::size_t>(index_)] = 0;
+    wait_ = 0;
   }
 
   /// Whether the thread worked since the last call.
@@ -83,24 +91,19 @@ class SlowThread final {
     if (worked <= 0ns) return false;
     seen_ = taken;
     owed_ += std::chrono::duration_cast<nanoseconds>(worked * (slowness_ - 1));
-    if (owed_ >= kShortestWait && waits[static_cast<std::size_t>(index_)] == 0) hold();
+    if (owed_ >= kShortestWait && wait_ == 0) hold();
     return true;
   }
 
  private:
   void hold() {
-    siginfo_t info{};
-    info.si_signo = SIGRTMIN;
-    info.si_code = SI_QUEUE;
-    info.si_pid = getpid();
-    info.si_uid = getuid();
-    info.si_value.sival_int = index_;
-    waits[static_cast<std::size_t>(index_)] = owed_.count();
+    wait_ = owed_.count();
     owed_ = 0ns;
-    syscall(SYS_rt_tgsigqueueinfo, getpid(), thread_, SIGRTMIN, &info);
+    syscall(SYS_tgkill, getpid(), thread_, signal_);
   }
 
-  const int index_;
+  const int signal_;
+  std::atomic<std::int64_t> &wait_;
   const double slowness_;
   pid_t thread_{0};
   clockid_t clock_{};
@@ -118,9 +121,9 @@ pid_t javaScriptThread() {
   return 0;
 }
 
-[[noreturn]] void watch(SlowThread mainLoop, SlowThread javascript) {
+void watch(const std::stop_token &stopped, SlowThread mainLoop, SlowThread javascript) {
   pthread_setname_np(pthread_self(), "tv-speed");
-  for (int tick = 0;; tick = (tick + 1) % kSearchTicks) {
+  for (int tick = 0; !stopped.stop_requested(); tick = (tick + 1) % kSearchTicks) {
     const bool mainWorked = mainLoop.charge();
     const bool javascriptWorked = javascript.charge();
     if (!javascript.isFollowing() && tick == 0) {
@@ -137,7 +140,6 @@ nanoseconds probe() {
   std::array<std::uint32_t, kCells> cells{};
   for (std::uint32_t cell = 0; cell < kCells; ++cell) cells[cell] = cell * 2654435761U;
   auto fastest = nanoseconds::max();
-  volatile std::uint32_t result = 0;
   for (std::uint32_t round = 0; round < 12; ++round) {
     const auto start = timeOf(CLOCK_THREAD_CPUTIME_ID);
     std::uint32_t value = round;
@@ -145,32 +147,32 @@ nanoseconds probe() {
       const auto cell = cells[value % kCells];
       value = (cell & 64) != 0 ? value * 31 + cell : value ^ (cell >> 3);
     }
-    result = value;
+    folly::compiler_must_not_elide(value);
     fastest = std::min(fastest, timeOf(CLOCK_THREAD_CPUTIME_ID) - start);
   }
-  static_cast<void>(result);
   return fastest;
 }
 
 } // namespace
 
-void runAtTvSpeed(const char *slowness) {
+std::jthread runAtTvSpeed(const char *slowness) {
   double mainLoop = 0;
   double javascript = 0;
-  if (slowness == nullptr || std::sscanf(slowness, "%lf %lf", &mainLoop, &javascript) != 2) return;
+  if (slowness == nullptr || std::sscanf(slowness, "%lf %lf", &mainLoop, &javascript) != 2) return {};
   const double speed = static_cast<double>(kReferenceProbe.count()) / static_cast<double>(probe().count());
   mainLoop = std::max(1.0, mainLoop * speed);
   javascript = std::max(1.0, javascript * speed);
   struct sigaction action {};
-  action.sa_sigaction = waitOut;
-  action.sa_flags = SA_SIGINFO | SA_RESTART;
+  action.sa_handler = waitOut;
+  action.sa_flags = SA_RESTART;
   sigemptyset(&action.sa_mask);
   sigaction(SIGRTMIN, &action, nullptr);
+  sigaction(SIGRTMIN + 1, &action, nullptr);
   SlowThread main(0, mainLoop);
   main.follow(static_cast<pid_t>(syscall(SYS_gettid)));
-  std::thread(watch, main, SlowThread(1, javascript)).detach();
   log(LogLevel::Info,
       std::format("At a TV's speed: the main loop {:.1f} times slower, JavaScript {:.1f} times", mainLoop, javascript));
+  return std::jthread(watch, main, SlowThread(1, javascript));
 }
 
 } // namespace rnwebos

@@ -18,7 +18,7 @@ int main(int argc, char **argv) {
   using namespace rnwebos;
   blockTerminationSignals();
 #if RN_WEBOS_SIMULATOR
-  runAtTvSpeed(std::getenv("RN_WEBOS_SIMULATOR_SLOWNESS"));
+  const auto tvSpeed = runAtTvSpeed(std::getenv("RN_WEBOS_SIMULATOR_SLOWNESS"));
 #endif
   // Without the Back policy the TV keeps the key and closes the app itself
   // (docs/reference/webos-window-input.md, section 2).

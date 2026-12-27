@@ -1,70 +1,21 @@
-#include "MpvPlayer.h"
-
-#include "VideoTestSupport.test.h"
+#include "MpvPlayerHarness.test.h"
 
 #include "include/core/SkBitmap.h"
 #include "include/core/SkCanvas.h"
 
 #include <doctest/doctest.h>
-#include <unistd.h>
 
-#include <cstdio>
 #include <cstdlib>
-#include <stdexcept>
 #include <string>
-#include <vector>
 
 namespace rnwebos::expo {
 
 using testing::pumpFor;
 using testing::pumpUntil;
-using testing::RecordingListener;
 
 namespace {
 
-/// Two seconds of green at 25 frames a second, uncompressed: a Y4M file in the
-/// temporary directory for as long as this lives.
-class GreenFilm {
- public:
-  GreenFilm() {
-    const int descriptor = mkstemps(path_.data(), 4);
-    if (descriptor < 0) throw std::runtime_error("cannot create a film in the temporary directory");
-    std::FILE *file = fdopen(descriptor, "wb");
-    std::fputs("YUV4MPEG2 W64 H36 F25:1 Ip A1:1 C420jpeg\n", file);
-    std::vector<unsigned char> frame(64 * 36, 150);
-    frame.insert(frame.end(), 32 * 18, 44);
-    frame.insert(frame.end(), 32 * 18, 21);
-    for (int count = 0; count < 50; ++count) {
-      std::fputs("FRAME\n", file);
-      std::fwrite(frame.data(), 1, frame.size(), file);
-    }
-    std::fclose(file);
-  }
-  ~GreenFilm() {
-    unlink(path_.c_str());
-  }
-  GreenFilm(const GreenFilm &) = delete;
-  GreenFilm &operator=(const GreenFilm &) = delete;
-
-  const char *path() const {
-    return path_.c_str();
-  }
-
- private:
-  std::string path_ = "/tmp/rn-webos-mpv-player-XXXXXX.y4m";
-};
-
-struct Fixture {
-  GreenFilm green;
-  rnwebos::testing::MainLoopScope mainLoop;
-  RecordingListener listener;
-  std::unique_ptr<MpvPlayer> player{MpvPlayer::make(listener, 1)};
-
-  bool load(const char *uri) {
-    player->load({.uri = uri, .headers = {}});
-    return pumpUntil([this] { return !listener.lines.empty(); });
-  }
-};
+using Fixture = testing::MpvFixture;
 
 SkColor middleOf(Scene &scene) {
   SkBitmap window;
@@ -96,6 +47,18 @@ TEST_SUITE("mpv player" * doctest::skip(mpv::api() == nullptr)) {
     CHECK(pumpUntil([&] { return isGreen(middleOf(scene)); }));
     fixture.player->unload();
     CHECK(middleOf(scene) == SK_ColorBLACK);
+  }
+
+  TEST_CASE("a part of the picture fills the view") {
+    Fixture fixture;
+    Scene scene(PixelSize{.width = 640, .height = 360});
+    REQUIRE(fixture.load(fixture.green.path()));
+    auto &plane = fixture.player->plane();
+    plane.show(scene, {.x = 16, .y = 9, .width = 32, .height = 18}, {.x = 0, .y = 0, .width = 640, .height = 360});
+    CHECK(pumpUntil([&] { return isGreen(middleOf(scene)); }));
+    plane.hide();
+    CHECK(middleOf(scene) == SK_ColorTRANSPARENT);
+    CHECK_FALSE(plane.windowId().empty());
   }
 
   TEST_CASE("playing moves the position, pausing stops it, and the end is reported once") {

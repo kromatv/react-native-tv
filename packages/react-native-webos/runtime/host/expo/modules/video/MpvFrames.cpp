@@ -96,22 +96,23 @@ void MpvFrames::setSize(PixelSize size) {
 
 void MpvFrames::run() {
   pthread_setname_np(pthread_self(), "rn-video-frames");
-  while (true) {
-    std::unique_lock lock(mutex_);
-    changed_.wait(lock, [this] { return updated_ || resized_ || closing_; });
-    if (closing_) return;
-    const bool updated = std::exchange(updated_, false);
-    const bool resized = std::exchange(resized_, false);
-    lock.unlock();
-    const bool isNew = updated && (api_.renderUpdate(context_) & mpv::kUpdateFrame) != 0;
-    lock.lock();
-    hasFrame_ = hasFrame_ || isNew;
-    const auto size = size_;
-    const bool isDue = hasFrame_ && (isNew || resized);
-    lock.unlock();
-    if (!isDue) continue;
-    if (auto picture = render(size)) Mailbox::put(mailbox_, std::move(picture));
+  while (const auto change = nextChange()) {
+    const bool isNew = change->updated && (api_.renderUpdate(context_) & mpv::kUpdateFrame) != 0;
+    if (auto picture = render(sizeDue(isNew, change->resized))) Mailbox::put(mailbox_, std::move(picture));
   }
+}
+
+std::optional<MpvFrames::Change> MpvFrames::nextChange() {
+  std::unique_lock lock(mutex_);
+  changed_.wait(lock, [this] { return updated_ || resized_ || closing_; });
+  if (closing_) return std::nullopt;
+  return Change{.updated = std::exchange(updated_, false), .resized = std::exchange(resized_, false)};
+}
+
+PixelSize MpvFrames::sizeDue(bool isNew, bool isResized) {
+  const std::scoped_lock lock(mutex_);
+  hasFrame_ = hasFrame_ || isNew;
+  return hasFrame_ && (isNew || isResized) ? size_ : PixelSize{};
 }
 
 sk_sp<SkImage> MpvFrames::render(PixelSize size) const {

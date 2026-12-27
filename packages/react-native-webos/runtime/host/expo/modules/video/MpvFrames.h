@@ -11,6 +11,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <thread>
 
 namespace rnwebos::expo {
@@ -40,7 +41,16 @@ class MpvFrames final {
 
   struct Mailbox;
 
+  struct Change {
+    bool updated;
+    bool resized;
+  };
+
   void run();
+  /// Waits for mpv or for `setSize`; nothing once this is being destroyed.
+  std::optional<Change> nextChange();
+  /// The size to draw at, empty when there is nothing new to draw.
+  PixelSize sizeDue(bool isNew, bool isResized);
   sk_sp<SkImage> render(PixelSize size) const;
 
   const mpv::Api &api_;
@@ -53,7 +63,7 @@ class MpvFrames final {
   bool resized_{false};
   bool hasFrame_{false};
   bool closing_{false};
-  std::thread thread_;
+  std::jthread thread_;
 };
 
 } // namespace rnwebos::expo
