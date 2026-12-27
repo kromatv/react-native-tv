@@ -256,7 +256,7 @@ const ACTIONS: Readonly<Record<string, Action>> = {
   clean: async ({ reporter }) => {
     await reporter.step(
       'Clean',
-      async () => cleanSimulatorRuntimes(),
+      () => Promise.resolve(cleanSimulatorRuntimes()),
       (removed) =>
         removed.length === 0 ? 'every runtime build is in use' : `removed ${removed.join(', ')}`,
     );

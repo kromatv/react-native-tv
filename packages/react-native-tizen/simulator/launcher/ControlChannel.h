@@ -4,14 +4,15 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace rntizen::simulator {
 
 /// Cuts what arrives in pieces into lines, and drops one too long to be a command.
 class LineSplitter final {
  public:
-  /// Calls `onLine` with every line `bytes` ends, without its newline.
-  void add(std::string_view bytes, const std::function<void(const std::string &line)> &onLine);
+  /// The lines `bytes` ends, without their newlines.
+  std::vector<std::string> add(std::string_view bytes);
 
  private:
   std::string pending_;

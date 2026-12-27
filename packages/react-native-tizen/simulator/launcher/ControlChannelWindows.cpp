@@ -26,7 +26,9 @@ struct Lines {
 
 void deliver(void *data) {
   const std::unique_ptr<Lines> lines(static_cast<Lines *>(data));
-  if (*lines->onLine) lines->splitter->add(lines->bytes, *lines->onLine);
+  for (const auto &line : lines->splitter->add(lines->bytes)) {
+    if (*lines->onLine) (*lines->onLine)(line);
+  }
 }
 
 /// Reads one writer after the other for as long as the process runs.

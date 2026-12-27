@@ -35,7 +35,8 @@ class Fifo final : public ControlChannel {
     auto &channel = *static_cast<Fifo *>(self);
     std::array<char, 4096> buffer{};
     const auto count = read(channel.fifo_, buffer.data(), buffer.size());
-    if (count > 0) channel.lines_.add({buffer.data(), static_cast<std::size_t>(count)}, channel.onLine_);
+    if (count <= 0) return ECORE_CALLBACK_RENEW;
+    for (const auto &line : channel.lines_.add({buffer.data(), static_cast<std::size_t>(count)})) channel.onLine_(line);
     return ECORE_CALLBACK_RENEW;
   }
 

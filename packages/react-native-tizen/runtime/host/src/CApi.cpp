@@ -69,6 +69,10 @@ void rn_tizen_host_resume(rn_tizen_host *host) {
   if (host != nullptr) host->host->resume();
 }
 
+int rn_tizen_host_shows_content(rn_tizen_host *host) {
+  return host != nullptr && host->host->showsContent() ? 1 : 0;
+}
+
 void rn_tizen_host_set_initial_url(rn_tizen_host *host, const char *url) {
   if (host != nullptr && url != nullptr) host->host->setInitialUrl(url);
 }
