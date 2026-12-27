@@ -3,6 +3,7 @@
 #include <dlfcn.h>
 #include <pthread.h>
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 
 static const MpvApi *loaded;
@@ -13,8 +14,14 @@ static int bind(void *library, const char *name, void *function) {
   return symbol != NULL;
 }
 
+static int isWithoutPlayer(void) {
+  const char *player = getenv("RN_TIZEN_SIMULATOR_PLAYER");
+  return player != NULL && strcmp(player, "none") == 0;
+}
+
 static void load(void) {
   static MpvApi api;
+  if (isWithoutPlayer()) return;
   void *library = dlopen("libmpv.so.2", RTLD_NOW | RTLD_LOCAL);
   if (library == NULL) return;
   int complete = bind(library, "mpv_create", &api.create) && bind(library, "mpv_initialize", &api.initialize) &&

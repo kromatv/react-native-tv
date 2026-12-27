@@ -16,6 +16,11 @@ vi.mock('../runtime/hermes-host.ts', () => ({
 
 let dir: string;
 
+function runsOn(platform: NodeJS.Platform, arch: NodeJS.Architecture) {
+  vi.spyOn(process, 'platform', 'get').mockReturnValue(platform);
+  vi.spyOn(process, 'arch', 'get').mockReturnValue(arch);
+}
+
 function reactNativeWithCompiler(prebuilt: boolean) {
   const reactNative = join(dir, 'node_modules', 'react-native');
   const compiler = join(dir, 'node_modules', 'hermes-compiler');
@@ -39,19 +44,34 @@ beforeEach(() => {
 
 afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
+  vi.restoreAllMocks();
   vi.clearAllMocks();
 });
 
 describe('locateHermesc', () => {
-  it.runIf(process.platform === 'darwin' || process.platform === 'linux')(
-    "takes the hermesc react-native's hermes-compiler ships for this machine",
-    async () => {
+  it.each([
+    ['darwin', 'arm64', 'osx-bin'],
+    ['darwin', 'x64', 'osx-bin'],
+    ['linux', 'x64', 'linux64-bin'],
+  ] as const)(
+    "takes the hermesc react-native's hermes-compiler ships for %s on %s",
+    async (platform, arch, prebuilt) => {
+      runsOn(platform, arch);
+
       const hermesc = await locateHermesc(recordingTask(), reactNativeWithCompiler(true));
 
-      expect(hermesc).toMatch(/hermes-compiler\/hermesc\/(osx|linux64)-bin\/hermesc$/);
+      expect(hermesc).toMatch(new RegExp(`hermes-compiler/hermesc/${prebuilt}/hermesc$`));
       expect(ensureHermesHostCompilers).not.toHaveBeenCalled();
     },
   );
+
+  it('builds the pinned Hermes on arm64 Linux, which the shipped hermesc does not run on', async () => {
+    runsOn('linux', 'arm64');
+
+    const hermesc = await locateHermesc(recordingTask(), reactNativeWithCompiler(true));
+
+    expect(hermesc).toBe('/hermes/bin/hermesc');
+  });
 
   it('builds the pinned Hermes when hermes-compiler has no hermesc for this machine', async () => {
     const hermesc = await locateHermesc(recordingTask(), reactNativeWithCompiler(false));
