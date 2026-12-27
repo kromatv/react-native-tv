@@ -14,6 +14,9 @@ if(RN_WEBOS_DEVELOPMENT)
   list(APPEND _host_sources ${_devsupport_sources})
 endif()
 list(FILTER _host_sources EXCLUDE REGEX "/src/main\\.cpp$")
+if(NOT RN_WEBOS_SIMULATOR)
+  list(FILTER _host_sources EXCLUDE REGEX "/(platform/(SimulatorControl|TvSpeed)|modules/video/Mpv[A-Za-z]*)\\.cpp$")
+endif()
 # React Native's cross-platform TextInput props. Its Android props, shadow node
 # and state need Android's serializable props or Java, so host/src/fabric has
 # its own.
