@@ -47,7 +47,7 @@ bool sceneOpen(Scene *scene, Display *display) {
       .damageEvent = event + XDamageNotify,
   };
   XCompositeRedirectSubwindows(display, scene->root, CompositeRedirectManual);
-  XRenderPictFormat *format = XRenderFindVisualFormat(display, DefaultVisual(display, screen));
+  const XRenderPictFormat *format = XRenderFindVisualFormat(display, DefaultVisual(display, screen));
   XRenderPictureAttributes attributes = {.subwindow_mode = IncludeInferiors};
   scene->screen = XRenderCreatePicture(display, scene->root, format, CPSubwindowMode, &attributes);
   scene->buffer = createBuffer(scene, format);
