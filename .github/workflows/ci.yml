@@ -35,6 +35,8 @@ jobs:
           no-cache: true
       - name: ShellCheck the repository's own scripts
         run: shellcheck -x scripts/*.sh
+      - name: Lint the workflows and the scripts inside them
+        uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
       - id: packages
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
