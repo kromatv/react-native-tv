@@ -32,9 +32,9 @@ export function requireMachine(): void {
   if (!guestIsHere()) requireLima();
 }
 
-async function requirePackages(task: Task): Promise<void> {
+async function requirePackages(task: Task, which: 'all' | 'run'): Promise<void> {
   task.progress('packages');
-  const output = await guestRun(task, ['bash', guestScript('provision'), '--missing']);
+  const output = await guestRun(task, ['bash', guestScript('provision'), '--missing', which]);
   const missing = output.trim();
   if (missing === '') return;
   throw new FixableError(
@@ -108,13 +108,19 @@ async function ensureVm(task: Task, app: AppProject): Promise<MachinePreparation
   return running ? 'running' : 'started';
 }
 
+/** Fails with what to install where this computer lacks a package a runtime is compiled with. */
+export async function requireBuildPackages(task: Task): Promise<void> {
+  if (guestIsHere()) await requirePackages(task, 'all');
+}
+
 /**
- * Makes the Linux the simulator runs on ready for `app`: this computer needs
- * its packages, a Mac the VM.
+ * Makes the Linux the simulator runs on ready for `app`: a Mac needs the VM,
+ * this computer its packages, without the compilers' where the app may run on
+ * a runtime built elsewhere.
  */
 export async function ensureMachine(task: Task, app: AppProject): Promise<MachinePreparation> {
   if (!guestIsHere()) return ensureVm(task, app);
-  await requirePackages(task);
+  await requirePackages(task, app.config.simulatorRuntimes === undefined ? 'all' : 'run');
   return 'here';
 }
 

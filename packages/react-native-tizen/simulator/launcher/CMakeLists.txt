@@ -5,4 +5,4 @@
 add_executable(rn-tizen-simulator main.c)
 target_link_libraries(rn-tizen-simulator PRIVATE react-native-tizen PkgConfig::RN_TIZEN_SIMULATOR_EFL)
 target_compile_options(rn-tizen-simulator PRIVATE -Wall -Wextra -Werror)
-set_target_properties(rn-tizen-simulator PROPERTIES BUILD_RPATH "$<TARGET_FILE_DIR:react-native-tizen>")
+set_target_properties(rn-tizen-simulator PROPERTIES BUILD_RPATH_USE_ORIGIN ON)

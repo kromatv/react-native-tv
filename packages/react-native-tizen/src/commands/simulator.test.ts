@@ -31,7 +31,11 @@ vi.mock('../simulator/viewer.ts', () => ({
   startViewer: vi.fn(async () => 'http://127.0.0.1:6080/'),
   openInBrowser: vi.fn(),
 }));
-vi.mock('./simulator-run.ts', () => ({ runInSimulator: vi.fn(), prepareSimulator: vi.fn() }));
+vi.mock('./simulator-run.ts', () => ({
+  runInSimulator: vi.fn(),
+  buildForSimulator: vi.fn(),
+  packForSimulator: vi.fn(),
+}));
 vi.mock('./simulator-status.ts', () => ({ printSimulatorStatus: vi.fn() }));
 vi.mock('../perf/watch-perf.ts', () => ({ watchPerf: vi.fn(async () => []) }));
 
@@ -190,13 +194,19 @@ describe('rn-tizen simulator', () => {
     expect(machine.deleteMachine).toHaveBeenCalled();
   });
 
-  it('hands run, build and status to their own modules', async () => {
+  it('hands run, build, pack and status to their own modules', async () => {
     await simulate('run', '--no-logs');
     await simulate('build');
+    await simulate('pack', '--out', 'dist');
     await simulate('status');
 
     expect(simulatorRun.runInSimulator).toHaveBeenCalled();
-    expect(simulatorRun.prepareSimulator).toHaveBeenCalled();
+    expect(simulatorRun.buildForSimulator).toHaveBeenCalled();
+    expect(simulatorRun.packForSimulator).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ out: 'dist' }),
+      context,
+    );
     expect(status.printSimulatorStatus).toHaveBeenCalled();
   });
 

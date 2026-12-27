@@ -49,6 +49,7 @@ export const tizenSettingsSchema = z
     platform: platformVersionSchema.optional(),
     icon: z.string().min(1).optional(),
     locales: z.array(localeSchema).min(1).optional(),
+    simulatorRuntimes: z.url({ protocol: /^https$/, error: 'expected an https URL' }).optional(),
     voice: voiceConfigSchema.optional(),
     preview: previewConfigSchema.optional(),
     resolution: resolutionSchema.optional(),
@@ -74,6 +75,8 @@ export interface TizenAppConfig {
   readonly icon: string | undefined;
   /** The locales `Intl` formats in, besides the root locale ICU always keeps. */
   readonly locales: readonly string[];
+  /** Where runtimes `rn-tizen simulator pack` wrote are published, for `simulator run` to download. */
+  readonly simulatorRuntimes: string | undefined;
   /** Voice, the Smart Hub preview, the UI resolution and background audio. */
   readonly features: TvFeatures;
   /** What to warn the user about the way the settings are written, if anything. */
@@ -137,6 +140,7 @@ export function resolveTizenConfig(
     platform: tizen.data.platform,
     icon: tizen.data.icon ?? base.data.icon,
     locales: [...new Set(tizen.data.locales ?? DEFAULT_INTL_LOCALES)],
+    simulatorRuntimes: tizen.data.simulatorRuntimes,
     features,
     deprecation: found.deprecation,
   };

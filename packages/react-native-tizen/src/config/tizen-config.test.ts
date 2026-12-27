@@ -21,6 +21,7 @@ describe('resolveTizenConfig', () => {
       platform: undefined,
       icon: undefined,
       locales: ['en'],
+      simulatorRuntimes: undefined,
       features: {
         voice: null,
         preview: null,
@@ -135,6 +136,17 @@ describe('resolveTizenConfig', () => {
   it('refuses a locale that is not a language tag', () => {
     expect(() => resolveTizenConfig(expo({ package: 'a.b', locales: ['fr_FR'] }))).toThrow(
       /^expo\.tizen\.locales\.0:/,
+    );
+  });
+
+  it('takes an https URL for simulatorRuntimes, and nothing else', () => {
+    const url = 'https://example.org/runtimes';
+    const resolve = (simulatorRuntimes: string) =>
+      resolveTizenConfig(expo({ package: 'a.b', simulatorRuntimes }));
+
+    expect(resolve(url).simulatorRuntimes).toBe(url);
+    expect(() => resolve('http://example.org')).toThrow(
+      'expo.tizen.simulatorRuntimes: expected an https URL',
     );
   });
 

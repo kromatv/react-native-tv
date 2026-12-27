@@ -56,6 +56,11 @@ compositor_in() {
   echo "$runtime/simulator/compositor/rn-tizen-simulator-compositor"
 }
 
+library_in() {
+  local runtime="$1"
+  echo "$runtime/host/libreact-native-tizen.so"
+}
+
 instance_runtime_key() {
   local instance_dir="$1"
   cat "$instance_dir/runtime" 2>/dev/null || true

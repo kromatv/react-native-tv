@@ -70,6 +70,7 @@ are an error.
 | `platform` | `6.0` | The floor: the oldest Tizen version the package runs on, `6.0` to `10.0`. One package reaches that version and every later one. See [tizen-versions.md](tizen-versions.md). |
 | `profile` | the active one | The Tizen Studio signing profile whose certificates sign the package. |
 | `locales` | `["en"]` | The locales `Intl` formats in, as BCP 47 tags (`fr`, `pt-BR`). Each adds its ICU data (by language) to the package and FormatJS's data to the bundle, its language's where FormatJS files it there (`pt-BR` takes `pt`); any other locale falls back to the device's, then to the first listed. |
+| `simulatorRuntimes` | none | An `https` directory the app's simulator runtimes are published in, as `rn-tizen simulator pack` writes them. `simulator run` downloads the one for the app's native code instead of compiling it. |
 | `voice` | off | `true`, or `{ "searchUrl": "myapp://search?q={query}" }`: Samsung's voice assistant. See [tv-features.md](tv-features.md#voice). |
 | `preview` | off | `{ "endpoint": "<http or https URL>" }` for a public Smart Hub preview, `{ "refreshMinutes": 30 }` (10 or more) for a personal one the app publishes. See [tv-features.md](tv-features.md#smart-hub-preview). |
 | `resolution` | `1080p` | `4k` asks the window manager for a 3840x2160 UI plane on a 4K panel. See [tv-features.md](tv-features.md#4k-ui). |
@@ -653,6 +654,7 @@ rn-tizen simulator run --instance ui-a  # a second app on its own screen
 rn-tizen simulator run --entry src/screens/svg/main.ts  # one screen
 rn-tizen simulator tile myapp://item/42  # open the app as a Smart Hub tile does
 rn-tizen simulator voice '{"type":"selectTitle","title":"Dune"}'  # a voice command, as the TV shell sends it
+rn-tizen simulator pack --out dist     # the runtime as an archive other computers download
 rn-tizen simulator clean               # delete the runtime builds no instance runs
 ```
 
@@ -664,7 +666,9 @@ action takes `--instance <name>`, else `$RN_TIZEN_SIMULATOR_INSTANCE`, else
 The runtime compiles the app's native libraries in, so it keeps one runtime
 build per set of them: apps with the same libraries share one, and each instance
 runs the build it was last staged on. It keeps the four most recently used;
-`rn-tizen simulator clean` deletes every build no instance runs.
+`rn-tizen simulator clean` deletes every build no instance runs. A build made on
+one computer runs on the others, a CI runner included: see
+[Runtimes built elsewhere](../simulator/README.md#runtimes-built-elsewhere).
 
 `run --dev-server <origin>` loads the JavaScript from an `expo start` dev server
 on this computer, as `rn-tizen run` does

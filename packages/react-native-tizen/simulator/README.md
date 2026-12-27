@@ -64,6 +64,7 @@ everything the tools inside print. Every action takes `--instance <name>` (see
 | `crash` | Prints the backtrace of every thread at the instance's last native crash, with file and line. |
 | `perf [--duration <s>] [--out <file>]` | Prints the app's frame times, thread load and heap every second, then a summary, as [`rn-tizen perf`](../docs/cli.md#rn-tizen-perf) does, on the instance's log port. It needs an app `run` started without `--no-logs` (that one is a release build), and `run` no longer printing its logs. |
 | `status` | Shows a Mac's VM, the runtime builds, then every instance: its app, its runtime, its screen, its live screen and its log port. |
+| `pack [--out <dir>]` | Compiles that runtime and writes it as an archive for [other computers](#runtimes-built-elsewhere), unless it is published already. |
 | `clean` | Deletes every runtime build no instance runs. |
 | `stop` | Stops the instance's app, screen and live screen. Every other instance keeps running. |
 | `delete` | Deletes a Mac's VM, everything built in it and every instance. On Linux, remove `~/rn-tizen-simulator`. |
@@ -168,6 +169,35 @@ keeps it warm, so running one app after the other rebuilds neither.
   build no instance is staged on and none is building, now. A build is about
   2 GB.
 
+### Runtimes built elsewhere
+
+Compiling takes minutes; a runtime another computer compiled is a 6 MB
+download. An app says where its runtimes are published in the config plugin:
+
+```json
+["@kromatv/react-native-tizen", {
+  "package": "com.example.myapp",
+  "simulatorRuntimes": "https://github.com/example/myapp/releases/download/simulator-runtimes"
+}]
+```
+
+`pack --out <dir>`, on a CI runner, compiles the app's runtime there and writes
+`react-native-tizen-simulator-linux-<arch>-<fingerprint>.tar.gz`, to upload to
+that place; it compiles nothing when the file is there already. `run` then
+downloads it, on a Linux computer or into a Mac's VM, and that computer needs
+none of the compilers.
+
+- The fingerprint covers the content of every native source and codegen spec
+  the runtime compiles, this package's, React Native's, Expo's and each native
+  library's, and the processor. A change to any of them gives another file
+  name, so `run` never starts an app on another runtime than its own.
+- `run` compiles when nothing is published for the fingerprint, and goes on
+  building an app this computer has built. `build` always compiles.
+- The archive holds the runtime, its launcher and the compositor, with their
+  symbols and no debug information: `crash` names functions, without files and
+  lines.
+- A runtime runs on the Ubuntu release it was compiled on, or a later one.
+
 ## Debugging
 
 - **Logs.** `run` prints the app's logs as `rn-tizen run` does for a TV, from
@@ -203,7 +233,7 @@ rn-tizen simulator build && rn-tizen simulator restart
 | Piece | What it does |
 | --- | --- |
 | [`lima.yaml`](lima.yaml) | A Mac's VM: Ubuntu 26.04 LTS for aarch64 under Apple's Virtualization framework (Lima `vz`), 8 CPUs, 12 GiB. It mounts the app's project root read-only and the `react-native-tizen` cache writable, both at their Mac paths, so a build sees the same absolute paths. |
-| [`guest/`](guest) | The scripts the CLI runs, on Linux itself or in the VM. `provision.sh` installs the toolchain, EFL, Xvfb, x11vnc, noVNC and systemd-coredump, and runs again only when it changes; on Linux, `provision.sh --missing` names what the computer lacks. |
+| [`guest/`](guest) | The scripts the CLI runs, on Linux itself or in the VM. `provision.sh` installs the toolchain, EFL, Xvfb, x11vnc, noVNC and systemd-coredump, and runs again only when it changes; on Linux, `provision.sh --missing` names what the computer lacks. `pack-runtime.sh` and `install-runtime.sh` write and read the archive of a runtime. |
 | [`../runtime/cmake/Simulator.cmake`](../runtime/cmake/Simulator.cmake) | With `-DRN_TIZEN_SIMULATOR=ON`, the runtime builds natively on Linux: `TizenNativeAPI` and `target_link_tizen_libraries()` come from Ubuntu's EFL and libcurl plus the shims, so `runtime/host` builds unchanged. |
 | [`shims/`](shims) | The Tizen APIs Linux has no equivalent for: `dlog` writes to stderr, `system_info` answers as a 1920x1080 Tizen 9.0 TV named `Simulator` (or at `RN_TIZEN_SIMULATOR_SCREEN_SIZE`, such as `1280x720`), `app_get_data_path` and `app_get_cache_path` return the instance's own directories in the VM, `app_get_resource_path` the staged app, `ui_app_exit` quits the main loop, `eext_win_keygrab_set` succeeds (the window always has the focus). |
 | [`launcher/`](launcher) | Replaces the TV's .NET shell (`../shell`): starts Elementary, creates the host once the main loop runs, and reads `pause`, `resume`, `open-url`, `tile`, `voice` and `exit` from a control FIFO. |
