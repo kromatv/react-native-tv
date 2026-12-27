@@ -50,7 +50,7 @@ Eina_Bool logSettledSurface(void *) {
   return ECORE_CALLBACK_CANCEL;
 }
 
-// Ecore_Wl2 is resolved at run time: the simulator draws through X11, and the
+// Ecore_Wl2 is resolved at run time: the simulator has none, and the
 // all-screens call is Tizen's own (docs/reference/tizen-tv-platform.md, section 7).
 std::string waylandScreens() {
   using ConnectedDisplay = void *(*)(const char *);

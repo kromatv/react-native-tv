@@ -1,14 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Reporter } from '../cli/reporter.ts';
 import { capturedOutput } from '../fakes.fixtures.ts';
-import { guestIsHere } from '../simulator/guest.ts';
 import { simulatorInstance } from '../simulator/instance.ts';
-import { instanceState } from '../simulator/lima.ts';
 import { readSimulatorStatus } from '../simulator/simulator-status.ts';
 import { printSimulatorStatus } from './simulator-status.ts';
 
-vi.mock('../simulator/guest.ts', () => ({ guestIsHere: vi.fn(() => false) }));
-vi.mock('../simulator/lima.ts', () => ({ instanceState: vi.fn() }));
 vi.mock('../simulator/simulator-status.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../simulator/simulator-status.ts')>()),
   readSimulatorStatus: vi.fn(),
@@ -21,17 +17,14 @@ function instanceStatus(name: string, running: boolean) {
     app: running ? 4301 : null,
     lastApp: running ? 4301 : null,
     crashed: false,
-    screen: running ? 4290 : null,
-    viewer: running ? 4291 : null,
-    runtime: running ? '0123456789ab' : '',
-    runtimeBuilt: running,
+    runtime: running ? '0123456789ab' : null,
   };
 }
 
-async function printed(current = 'ts'): Promise<string> {
+function printed(): string {
   const out = capturedOutput();
   const reporter = new Reporter({ verbose: false, out, env: { NO_COLOR: '1' } });
-  await printSimulatorStatus(reporter, simulatorInstance(current));
+  printSimulatorStatus(reporter, simulatorInstance('ts'));
   return out.text();
 }
 
@@ -40,46 +33,23 @@ afterEach(() => {
 });
 
 describe('printSimulatorStatus', () => {
-  it('says how to create a VM that does not exist', async () => {
-    vi.mocked(instanceState).mockResolvedValue(null);
-
-    expect(await printed()).toContain('not created: rn-tizen simulator run');
-    expect(readSimulatorStatus).not.toHaveBeenCalled();
-  });
-
-  it('knows no VM on Linux', async () => {
-    vi.mocked(guestIsHere).mockReturnValueOnce(true);
-    vi.mocked(readSimulatorStatus).mockResolvedValue({ runtimes: [], instances: [] });
-
-    expect(await printed()).not.toContain('VM');
-    expect(instanceState).not.toHaveBeenCalled();
-  });
-
-  it('stops at the state of a VM that is not running', async () => {
-    vi.mocked(instanceState).mockResolvedValue({ status: 'Stopped' });
-
-    expect(await printed()).toMatch(/VM\s+stopped\n$/);
-  });
-
-  it('prints the runtimes, this instance first, then every other one', async () => {
-    vi.mocked(instanceState).mockResolvedValue({ status: 'Running' });
-    vi.mocked(readSimulatorStatus).mockResolvedValue({
+  it('prints the runtimes, this instance first, then every other one', () => {
+    vi.mocked(readSimulatorStatus).mockReturnValue({
       runtimes: [{ key: '0123456789ab', built: true }],
       instances: [instanceStatus('other', true), instanceStatus('ts', false)],
     });
 
-    const text = await printed();
+    const text = printed();
 
-    expect(text).toContain('0123456789ab');
+    expect(text).toMatch(/Runtimes\s+0123456789ab\n/);
     expect(text.indexOf('ts  (this one)')).toBeLessThan(text.indexOf('other'));
-    expect(text).toContain('off, port');
-    expect(text).toContain(':');
+    expect(text).toContain('running (pid 4301)');
+    expect(text).toContain(`${simulatorInstance('ts').logPort}`);
   });
 
-  it('says how to build a runtime when there is none', async () => {
-    vi.mocked(instanceState).mockResolvedValue({ status: 'Running' });
-    vi.mocked(readSimulatorStatus).mockResolvedValue({ runtimes: [], instances: [] });
+  it('says how to build a runtime when there is none', () => {
+    vi.mocked(readSimulatorStatus).mockReturnValue({ runtimes: [], instances: [] });
 
-    expect(await printed()).toContain('none built: rn-tizen simulator build');
+    expect(printed()).toContain('none built: rn-tizen simulator build');
   });
 });

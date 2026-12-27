@@ -23,6 +23,11 @@ target_compile_definitions(rn_tizen_icuuc
   PRIVATE U_COMMON_IMPLEMENTATION
   PUBLIC U_STATIC_IMPLEMENTATION U_CHARSET_IS_UTF8=1 U_HIDE_OBSOLETE_UTF_OLD_H=1)
 
+if(APPLE)
+  # Hermes' icu.h turns the renaming of ICU's symbols off on a Mac.
+  target_compile_definitions(rn_tizen_icuuc PUBLIC U_DISABLE_RENAMING=1)
+endif()
+
 add_library(rn_tizen_icui18n STATIC ${_icu_i18n_sources})
 target_include_directories(rn_tizen_icui18n PRIVATE "${_icu_source}/common" "${_icu_source}/i18n")
 target_compile_definitions(rn_tizen_icui18n PRIVATE U_I18N_IMPLEMENTATION)

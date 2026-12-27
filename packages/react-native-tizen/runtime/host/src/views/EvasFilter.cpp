@@ -19,14 +19,20 @@ struct FilterApi {
   DataSet dataSet{nullptr};
 };
 
-FilterApi resolve() {
-  void *library = dlopen("libefl.so.1", RTLD_LAZY | RTLD_LOCAL | RTLD_NOLOAD);
-  if (library == nullptr) library = dlopen("libefl.so.1", RTLD_LAZY | RTLD_LOCAL);
-  if (library == nullptr) return {};
+FilterApi filtersIn(void *library) {
   return {
       .programSet = reinterpret_cast<ProgramSet>(dlsym(library, "efl_gfx_filter_program_set")),
       .dataSet = reinterpret_cast<DataSet>(dlsym(library, "efl_gfx_filter_data_set")),
   };
+}
+
+// The simulator links an EFL that is one library. The computer may have another
+// under a TV's name for it, whose filters do not know this one's objects.
+FilterApi resolve() {
+  if (const auto linked = filtersIn(RTLD_DEFAULT); linked.programSet != nullptr) return linked;
+  void *library = dlopen("libefl.so.1", RTLD_LAZY | RTLD_LOCAL | RTLD_NOLOAD);
+  if (library == nullptr) library = dlopen("libefl.so.1", RTLD_LAZY | RTLD_LOCAL);
+  return library != nullptr ? filtersIn(library) : FilterApi{};
 }
 
 const FilterApi &api() {
@@ -36,7 +42,7 @@ const FilterApi &api() {
       log(LogLevel::Warning, "Evas filters unavailable: blur views draw their tint only");
       return FilterApi{};
     }
-    log(LogLevel::Info, "Evas filters resolved from libefl.so.1");
+    log(LogLevel::Info, "Evas filters resolved");
     return found;
   }();
   return resolved;

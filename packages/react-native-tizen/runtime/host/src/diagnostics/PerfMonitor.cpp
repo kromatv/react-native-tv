@@ -10,13 +10,10 @@
 #include <jsi/instrumentation.h>
 #include <jsi/jsi.h>
 
-#include <unistd.h>
+#include <sys/resource.h>
 
 #include <algorithm>
-#include <array>
 #include <cstdint>
-#include <cstdio>
-#include <cstring>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -37,21 +34,14 @@ double millis(Duration duration) {
   return std::chrono::duration<double, std::milli>(duration).count();
 }
 
+double seconds(const timeval &time) {
+  return static_cast<double>(time.tv_sec) + static_cast<double>(time.tv_usec) / 1e6;
+}
+
 double processCpuSeconds() {
-  std::FILE *file = std::fopen("/proc/self/stat", "r");
-  if (file == nullptr) return 0;
-  std::array<char, 1024> buffer{};
-  const std::size_t length = std::fread(buffer.data(), 1, buffer.size() - 1, file);
-  std::fclose(file);
-  buffer[length] = '\0';
-  const char *afterName = std::strrchr(buffer.data(), ')');
-  if (afterName == nullptr) return 0;
-  unsigned long user = 0;
-  unsigned long system = 0;
-  if (std::sscanf(afterName + 1, " %*c %*d %*d %*d %*d %*d %*u %*u %*u %*u %*u %lu %lu", &user, &system) != 2) {
-    return 0;
-  }
-  return static_cast<double>(user + system) / static_cast<double>(sysconf(_SC_CLK_TCK));
+  rusage usage{};
+  if (getrusage(RUSAGE_SELF, &usage) != 0) return 0;
+  return seconds(usage.ru_utime) + seconds(usage.ru_stime);
 }
 
 double heapValue(const std::unordered_map<std::string, std::int64_t> &info, const char *key) {

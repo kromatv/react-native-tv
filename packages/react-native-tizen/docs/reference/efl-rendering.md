@@ -560,8 +560,7 @@ What was built, and why:
 
 On the 2024 Samsung The Frame (LS03D), Tizen 9.0:
 
-1. The log says "Evas filters resolved from libefl.so.1", not "Evas filters
-   unavailable".
+1. The log says "Evas filters resolved", not "Evas filters unavailable".
 2. `rn-tizen run --entry src/screens/rendering2/main.ts` from the example,
    key 1: a screenshot through `rn-tizen` shows the four panels blurred and
    rounded as in the simulator, on `wayland_egl`.

@@ -1,15 +1,12 @@
-import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { cp, copyFile, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { cp, copyFile, mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import type { AppProject } from '../app/app-project.ts';
 import { BYTECODE_FILE } from '../bundle/bundle-app.ts';
-import { CommandError } from '../exec.ts';
 import { writeAppConfig } from '../package/app-config-file.ts';
 import { RUNTIME_CONFIG_FILE, runtimeConfig, type LogEndpoint } from '../package/runtime-config.ts';
-import { guestIsHere, guestScript, guestSpawn } from './guest.ts';
-import { instanceEnv, type SimulatorInstance } from './instance.ts';
+import type { SimulatorInstance } from './instance.ts';
+import { instanceFiles } from './paths.ts';
 
 /** What the simulator runs: Hermes bytecode and, from `rn-tizen bundle`, its assets. */
 export interface SimulatorBundle {
@@ -29,37 +26,17 @@ async function writeResources(
   dir: string,
   app: AppProject,
   bundle: SimulatorBundle,
-  log: LogEndpoint | null,
-  icuData: string,
+  log: LogEndpoint,
+  runtime: SimulatorRuntime,
 ) {
   await copyFile(bundle.bytecode, join(dir, BYTECODE_FILE));
-  await copyFile(icuData, join(dir, basename(icuData)));
+  await copyFile(runtime.icuData, join(dir, basename(runtime.icuData)));
   await writeAppConfig(app.root, dir);
   if (bundle.assetsDir !== undefined && existsSync(bundle.assetsDir)) {
-    await cp(bundle.assetsDir, join(dir, 'assets'), { recursive: true });
+    await cp(bundle.assetsDir, join(dir, 'assets'), { recursive: true, dereference: true });
   }
   const config = runtimeConfig(BYTECODE_FILE, log, app.config, bundle.bundleUrl);
   await writeFile(join(dir, RUNTIME_CONFIG_FILE), `${JSON.stringify(config, null, 2)}\n`);
-}
-
-function tarProgram(): string[] {
-  return guestIsHere() ? ['tar'] : ['/usr/bin/tar', '--no-mac-metadata', '--no-xattrs'];
-}
-
-function archive(dir: string) {
-  const command = [...tarProgram(), '-c', '-h', '-C', dir, '.'];
-  const [program = '', ...args] = command;
-  const tar = spawn(program, args, {
-    stdio: ['ignore', 'pipe', 'inherit'],
-    env: { ...process.env, COPYFILE_DISABLE: '1' },
-  });
-  const done = new Promise<void>((resolve, reject) => {
-    tar.on('error', reject);
-    tar.on('close', (exitCode) =>
-      exitCode === 0 ? resolve() : reject(new CommandError(command, exitCode, '')),
-    );
-  });
-  return { stream: tar.stdout, done };
 }
 
 /**
@@ -72,21 +49,15 @@ export async function stageApp(
   instance: SimulatorInstance,
   app: AppProject,
   bundle: SimulatorBundle,
-  log: LogEndpoint | null,
+  log: LogEndpoint,
   runtime: SimulatorRuntime,
 ): Promise<void> {
-  const dir = await mkdtemp(join(tmpdir(), 'rn-tizen-simulator-'));
-  try {
-    await writeResources(dir, app, bundle, log, runtime.icuData);
-    const tar = archive(dir);
-    await Promise.all([
-      guestSpawn(['bash', guestScript('stage')], {
-        stdin: tar.stream,
-        env: { ...instanceEnv(instance), RN_TIZEN_SIMULATOR_RUNTIME: runtime.key },
-      }),
-      tar.done,
-    ]);
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
+  const files = instanceFiles(instance.name);
+  const staging = join(files.dir, 'app.staging');
+  await rm(staging, { recursive: true, force: true });
+  await mkdir(staging, { recursive: true });
+  await writeResources(staging, app, bundle, log, runtime);
+  await rm(files.app, { recursive: true, force: true });
+  await rename(staging, files.app);
+  await writeFile(files.runtime, `${runtime.key}\n`);
 }

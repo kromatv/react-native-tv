@@ -22,15 +22,15 @@ Tags: **D** documented, **S** read in source, **I** inferred (reason given),
 | With a service instance PTR record, a responder SHOULD add the SRV and TXT records it names and the A and AAAA records of the SRV target | D | [RFC 6763, section 12.1](https://www.rfc-editor.org/rfc/rfc6763#section-12.1) |
 | KROMA's server advertises with `mdns-sd` 0.21.6, which answers a query from a port other than 5353 by unicast and puts SRV, TXT and address records beside a PTR answer | S | `mdns-sd-0.21.6/src/service_daemon.rs:3644,3772-3790` |
 | No Tizen or Samsung document found states whether a native app may send to a multicast group or receive unicast UDP; the host already opens TCP sockets through libcurl under `internet` | I | searched docs.tizen.org and developer.samsung.com, 2026-11-03 |
-| The simulator VM sits on Lima's user-mode network (VM 192.168.5.15/24, the Mac at 192.168.5.2): multicast neither leaves nor enters it, so a server on the Mac's LAN does not answer | V | simulator, 2026-11-03: no answer from the LAN; a responder started inside the VM answered every query |
-| The simulator has no `nsd-dns-sd`: Ubuntu does not ship Tizen's library and `simulator/shims` has no stand-in | I | `simulator/README.md`, Limits and shims |
+| The simulator uses the computer's own network, so a server on its LAN can answer the app. In the Linux VM it had until December 2026, only a responder inside the VM did | V | simulator, 2026-11-03: a responder started inside the VM answered every query |
+| The simulator has no `nsd-dns-sd`: Tizen's library exists only on a TV and `simulator/shims` has no stand-in | I | `simulator/shims/src` |
 
 ## What this means
 
 - `ServerDiscovery` sends RFC 6762 one-shot queries over a POSIX UDP socket and
   reads the unicast answers: no Tizen library, so the simulator and a TV run the
   same code, and KROMA's advertiser answers it (verified on macOS against
-  `mdns-sd` on the LAN, and in the simulator against a responder in the VM).
+  `mdns-sd` on the LAN, and in the simulator against a responder on the same computer).
 - Whether a retail TV lets the query out and the answer in is not known: record
   it on hardware with the model, year and Tizen version. If it does not,
   `dnssd_start_browsing_service` is the documented route, behind the feature

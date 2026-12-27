@@ -1,9 +1,9 @@
 #include "TaskQueueThread.h"
 
 #include "../logging/Log.h"
+#include "ThreadName.h"
 
 #include <folly/ScopeGuard.h>
-#include <pthread.h>
 
 #include <algorithm>
 #include <exception>
@@ -131,7 +131,7 @@ void TaskQueueThread::runMeasured(const std::function<void()> &task) {
 }
 
 void TaskQueueThread::run() {
-  pthread_setname_np(pthread_self(), name_.substr(0, 15).c_str());
+  nameThisThread(name_);
   for (auto task = nextTask(); task.has_value(); task = nextTask()) runMeasured(*task);
   std::deque<std::function<void()>> dropped;
   std::lock_guard lock(mutex_);

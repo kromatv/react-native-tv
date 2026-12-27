@@ -5,7 +5,6 @@
 #include <dlfcn.h>
 #include <execinfo.h>
 #include <signal.h>
-#include <ucontext.h>
 #include <unistd.h>
 
 #include <array>
@@ -35,7 +34,11 @@ HandlerState &handlerState() {
 
 std::uintptr_t faultingInstruction(const ucontext_t &context) {
   const auto &machine = context.uc_mcontext;
-#if defined(__arm__)
+#if defined(__APPLE__) && defined(__aarch64__)
+  return __darwin_arm_thread_state64_get_pc(machine->__ss);
+#elif defined(__APPLE__)
+  return machine->__ss.__rip;
+#elif defined(__arm__)
   return machine.arm_pc;
 #elif defined(__aarch64__)
   return machine.pc;

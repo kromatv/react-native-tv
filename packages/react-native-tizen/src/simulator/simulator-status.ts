@@ -1,48 +1,55 @@
-import { z } from 'zod';
-import type { Task } from '../task.ts';
-import { guestRun, guestScript } from './guest.ts';
-import { INSTANCE_NAME, simulatorCommandLine } from './instance.ts';
-import { RUNTIME_KEY } from './runtime-key.ts';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { RUNTIME_CONFIG_FILE } from '../package/runtime-config.ts';
+import { lastCrash } from './app-log.ts';
+import { simulatorCommandLine, simulatorInstance } from './instance.ts';
+import { instanceFiles } from './paths.ts';
+import { lastPid, runningPid } from './running-app.ts';
+import { instanceNames, isRuntimeBuilt, runtimeKeys, stagedRuntime } from './runtimes.ts';
 
-const pid = z.number().int().positive().nullable();
-const runtimeKey = z.union([z.string().regex(RUNTIME_KEY), z.literal('')]);
-
-const instanceStatusSchema = z.object({
-  name: z.string().regex(INSTANCE_NAME),
-  staged: z.boolean(),
-  app: pid,
-  lastApp: pid,
-  crashed: z.boolean(),
-  screen: pid,
-  viewer: pid,
-  runtime: runtimeKey,
-  runtimeBuilt: z.boolean(),
-});
-
-const runtimeStatusSchema = z.object({ key: runtimeKey, built: z.boolean() });
-
-const statusSchema = z.object({
-  runtimes: z.array(runtimeStatusSchema),
-  instances: z.array(instanceStatusSchema),
-});
-
-/** What runs in one simulator instance, as guest/status.sh reports it. */
-export type InstanceStatus = z.infer<typeof instanceStatusSchema>;
-
-/** One runtime build, as guest/status.sh reports it; key `''` is the shared one. */
-export type RuntimeStatus = z.infer<typeof runtimeStatusSchema>;
-
-/** Every runtime build and every instance, as guest/status.sh reports them. */
-export type SimulatorStatus = z.infer<typeof statusSchema>;
-
-/** Reads the status line guest/status.sh prints. */
-export function parseSimulatorStatus(output: string): SimulatorStatus {
-  const line = output.trim().split('\n').at(-1) ?? '';
-  return statusSchema.parse(JSON.parse(line));
+/** What runs in one simulator instance. */
+export interface InstanceStatus {
+  readonly name: string;
+  readonly staged: boolean;
+  /** The running app's process id. */
+  readonly app: number | null;
+  readonly lastApp: number | null;
+  readonly crashed: boolean;
+  /** The key of the runtime it runs. */
+  readonly runtime: string | null;
 }
 
-export async function readSimulatorStatus(task: Task): Promise<SimulatorStatus> {
-  return parseSimulatorStatus(await guestRun(task, ['bash', guestScript('status')]));
+/** One runtime build. */
+export interface RuntimeStatus {
+  readonly key: string;
+  readonly built: boolean;
+}
+
+/** Every runtime build and every instance. */
+export interface SimulatorStatus {
+  readonly runtimes: readonly RuntimeStatus[];
+  readonly instances: readonly InstanceStatus[];
+}
+
+function instanceStatus(name: string): InstanceStatus {
+  const instance = simulatorInstance(name);
+  const files = instanceFiles(name);
+  const app = runningPid(instance);
+  return {
+    name,
+    staged: existsSync(join(files.app, RUNTIME_CONFIG_FILE)),
+    app,
+    lastApp: lastPid(instance),
+    crashed: app === null && lastCrash(instance) !== null,
+    runtime: stagedRuntime(files),
+  };
+}
+
+export function readSimulatorStatus(): SimulatorStatus {
+  return {
+    runtimes: runtimeKeys().map((key) => ({ key, built: isRuntimeBuilt(key) })),
+    instances: instanceNames().map(instanceStatus),
+  };
 }
 
 /** One line about the app in instance `name`: running, crashed, stopped or never started. */
@@ -55,12 +62,7 @@ export function describeApp(name: string, status: InstanceStatus | undefined): s
   return `not started: ${simulatorCommandLine('run', name)}`;
 }
 
-/**
- * One line about a runtime build: its key, and whether it is built. Key `''`
- * is the shared build every instance ran before each app had its own, which an
- * instance staged then keeps until its next `run`.
- */
-export function describeRuntime(key: string, built: boolean): string {
-  const name = key === '' ? 'shared' : key;
-  return built ? name : `${name}, not built`;
+/** One line about a runtime build: its key, and whether it is built. */
+export function describeRuntime({ key, built }: RuntimeStatus): string {
+  return built ? key : `${key}, not built`;
 }

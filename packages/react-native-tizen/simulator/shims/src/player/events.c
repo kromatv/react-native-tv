@@ -153,9 +153,17 @@ static bool isClosing(player_h player) {
   return closing;
 }
 
+static void nameThisThread(const char *name) {
+#ifdef __APPLE__
+  pthread_setname_np(name);
+#else
+  pthread_setname_np(pthread_self(), name);
+#endif
+}
+
 void *playerFollowEvents(void *data) {
   player_h player = data;
-  pthread_setname_np(pthread_self(), "player-events");
+  nameThisThread("player-events");
   while (true) {
     const MpvEvent *event = player->mpv->waitEvent(player->handle, -1);
     if (isClosing(player)) return NULL;

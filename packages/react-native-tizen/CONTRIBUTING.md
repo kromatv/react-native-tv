@@ -35,8 +35,8 @@ the only host verified so far.
   Manager, create a Samsung profile with your TV's DUID and make it the active
   profile. Samsung issues its author and distributor certificates; `rn-tizen`
   reads them from that profile.
-- For the simulator: Linux, or [Lima](https://lima-vm.io) 2.0 or newer on a Mac
-  (`brew install lima`), and about 8 GB of free disk.
+- For the simulator: macOS 14 or newer with Xcode's command line tools, or Linux,
+  CMake, Ninja and about 4 GB of free disk.
 
 `rn-tizen doctor` checks all of this and prints the fix for anything missing.
 
@@ -90,9 +90,9 @@ ahead of time.
    bun run test:runtime
    ```
 
-3. Try it in the simulator, a virtual TV that builds the same runtime for Linux:
-   on a Linux computer itself, in a Lima VM on a Mac. The first run compiles React
-   Native, which takes about 20 minutes; later runs rebuild only what changed.
+3. Try it in the simulator, a virtual TV that runs the same runtime on your
+   computer. The first run compiles React Native, which takes minutes; later runs
+   rebuild only what changed.
 
    ```sh
    bun src/cli/main.ts simulator run --project example --gui
@@ -105,7 +105,7 @@ ahead of time.
    After a change in `runtime/`, rebuild it and restart the app:
    `simulator build`, then `simulator restart`. Pass `--instance <name>` to get a
    screen of your own when someone else uses the same simulator.
-   [`simulator/README.md`](simulator/README.md) has every action and the
+   [`docs/simulator.md`](docs/simulator.md) has every action and the
    simulator's limits.
 
 4. Check it on a TV. On the TV, open Apps, type `12345` on the remote, turn

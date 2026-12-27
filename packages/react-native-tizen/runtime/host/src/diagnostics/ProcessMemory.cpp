@@ -1,5 +1,9 @@
 #include "ProcessMemory.h"
 
+#if defined(__APPLE__)
+#include <mach/mach.h>
+#endif
+
 #include <charconv>
 #include <fstream>
 #include <sstream>
@@ -19,6 +23,15 @@ std::optional<std::string> readSmall(const std::string &path) {
   text.resize(static_cast<std::size_t>(file.gcount()));
   return text;
 }
+
+#if defined(__APPLE__)
+ProcessMemory readFootprint() {
+  task_vm_info_data_t info{};
+  mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+  if (task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&info), &count) != KERN_SUCCESS) return {};
+  return {.pssMb = static_cast<double>(info.phys_footprint) / 1024 / kKilobytesPerMb, .swapMb = 0, .source = "phys_footprint"};
+}
+#endif
 
 } // namespace
 
@@ -55,7 +68,11 @@ ProcessMemory readProcessMemory(const std::string &procSelf) {
               .source = "status"};
     }
   }
+#if defined(__APPLE__)
+  return readFootprint();
+#else
   return {};
+#endif
 }
 
 } // namespace rntizen
