@@ -109,10 +109,15 @@ describe('a Linux computer', () => {
 });
 
 describe('a Mac', () => {
-  it('has the compilers in its VM', async () => {
-    await requireBuildPackages(recordingTask());
+  it('installs no compiler in its VM for an app whose runtimes are published, until it compiles one', async () => {
+    vi.mocked(lima.instanceState).mockResolvedValue(null);
+    const task = recordingTask();
 
-    expect(guestRun).not.toHaveBeenCalled();
+    await ensureMachine(task, projectApp({ simulatorRuntimes: 'https://example.org/runtimes' }));
+    await requireBuildPackages(task);
+
+    const installed = vi.mocked(guestRun).mock.calls.map(([, command]) => command.at(-1));
+    expect(installed).toEqual(['run', 'all']);
   });
 
   it('needs Lima', () => {
@@ -156,6 +161,7 @@ describe('ensureMachine', () => {
       'sudo',
       'bash',
       expect.stringMatching(/guest\/provision\.sh$/),
+      'all',
     ]);
   });
 
