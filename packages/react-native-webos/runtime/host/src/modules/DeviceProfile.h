@@ -32,8 +32,8 @@ using EnvironmentLookup = std::function<const char *(const char *name)>;
 
 /// The profile before the TV answers: what `environment` says, as the
 /// simulator sets it (`RN_WEBOS_MODEL_NAME`, `RN_WEBOS_PLATFORM_VERSION`,
-/// `RN_WEBOS_BUILD`, `RN_WEBOS_LOCALE`), else placeholders, on a 1920x1080
-/// screen until the window says otherwise.
+/// `RN_WEBOS_BUILD`, `RN_WEBOS_LOCALE` and `RN_WEBOS_UHD`, `true` or `false`),
+/// else placeholders, on a 1920x1080 screen until the window says otherwise.
 DeviceProfile readDeviceProfile(
     const EnvironmentLookup &environment = [](const char *name) { return std::getenv(name); });
 

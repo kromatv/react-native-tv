@@ -6,7 +6,9 @@
 # the app with, passed as its last argument. RN_WEBOS_SIMULATOR_SCREEN sets the
 # screen's size, which the instance then keeps: 1920x1080 or 1280x720.
 # RN_WEBOS_SIMULATOR_VIDEO is what plays a video: mpv, or clock for a test
-# picture that opens no source.
+# picture that opens no source. RN_WEBOS_SIMULATOR_PLATFORM_VERSION,
+# RN_WEBOS_SIMULATOR_REFUSED_CODECS and RN_WEBOS_SIMULATOR_SLOWNESS make it a
+# TV of a model year.
 set -euo pipefail
 # shellcheck source=SCRIPTDIR/instance.sh
 source "$(dirname "${BASH_SOURCE[0]}")/instance.sh"
@@ -102,6 +104,10 @@ start_display
 rm -f "$CONTROL_FIFO"
 mkfifo -m 600 "$CONTROL_FIFO"
 ulimit -c unlimited
+# An Ultra HD TV gives an app 1920x1080, a Full HD one 1280x720.
+RN_WEBOS_UHD=false
+[[ "$(screen_size)" == "$DEFAULT_SCREEN_SIZE" ]] && RN_WEBOS_UHD=true
+export RN_WEBOS_UHD
 export RN_WEBOS_SIMULATOR_VIDEO="${RN_WEBOS_SIMULATOR_VIDEO:-mpv}"
 launch_params="${1:-${RN_WEBOS_SIMULATOR_LAUNCH_PARAMS:-}}"
 printf '%s' "$LAUNCHER $INSTANCE_DIR${launch_params:+ $launch_params}" >"$INSTANCE_DIR/command-line"

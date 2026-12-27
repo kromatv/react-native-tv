@@ -71,6 +71,8 @@ class MpvPlayer final : public PlayerBackend {
   void changed(std::uint64_t topic, double value);
   void changed(std::uint64_t topic, bool value);
   void fileLoaded();
+  /// Fails and unloads a source the simulated TV has no decoder for.
+  bool refused();
   void fileEnded(const mpv::EndFileEvent &end);
   void videoReconfigured();
   void drawPictures();

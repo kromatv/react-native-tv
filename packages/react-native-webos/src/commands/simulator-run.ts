@@ -25,6 +25,7 @@ import { startApp } from '../simulator/simulator.ts';
 import { ensureCaBundle } from '../runtime/ca-bundle.ts';
 import { ensureIcuData } from '../runtime/icu-data.ts';
 import { stageApp, type SimulatorBundle } from '../simulator/stage-app.ts';
+import { tvEnvironment } from '../simulator/tv-profile.ts';
 import { openInBrowser, startViewer, viewerUrl } from '../simulator/viewer.ts';
 
 /** The flags `rn-webos simulator run` and `build` read. */
@@ -36,6 +37,7 @@ export interface SimulatorRunFlags {
   readonly 'no-logs'?: boolean;
   readonly params?: string;
   readonly screen?: string;
+  readonly tv?: string;
   readonly 'log-port'?: string;
   readonly 'dev-server'?: string;
   readonly level?: string;
@@ -174,6 +176,7 @@ export async function runInSimulator(
   context: CommandContext,
   instance: SimulatorInstance,
 ): Promise<void> {
+  const tv = tvEnvironment(flags.tv);
   const minimum = parseLevel(flags.level, 'simulator');
   const printer = new LogPrinter({ paint: reporter.paint, minimum, held: true });
   const server: LogServer | null =
@@ -192,6 +195,7 @@ export async function runInSimulator(
         return startApp(task, instance, {
           launchParams: launchParams(flags.params),
           screen: screenSize(flags.screen),
+          tv,
         });
       },
       (pid) => `pid ${pid}`,

@@ -49,7 +49,7 @@ everything the tools inside print. Every action takes `--instance <name>` (see
 
 | Command | What it does |
 | --- | --- |
-| `run` | Creates or starts a Mac's VM, builds the runtime, bundles the app with Metro and Hermes, starts it and prints its logs. `--bundle <file.hbc>` starts a ready bundle instead, with the `assets` folder beside it; `--no-logs` returns once the app is up; `--level` works as for `rn-webos run`. The logs come in on the instance's own port; `--log-port` picks another. |
+| `run` | Creates or starts a Mac's VM, builds the runtime, bundles the app with Metro and Hermes, starts it and prints its logs. `--bundle <file.hbc>` starts a ready bundle instead, with the `assets` folder beside it; `--no-logs` returns once the app is up; `--level` works as for `rn-webos run`; `--tv <year>` behaves as [a TV of that year](#as-a-tv-of-a-model-year). The logs come in on the instance's own port; `--log-port` picks another. |
 | `view` | Opens the live screen and remote of the running app. |
 | `screenshot [--out <file.png>]` | Saves the screen as a PNG and prints the path. Default `~/.cache/react-native-webos/simulator/<instance>/screenshot.png`. |
 | `key <key>...` | Presses remote keys in order: `key Down Down Enter`. `<key>:<milliseconds>` holds one: `key Enter:800`. |
@@ -59,7 +59,7 @@ everything the tools inside print. Every action takes `--instance <name>` (see
 | `pause`, `resume` | Sends the app to the background and back: `AppState` changes as on a TV. |
 | `open-url <url>` | Delivers a deep link, as the TV does when another app opens this one. |
 | `relaunch [--params <json>]` | Launches the running app again with new parameters, as the TV's app manager does: `relaunch --params '{"contentTarget":"myapp://item/42"}'`. `run` and `restart` take `--params` too, for the first launch. |
-| `restart` | Starts the staged app again, without rebuilding. `--screen 1280x720` starts it on the screen a Full HD TV gives an app, and `--screen 1920x1080` puts a UHD TV's back; `run` takes it too. |
+| `restart` | Starts the staged app again, without rebuilding. `--screen 1280x720` starts it on the screen a Full HD TV gives an app, and `--screen 1920x1080` puts a UHD TV's back; `--tv <year>` starts it as [a TV of that year](#as-a-tv-of-a-model-year); `run` takes both too. |
 | `build` | Rebuilds the app's native runtime only, after a change in `runtime/`; `restart` then runs it. Apps with the same native libraries share it (see [Runtime builds](#runtime-builds)). |
 | `logs [-f] [-n <lines>]` | Prints the app's stdout and stderr, and follows them with `-f`. |
 | `crash` | Prints the backtrace of every thread at the instance's last native crash, with file and line. |
@@ -69,6 +69,24 @@ everything the tools inside print. Every action takes `--instance <name>` (see
 | `clean` | Deletes every runtime build no instance runs. |
 | `stop` | Stops the instance's app, screen and live screen. Every other instance keeps running. |
 | `delete` | Deletes a Mac's VM, everything built in it and every instance. On Linux, remove `~/rn-webos-simulator`. |
+
+### As a TV of a model year
+
+A computer runs the app many times faster than a TV, so a screen that is smooth
+here can stutter there. `run --tv 2021` and `restart --tv 2021` start the app as
+an LG TV of that model year, from 2018 to 2026:
+
+| | With `--tv <year>` | Without |
+| --- | --- | --- |
+| Speed | a TV's: the main loop and the JavaScript thread wait after each stretch of work as long as a TV would have gone on with it | this computer's |
+| `Platform.Version` | the platform version the year's sets came with, 6 for 2021 | 10 |
+| Codecs the player refuses | TrueHD, FLAC and 10-bit H.264, plus Opus before 2024 and AV1 before 2020 | TrueHD, FLAC and 10-bit H.264 |
+
+The panel is Ultra HD on a 1920x1080 screen and Full HD on a 1280x720 one, as
+on a TV. The speed is [an estimate](../docs/benchmarks.md#the-simulator-at-a-tvs-speed),
+the same for every year. The runtime times a short loop when it starts, so a
+faster or slower computer lands on the same speed, as long as it has a processor
+to spare for each of the two threads.
 
 ### Remote keys
 
@@ -274,10 +292,14 @@ in `runtime`.
 - **No webOS services.** There is no Luna bus: no app manager, no settings
   service, no media pipeline.
 - **Video is decoded by libmpv,** under the app's pixels as on a TV, with the
-  position, buffering and errors the TV's pipeline reports. It decodes what
-  FFmpeg decodes, so a codec that plays here can still fail on a set. Without
-  libmpv, or with `RN_WEBOS_SIMULATOR_VIDEO=clock`, a test picture shows the
+  position, buffering and errors the TV's pipeline reports. It refuses the codecs
+  LG lists for no TV of the year ([As a TV of a model year](#as-a-tv-of-a-model-year)),
+  and otherwise decodes what FFmpeg decodes, so a file that plays here can still
+  fail on a set: a container, a profile or a resolution its decoder does not
+  take. Without libmpv, or with `RN_WEBOS_SIMULATOR_VIDEO=clock`, a test picture shows the
   player's state instead and no source is opened.
+- **A TV's speed is an average.** `--tv` slows the two threads the app's code
+  runs on. A TV's GPU, video decoder, memory and storage are not simulated.
 - **No on-screen keyboard.** Text reaches a field through the control channel.
 - **64-bit, not armv7l.** 64-bit pointers and other atomics: a bug that only
   shows on a 32-bit TV does not reproduce here. The runtime links Ubuntu's

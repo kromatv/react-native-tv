@@ -9,6 +9,7 @@
 #include <unistd.h>
 
 #include <cstdio>
+#include <cstdlib>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -136,6 +137,17 @@ TEST_SUITE("mpv player" * doctest::skip(mpv::api() == nullptr)) {
     Fixture fixture;
     REQUIRE(fixture.load("/nowhere/film.mkv"));
     CHECK(fixture.listener.lines.front().starts_with("failed: The TV cannot open the source"));
+    fixture.listener.lines.clear();
+    REQUIRE(fixture.load(fixture.green.path()));
+    CHECK(fixture.listener.lines.front() == "loaded 2.0 64x36 0+0");
+  }
+
+  TEST_CASE("a codec the simulated TV has no decoder for fails as on a TV") {
+    Fixture fixture;
+    setenv("RN_WEBOS_SIMULATOR_REFUSED_CODECS", "truehd,rawvideo", 1);
+    REQUIRE(fixture.load(fixture.green.path()));
+    unsetenv("RN_WEBOS_SIMULATOR_REFUSED_CODECS");
+    CHECK(fixture.listener.lines.front() == "failed: The TV cannot open the source: video codec not supported (201)");
     fixture.listener.lines.clear();
     REQUIRE(fixture.load(fixture.green.path()));
     CHECK(fixture.listener.lines.front() == "loaded 2.0 64x36 0+0");

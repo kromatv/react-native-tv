@@ -44,6 +44,7 @@ import {
   stopSimulator,
 } from '../simulator/simulator.ts';
 import { cleanSimulatorRuntimes } from '../simulator/simulator-runtime.ts';
+import { TV_MODEL_YEARS, tvEnvironment } from '../simulator/tv-profile.ts';
 import { openInBrowser, startViewer } from '../simulator/viewer.ts';
 import { buildForSimulator, packForSimulator, runInSimulator } from './simulator-run.ts';
 import { printSimulatorStatus } from './simulator-status.ts';
@@ -84,6 +85,11 @@ const OPTIONS = {
     type: 'string',
     placeholder: '<size>',
     description: `run, restart: the screen the app gets, ${SCREEN_SIZES[0]} as on a UHD TV or ${SCREEN_SIZES[1]} as on a Full HD TV (default: the instance's last, else ${SCREEN_SIZES[0]})`,
+  },
+  tv: {
+    type: 'string',
+    placeholder: '<year>',
+    description: `run, restart: behave as an LG TV of this model year, from ${TV_MODEL_YEARS.at(0)} to ${TV_MODEL_YEARS.at(-1)}: a TV's speed, its webOS version and codecs (default: a recent TV at this computer's speed)`,
   },
   'no-logs': {
     type: 'boolean',
@@ -301,6 +307,7 @@ const ACTIONS: Readonly<Record<string, Action>> = {
         return startApp(task, instance, {
           launchParams: launchParams(flags.params),
           screen: screenSize(flags.screen),
+          tv: tvEnvironment(flags.tv),
         });
       },
       (pid) => `pid ${pid}`,

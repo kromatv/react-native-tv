@@ -3,6 +3,7 @@ import { captureProcessOutput } from '../fakes.fixtures.ts';
 import * as machine from '../simulator/machine.ts';
 import * as simulator from '../simulator/simulator.ts';
 import * as runtimes from '../simulator/simulator-runtime.ts';
+import { tvEnvironment } from '../simulator/tv-profile.ts';
 import * as viewer from '../simulator/viewer.ts';
 import { simulatorCommand } from './simulator.ts';
 import * as simulatorRun from './simulator-run.ts';
@@ -123,13 +124,15 @@ describe('rn-webos simulator', () => {
   });
 
   it('restarts and relaunches the app with launch parameters', async () => {
-    await simulate('restart', '--params', '{ "contentTarget": "app://a" }', '--screen', '1280x720');
+    const params = '{ "contentTarget": "app://a" }';
+    await simulate('restart', '--params', params, '--screen', '1280x720', '--tv', '2019');
     await simulate('relaunch', '--params', '{"contentTarget":"app://b"}');
     await simulate('relaunch');
 
     expect(simulator.startApp).toHaveBeenCalledWith(expect.anything(), expect.anything(), {
       launchParams: '{"contentTarget":"app://a"}',
       screen: '1280x720',
+      tv: tvEnvironment('2019'),
     });
     const relaunches = vi.mocked(simulator.sendControl).mock.calls.map((call) => call.slice(2));
     expect(relaunches).toEqual([

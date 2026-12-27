@@ -164,4 +164,22 @@ TEST_CASE("busyTime adds up how long tasks ran while measured") {
   CHECK(queue.busyTime() >= 10ms);
 }
 
+TEST_CASE("busyTime counts a task that was running when measuring started") {
+  TaskQueueThread queue("test-busy");
+  std::promise<void> started;
+  std::promise<void> finish;
+  queue.runOnQueue([&] {
+    started.set_value();
+    finish.get_future().wait();
+  });
+  started.get_future().wait();
+
+  queue.setMeasured(true);
+  std::this_thread::sleep_for(10ms);
+  const auto busy = queue.busyTime();
+  finish.set_value();
+
+  CHECK(busy >= 10ms);
+}
+
 } // namespace rnwebos

@@ -374,8 +374,10 @@ Both report the position every 200 ms, and both planes are composited under
 the scene with `SkBlendMode::kDstOver`, so the picture shows only where the
 app left its pixels transparent, as the TV's plane does. `MpvPlayer` takes the
 three headers the TV takes and draws the selected subtitles in the picture, as
-the pipeline does. It decodes what FFmpeg decodes, which is more than any TV:
-a codec or a container that plays here can still fail on a set. A fake
+the pipeline does. It fails with error 200 or 201 of section 4 on the codecs
+`simulator run --tv <year>` has no decoder for: those section 3 does not list,
+Opus before TV 24 and AV1 before 5.0. Beyond them it decodes what FFmpeg
+decodes, so a container that plays here can still fail on a set. A fake
 `com.webos.media` exists in the tests alone, where it replays the JSON of
 section 4 to `LunaMediaPlayer`.
 

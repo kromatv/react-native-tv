@@ -2,6 +2,8 @@
 
 #include "../logging/Log.h"
 
+#include <string_view>
+
 namespace rnwebos {
 
 namespace {
@@ -29,28 +31,9 @@ void assignString(std::string &field, const folly::dynamic &object, const char *
   if (!text.empty() && text.size() <= kMaxFieldBytes) field = text;
 }
 
-} // namespace
-
-DeviceProfile readDeviceProfile(const EnvironmentLookup &environment) {
-  return DeviceProfile{
-      .modelName = valueOr(environment, "RN_WEBOS_MODEL_NAME", "LG TV"),
-      .platformVersion = valueOr(environment, "RN_WEBOS_PLATFORM_VERSION", "unknown"),
-      .buildString = valueOr(environment, "RN_WEBOS_BUILD", "unknown"),
-      .screenWidth = 1920,
-      .screenHeight = 1080,
-      .locale = valueOr(environment, "RN_WEBOS_LOCALE", ""),
-  };
-}
-
-bool applySystemInfo(DeviceProfile &profile, const folly::dynamic &reply) {
-  if (!succeeded(reply)) return false;
-  assignString(profile.modelName, reply, "modelName");
-  assignString(profile.platformVersion, reply, "sdkVersion");
-  assignString(profile.buildString, reply, "firmwareVersion");
-  // The TV gives no panel size here, only whether the panel is Ultra HD
-  // (docs/reference/webos-tv-platform.md, section 6).
-  std::string uhd;
-  assignString(uhd, reply, "UHD");
+// The TV gives no panel size, only whether the panel is Ultra HD
+// (docs/reference/webos-tv-platform.md, section 6).
+void applyUltraHd(DeviceProfile &profile, std::string_view uhd) {
   if (uhd == "true") {
     profile.panelWidth = 3840;
     profile.panelHeight = 2160;
@@ -58,6 +41,31 @@ bool applySystemInfo(DeviceProfile &profile, const folly::dynamic &reply) {
     profile.panelWidth = 1920;
     profile.panelHeight = 1080;
   }
+}
+
+} // namespace
+
+DeviceProfile readDeviceProfile(const EnvironmentLookup &environment) {
+  DeviceProfile profile{
+      .modelName = valueOr(environment, "RN_WEBOS_MODEL_NAME", "LG TV"),
+      .platformVersion = valueOr(environment, "RN_WEBOS_PLATFORM_VERSION", "unknown"),
+      .buildString = valueOr(environment, "RN_WEBOS_BUILD", "unknown"),
+      .screenWidth = 1920,
+      .screenHeight = 1080,
+      .locale = valueOr(environment, "RN_WEBOS_LOCALE", ""),
+  };
+  applyUltraHd(profile, valueOr(environment, "RN_WEBOS_UHD", ""));
+  return profile;
+}
+
+bool applySystemInfo(DeviceProfile &profile, const folly::dynamic &reply) {
+  if (!succeeded(reply)) return false;
+  assignString(profile.modelName, reply, "modelName");
+  assignString(profile.platformVersion, reply, "sdkVersion");
+  assignString(profile.buildString, reply, "firmwareVersion");
+  std::string uhd;
+  assignString(uhd, reply, "UHD");
+  applyUltraHd(profile, uhd);
   return true;
 }
 

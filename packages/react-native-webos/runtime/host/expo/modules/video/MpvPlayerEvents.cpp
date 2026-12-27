@@ -1,5 +1,6 @@
+#include "LunaMediaEvents.h"
+#include "MpvCodecs.h"
 #include "MpvPlayer.h"
-
 #include "PlayerLog.h"
 
 #include <algorithm>
@@ -110,7 +111,7 @@ void MpvPlayer::changed(std::uint64_t topic, bool value) {
 }
 
 void MpvPlayer::fileLoaded() {
-  if (!current_) return;
+  if (!current_ || refused()) return;
   loaded_ = true;
   file_ = mpvMediaOf(api_, player_);
   playerLog(number_, std::format("mpv opened the source, {} s", decimal(file_.media.duration, 1)));
@@ -118,6 +119,14 @@ void MpvPlayer::fileLoaded() {
   listener_.backendLoaded(file_.media);
   buffered_ = mpvNumber(api_, player_, "demuxer-cache-time");
   reportPosition();
+}
+
+bool MpvPlayer::refused() {
+  const int error = refusedCodecError(api_, player_);
+  if (error == 0) return false;
+  unload();
+  listener_.backendFailed("The TV cannot open the source: " + describeMediaError(error, {}));
+  return true;
 }
 
 void MpvPlayer::fileEnded(const mpv::EndFileEvent &end) {
@@ -131,7 +140,7 @@ void MpvPlayer::fileEnded(const mpv::EndFileEvent &end) {
 }
 
 void MpvPlayer::videoReconfigured() {
-  if (!loaded_) return;
+  if (!loaded_ || refused()) return;
   const auto width = static_cast<int>(mpvNumber(api_, player_, "dwidth"));
   const auto height = static_cast<int>(mpvNumber(api_, player_, "dheight"));
   auto &video = file_.media.video;

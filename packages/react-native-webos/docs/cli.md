@@ -649,6 +649,7 @@ VM; later runs rebuild only what changed.
 ```sh
 rn-webos simulator run --gui           # build, bundle, start, open the live screen
 rn-webos simulator run --dev-server http://localhost:8081  # load the bundle from `expo start` instead
+rn-webos simulator run --tv 2021       # at a TV's speed, with a 2021 TV's version and codecs
 rn-webos simulator key Down Enter      # press remote keys
 rn-webos simulator screenshot --out shot.png
 rn-webos simulator crash               # backtraces of the last native crash

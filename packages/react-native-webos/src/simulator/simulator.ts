@@ -6,6 +6,7 @@ import type { Task } from '../task.ts';
 import { guestRun, guestScript, guestSpawn } from './guest.ts';
 import { instanceEnv, type SimulatorInstance } from './instance.ts';
 import type { ScreenSize } from './screen-size.ts';
+import type { TvEnvironment } from './tv-profile.ts';
 
 /** A lifecycle event the simulator delivers to the app, as a TV would. */
 export type LifecycleCommand = 'pause' | 'resume' | 'exit';
@@ -25,6 +26,7 @@ export interface StartOptions {
   readonly launchParams?: string;
   /** Kept from the instance's last start when left out. */
   readonly screen?: ScreenSize;
+  readonly tv?: TvEnvironment;
 }
 
 /**
@@ -34,10 +36,10 @@ export interface StartOptions {
 export async function startApp(
   task: Task,
   instance: SimulatorInstance,
-  { launchParams, screen }: StartOptions = {},
+  { launchParams, screen, tv }: StartOptions = {},
 ): Promise<number> {
   const args = launchParams === undefined ? [] : [launchParams];
-  const env: Record<string, string> = { ...instanceEnv(instance) };
+  const env: Record<string, string> = { ...instanceEnv(instance), ...tv };
   if (screen !== undefined) env['RN_WEBOS_SIMULATOR_SCREEN'] = screen;
   const output = await guestRun(task, ['bash', guestScript('run'), ...args], env);
   return Number(output.trim().split('\n').at(-1));

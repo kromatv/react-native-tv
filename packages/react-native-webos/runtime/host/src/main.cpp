@@ -5,9 +5,11 @@
 #include "platform/LaunchParameters.h"
 #include "platform/MainLoop.h"
 #include "platform/TerminationSignals.h"
+#include "platform/TvSpeed.h"
 
 #include <SDL3/SDL.h>
 
+#include <cstdlib>
 #include <exception>
 #include <memory>
 #include <string>
@@ -15,6 +17,9 @@
 int main(int argc, char **argv) {
   using namespace rnwebos;
   blockTerminationSignals();
+#if RN_WEBOS_SIMULATOR
+  runAtTvSpeed(std::getenv("RN_WEBOS_SIMULATOR_SLOWNESS"));
+#endif
   // Without the Back policy the TV keeps the key and closes the app itself
   // (docs/reference/webos-window-input.md, section 2).
   SDL_SetHint(SDL_HINT_WEBOS_ACCESS_POLICY_KEYS_BACK, "true");
