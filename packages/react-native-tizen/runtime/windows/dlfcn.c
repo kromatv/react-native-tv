@@ -15,7 +15,7 @@ static void *kept(void *result) {
 
 void *dlopen(const char *name, int flags) {
   if (name == NULL) return kept(GetModuleHandleW(NULL));
-  return kept(flags & RTLD_NOLOAD ? GetModuleHandleA(name) : LoadLibraryA(name));
+  return kept((flags & RTLD_NOLOAD) != 0 ? GetModuleHandleA(name) : LoadLibraryA(name));
 }
 
 static void *symbolInAnyModule(const char *name) {

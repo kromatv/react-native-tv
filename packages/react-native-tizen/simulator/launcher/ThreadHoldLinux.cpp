@@ -7,6 +7,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#include <bit>
 #include <cerrno>
 #include <filesystem>
 #include <fstream>
@@ -24,7 +25,7 @@ constexpr long kNanosecondsPerSecond = 1'000'000'000;
 
 void waitOut(int, siginfo_t *info, void *) {
   const int before = errno;
-  const auto owed = static_cast<long>(reinterpret_cast<std::intptr_t>(info->si_value.sival_ptr));
+  const auto owed = static_cast<long>(std::bit_cast<std::intptr_t>(info->si_value.sival_ptr));
   timespec left{.tv_sec = owed / kNanosecondsPerSecond, .tv_nsec = owed % kNanosecondsPerSecond};
   while (nanosleep(&left, &left) != 0) continue;
   errno = before;
@@ -76,7 +77,7 @@ void ThreadHold::hold(nanoseconds time) const {
   info.si_code = SI_QUEUE;
   info.si_pid = getpid();
   info.si_uid = getuid();
-  info.si_value.sival_ptr = reinterpret_cast<void *>(static_cast<std::intptr_t>(time.count()));
+  info.si_value.sival_ptr = std::bit_cast<void *>(static_cast<std::intptr_t>(time.count()));
   syscall(SYS_rt_tgsigqueueinfo, getpid(), thread_, SIGRTMIN, &info);
 }
 
