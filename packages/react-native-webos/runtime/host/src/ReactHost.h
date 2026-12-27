@@ -97,6 +97,11 @@ class ReactHost final {
   void showFatalError(const ErrorReport &report);
   void setActive(bool isActive);
   void stopReactNative();
+#if RN_WEBOS_SIMULATOR
+  bool showsContent() const;
+  void openSimulatorControlOnceShown(std::chrono::steady_clock::time_point started);
+  void openSimulatorControl();
+#endif
 
   struct TvServices {
     std::unique_ptr<AppRegistration> registration;

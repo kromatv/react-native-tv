@@ -88,7 +88,7 @@ function spawnApp(
   }
 }
 
-/** Resolves once the app reads its control channel, which it makes when it is up. */
+/** Resolves once the app reads its control channel, which it makes once it shows something. */
 async function waitUntilUp(instance: SimulatorInstance, child: ChildProcess): Promise<number> {
   const { log } = instanceFiles(instance.name);
   let launchError: Error | null = null;

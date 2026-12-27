@@ -25,6 +25,7 @@ shared=(
   package.json
   bun.lock
   scripts/changed-packages.sh
+  scripts/check-screenshot.ts
   .github/workflows/ci.yml
   .github/workflows/package.yml
   .github/workflows/simulator-windows.yml

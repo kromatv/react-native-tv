@@ -252,9 +252,11 @@ jobs:
           simulator run --project example --no-logs
           simulator key Down
           simulator screenshot --out "$RUNNER_TEMP/example.png"
+          bun ../../scripts/check-screenshot.ts "$RUNNER_TEMP/example.png"
           simulator status
           simulator stop
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: simulator-screenshot-${{ inputs.package }}-macos
           path: ${{ runner.temp }}/example.png
