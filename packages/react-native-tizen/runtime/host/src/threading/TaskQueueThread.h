@@ -41,7 +41,8 @@ class TaskQueueThread final : public facebook::react::MessageQueueThread {
 
   bool isOnQueue() const;
 
-  /// Starts or stops adding up how long this thread's tasks run.
+  /// Starts or stops adding up how long this thread's tasks run, one already
+  /// running from now on.
   void setMeasured(bool measured);
 
   /// How long tasks have run while measured, in total, the running one so far included.
@@ -59,6 +60,7 @@ class TaskQueueThread final : public facebook::react::MessageQueueThread {
   std::deque<std::function<void()>> tasks_;
   bool quitting_{false};
   std::atomic<bool> measured_{false};
+  std::atomic<bool> running_{false};
   std::atomic<std::int64_t> busyNanos_{0};
   std::atomic<std::int64_t> runningSinceNanos_{0};
   std::jthread thread_;

@@ -1,7 +1,41 @@
 #!/usr/bin/env bash
 # Installs what the simulator builds and runs with. Run as root inside the VM;
-# it does nothing until this file changes.
+# it does nothing until this file changes. With --missing it installs nothing:
+# it prints the packages a Linux computer lacks, where it has dpkg to ask, all
+# of them or, with --missing run, the ones a runtime built elsewhere runs with.
 set -euo pipefail
+
+build_packages=(
+  clang lld cmake ninja-build pkg-config ccache git python3 gdb
+  libefl-all-dev libcurl4-openssl-dev
+  libx11-dev libxcomposite-dev libxdamage-dev libxfixes-dev libxrender-dev
+)
+run_packages=(
+  libelementary1 libevas1-engines-x libcurl4t64 libmpv2 libatomic1
+  libx11-6 libxcomposite1 libxdamage1 libxfixes3 libxrender1
+  xvfb xdotool x11-utils imagemagick
+  fonts-dejavu-core fonts-noto-core
+)
+# The VM's live screen, and its cores; elsewhere the kernel leaves those itself.
+vm_packages=(x11vnc novnc websockify systemd-coredump)
+
+missing_packages() {
+  local installed package
+  command -v dpkg-query >/dev/null || return 0
+  installed="$(dpkg-query -W -f '${Package} ${db:Status-Status}\n' "$@" 2>/dev/null || true)"
+  for package in "$@"; do
+    grep -qxF "$package installed" <<<"$installed" || printf '%s ' "$package"
+  done
+}
+
+if [[ "${1:-}" == --missing ]]; then
+  if [[ "${2:-all}" == run ]]; then
+    missing_packages "${run_packages[@]}"
+  else
+    missing_packages "${build_packages[@]}" "${run_packages[@]}"
+  fi
+  exit 0
+fi
 
 stamp=/var/lib/rn-tizen-simulator/provisioned
 fingerprint="$(sha256sum "${BASH_SOURCE[0]}" | cut -d ' ' -f 1)"
@@ -9,15 +43,8 @@ if [[ -f "$stamp" && "$(cat "$stamp")" == "$fingerprint" ]]; then exit 0; fi
 
 export DEBIAN_FRONTEND=noninteractive
 
-packages=(
-  clang lld cmake ninja-build pkg-config ccache git python3 gdb
-  libefl-all-dev libevas1-engines-x libcurl4-openssl-dev
-  xvfb matchbox-window-manager xdotool x11-utils imagemagick
-  x11vnc novnc websockify systemd-coredump
-  fonts-dejavu-core fonts-noto-core
-)
-
 apt-get update -q
-apt-get install -y -q --no-install-recommends "${packages[@]}"
+apt-get install -y -q --no-install-recommends \
+  "${build_packages[@]}" "${run_packages[@]}" "${vm_packages[@]}"
 mkdir -p "$(dirname "$stamp")"
 echo "$fingerprint" >"$stamp"

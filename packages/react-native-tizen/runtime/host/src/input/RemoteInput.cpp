@@ -21,7 +21,6 @@ Ecore_Window windowIdOf(Evas_Object *window) {
 
 RemoteInput::RemoteInput(Evas_Object *window, RemotePresses::EventHandler onEvent, RemotePresses::KeyFilter keyFilter)
     : window_(window),
-      windowId_(windowIdOf(window)),
       presses_(std::move(onEvent), std::move(keyFilter)),
       keyDown_(ecore_event_handler_add(ECORE_EVENT_KEY_DOWN, onKeyDown, this)),
       keyUp_(ecore_event_handler_add(ECORE_EVENT_KEY_UP, onKeyUp, this)) {
@@ -43,7 +42,8 @@ void RemoteInput::releaseAll() {
 }
 
 bool RemoteInput::isForWindow(const Ecore_Event_Key &key) const {
-  return windowId_ == 0 || key.event_window == windowId_ || key.window == windowId_;
+  const auto windowId = windowIdOf(window_);
+  return windowId == 0 || key.event_window == windowId || key.window == windowId;
 }
 
 Eina_Bool RemoteInput::onKeyDown(void *self, int, void *event) {

@@ -14,7 +14,8 @@ typedef enum {
 } system_info_error_e;
 
 /// The simulator answers as a 1920x1080 Tizen 9.0 TV named "Simulator", or at
-/// `$RN_TIZEN_SIMULATOR_SCREEN_SIZE` (such as `1280x720`) when set; a key it
+/// `$RN_TIZEN_SIMULATOR_SCREEN_SIZE` (such as `1280x720`) and with the version
+/// `$RN_TIZEN_SIMULATOR_PLATFORM_VERSION` (such as `6.0`) when set; a key it
 /// does not know is SYSTEM_INFO_ERROR_INVALID_PARAMETER, as on a TV.
 int system_info_get_platform_int(const char *key, int *value);
 

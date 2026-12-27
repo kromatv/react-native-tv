@@ -74,9 +74,9 @@ For an Expo app, Tizen is one more platform. The same project and the same
 - **No Tizen Studio tools at run time.** `rn-tizen` speaks sdb to the TV, signs
   `.tpk` and `.wgt` packages in TypeScript and finds TVs on the network in about
   five seconds. The same code is a Node API.
-- **A simulator.** The same runtime, built for aarch64 Linux, runs in a VM on
-  an Apple silicon Mac, with screenshots, remote keys and native backtraces. It
-  has no media player, so it plays no video.
+- **A simulator.** The same runtime, built for Linux, runs on a Linux computer
+  or in a VM on an Apple silicon Mac, with video, screenshots, remote keys and
+  native backtraces.
 
 ## Quick start
 
@@ -466,7 +466,7 @@ Known gaps:
 **Getting started**
 
 - [Quick start](#quick-start), above
-- [The simulator](simulator/README.md): a virtual TV on an Apple silicon Mac
+- [The simulator](simulator/README.md): a virtual TV on Linux or an Apple silicon Mac
 - [Tizen versions](docs/tizen-versions.md): which Samsung TVs a package
   reaches, and why the floor is 6.0
 - [Benchmarks](docs/benchmarks.md): the method and the raw results

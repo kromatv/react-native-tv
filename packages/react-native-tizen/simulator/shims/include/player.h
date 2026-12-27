@@ -1,8 +1,8 @@
 #pragma once
 
 /* The part of Tizen 9.0's media/player.h the host calls, with the rootstrap's
- * values. The simulator has no player: player_create fails, so a VideoPlayer
- * reports an error instead of drawing anything. */
+ * values. libmpv plays (src/player); where it is not installed player_create
+ * fails, and a VideoPlayer reports an error instead of drawing anything. */
 
 #include <errno.h>
 #include <stdbool.h>

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { captureProcessOutput } from '../fakes.fixtures.ts';
-import * as lima from '../simulator/lima.ts';
+import * as machine from '../simulator/machine.ts';
 import * as simulator from '../simulator/simulator.ts';
 import * as runtimes from '../simulator/simulator-runtime.ts';
 import * as viewer from '../simulator/viewer.ts';
@@ -8,13 +8,17 @@ import { simulatorCommand } from './simulator.ts';
 import * as simulatorRun from './simulator-run.ts';
 import * as status from './simulator-status.ts';
 
-vi.mock('../simulator/lima.ts', () => ({ requireLima: vi.fn(), deleteInstance: vi.fn() }));
+vi.mock('../simulator/machine.ts', () => ({
+  deleteMachine: vi.fn(),
+  requireMachine: vi.fn(),
+  requireRunningMachine: vi.fn(),
+}));
 vi.mock('../simulator/simulator.ts', () => ({
   crashReport: vi.fn(async () => 'thread 1\n'),
   openUrl: vi.fn(),
   pressKeys: vi.fn(),
+  pushFile: vi.fn(),
   printLog: vi.fn(),
-  requireRunningVm: vi.fn(),
   saveScreenshot: vi.fn(async (_instance: unknown, path: string) => path),
   sendControl: vi.fn(),
   sendLifecycle: vi.fn(),
@@ -28,7 +32,11 @@ vi.mock('../simulator/viewer.ts', () => ({
   startViewer: vi.fn(async () => 'http://127.0.0.1:6080/'),
   openInBrowser: vi.fn(),
 }));
-vi.mock('./simulator-run.ts', () => ({ runInSimulator: vi.fn(), prepareSimulator: vi.fn() }));
+vi.mock('./simulator-run.ts', () => ({
+  runInSimulator: vi.fn(),
+  buildForSimulator: vi.fn(),
+  packForSimulator: vi.fn(),
+}));
 vi.mock('./simulator-status.ts', () => ({ printSimulatorStatus: vi.fn() }));
 vi.mock('../perf/watch-perf.ts', () => ({ watchPerf: vi.fn(async () => []) }));
 
@@ -60,8 +68,8 @@ describe('rn-tizen simulator', () => {
     );
   });
 
-  it('checks for Lima before it acts', async () => {
-    vi.mocked(lima.requireLima).mockImplementationOnce(() => {
+  it('checks what this computer can run before it acts', async () => {
+    vi.mocked(machine.requireMachine).mockImplementationOnce(() => {
       throw new Error('Lima is not installed');
     });
 
@@ -72,7 +80,7 @@ describe('rn-tizen simulator', () => {
   it('presses keys on the chosen instance, in order', async () => {
     await simulate('key', 'Down', 'Enter', '--instance', 'ts');
 
-    expect(simulator.requireRunningVm).toHaveBeenCalled();
+    expect(machine.requireRunningMachine).toHaveBeenCalled();
     expect(simulator.pressKeys).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ name: 'ts' }),
@@ -125,6 +133,17 @@ describe('rn-tizen simulator', () => {
       'voice',
       '{"type":"pause"}',
     );
+  });
+
+  it("copies a file into the app's data, given where it goes", async () => {
+    await simulate('push', 'session.json', 'my-app/session.json');
+
+    expect(simulator.pushFile).toHaveBeenCalledWith(
+      expect.anything(),
+      '/app/session.json',
+      'my-app/session.json',
+    );
+    await expect(simulate('push', 'session.json')).rejects.toThrow('where it goes');
   });
 
   it('asks open-url for its URL', async () => {
@@ -184,16 +203,22 @@ describe('rn-tizen simulator', () => {
   it('deletes the VM', async () => {
     await simulate('delete');
 
-    expect(lima.deleteInstance).toHaveBeenCalled();
+    expect(machine.deleteMachine).toHaveBeenCalled();
   });
 
-  it('hands run, build and status to their own modules', async () => {
+  it('hands run, build, pack and status to their own modules', async () => {
     await simulate('run', '--no-logs');
     await simulate('build');
+    await simulate('pack', '--out', 'dist');
     await simulate('status');
 
     expect(simulatorRun.runInSimulator).toHaveBeenCalled();
-    expect(simulatorRun.prepareSimulator).toHaveBeenCalled();
+    expect(simulatorRun.buildForSimulator).toHaveBeenCalled();
+    expect(simulatorRun.packForSimulator).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ out: 'dist' }),
+      context,
+    );
     expect(status.printSimulatorStatus).toHaveBeenCalled();
   });
 

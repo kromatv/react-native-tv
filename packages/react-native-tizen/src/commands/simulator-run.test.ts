@@ -9,11 +9,21 @@ import { listenForLogs, type LogServer } from '../logs/log-server.ts';
 import { devServerBundleStep } from '../package/dev-server-bundle.ts';
 import { bundleStep, appSetupSteps } from '../pipeline/package-steps.ts';
 import { simulatorInstance } from '../simulator/instance.ts';
-import { ensureVm, hostAddress, startApp } from '../simulator/simulator.ts';
-import { buildSimulatorRuntime } from '../simulator/simulator-runtime.ts';
+import { ensureMachine, hostAddress } from '../simulator/machine.ts';
+import { startApp } from '../simulator/simulator.ts';
+import {
+  compileSimulatorRuntime,
+  packSimulatorRuntime,
+  readySimulatorRuntime,
+} from '../simulator/prebuilt-runtime.ts';
 import { stageApp } from '../simulator/stage-app.ts';
 import { openInBrowser, startViewer } from '../simulator/viewer.ts';
-import { prepareSimulator, runInSimulator } from './simulator-run.ts';
+import {
+  buildForSimulator,
+  packForSimulator,
+  prepareSimulator,
+  runInSimulator,
+} from './simulator-run.ts';
 
 const ROOT = '/work/app';
 
@@ -29,12 +39,16 @@ vi.mock('../package/dev-server-bundle.ts', () => ({ devServerBundleStep: vi.fn()
 vi.mock('../runtime/icu-data.ts', () => ({
   ensureIcuData: vi.fn(async () => '/cache/icudt77l.dat'),
 }));
-vi.mock('../simulator/simulator.ts', () => ({
-  ensureVm: vi.fn(async () => 'running'),
+vi.mock('../simulator/machine.ts', () => ({
+  ensureMachine: vi.fn(async () => 'running'),
   hostAddress: vi.fn(async () => '192.168.5.2'),
-  startApp: vi.fn(async () => 4242),
 }));
-vi.mock('../simulator/simulator-runtime.ts', () => ({ buildSimulatorRuntime: vi.fn() }));
+vi.mock('../simulator/simulator.ts', () => ({ startApp: vi.fn(async () => 4242) }));
+vi.mock('../simulator/prebuilt-runtime.ts', () => ({
+  compileSimulatorRuntime: vi.fn(),
+  packSimulatorRuntime: vi.fn(),
+  readySimulatorRuntime: vi.fn(),
+}));
 vi.mock('../simulator/stage-app.ts', () => ({ stageApp: vi.fn() }));
 vi.mock('../simulator/viewer.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../simulator/viewer.ts')>()),
@@ -56,7 +70,7 @@ beforeEach(() => {
   out = capturedOutput();
   reporter = new Reporter({ verbose: false, out, env: { NO_COLOR: '1' } });
   vi.mocked(loadAppProject).mockReturnValue(fakeApp(ROOT));
-  vi.mocked(buildSimulatorRuntime).mockResolvedValue('0123456789ab');
+  vi.mocked(readySimulatorRuntime).mockResolvedValue({ key: '0123456789ab', origin: 'built' });
   vi.mocked(bundleStep).mockResolvedValue({
     javascript: '/b/index.tizen.js',
     bytecode: '/b/index.tizen.hbc',
@@ -71,25 +85,51 @@ afterEach(() => {
 });
 
 describe('prepareSimulator', () => {
-  it('makes the VM ready and builds the runtime for the app', async () => {
+  it('makes the simulator ready and builds the runtime for the app', async () => {
     const prepared = await prepareSimulator(reporter, {}, context);
     await prepareSimulator(reporter, { bundle: 'app.hbc' }, context);
 
     expect(appSetupSteps).toHaveBeenCalledOnce();
     expect(prepared.runtime).toBe('0123456789ab');
-    expect(ensureVm).toHaveBeenCalled();
-    expect(out.text()).toContain('aarch64 Linux, 0123456789ab');
+    expect(ensureMachine).toHaveBeenCalled();
+    expect(out.text()).toContain('Linux, 0123456789ab');
   });
 
   it('notes when it waits for another build of the same runtime', async () => {
-    vi.mocked(buildSimulatorRuntime).mockImplementationOnce(async (_task, _app, onWait) => {
+    vi.mocked(readySimulatorRuntime).mockImplementationOnce(async (_task, _app, onWait) => {
       onWait();
-      return '';
+      return { key: '', origin: 'built' };
     });
 
     await prepareSimulator(reporter, {}, context);
 
     expect(out.text()).toContain('Another simulator build is running');
+  });
+});
+
+describe('buildForSimulator', () => {
+  it('compiles the runtime even where one is published', async () => {
+    vi.mocked(compileSimulatorRuntime).mockResolvedValue({ key: 'ba9876543210', origin: 'built' });
+
+    await buildForSimulator(reporter, {}, context);
+
+    expect(readySimulatorRuntime).not.toHaveBeenCalled();
+    expect(out.text()).toContain('Linux, ba9876543210');
+  });
+});
+
+describe('packForSimulator', () => {
+  it('writes the archive to --out, or says it is published already', async () => {
+    vi.mocked(packSimulatorRuntime).mockResolvedValueOnce('/work/app/dist/runtime.tar.gz');
+    vi.mocked(packSimulatorRuntime).mockResolvedValueOnce(null);
+
+    await packForSimulator(reporter, { out: 'dist' }, context);
+    await packForSimulator(reporter, {}, context);
+
+    const directories = vi.mocked(packSimulatorRuntime).mock.calls.map(([, , dir]) => dir);
+    expect(directories).toEqual([join(ROOT, 'dist'), ROOT]);
+    expect(out.text()).toContain('/work/app/dist/runtime.tar.gz');
+    expect(out.text()).toContain('published already');
   });
 });
 
@@ -111,7 +151,7 @@ describe('runInSimulator', () => {
     expect(server.close).toHaveBeenCalled();
   });
 
-  it('starts the bytecode --bundle names without bundling, and streams no logs with --no-logs', async () => {
+  it('starts the bytecode --bundle names and its assets without bundling, and streams no logs with --no-logs', async () => {
     await runInSimulator(
       reporter,
       { bundle: import.meta.filename, 'no-logs': true },
@@ -125,7 +165,7 @@ describe('runInSimulator', () => {
     expect(stageApp).toHaveBeenCalledWith(
       instance,
       expect.anything(),
-      { bytecode: import.meta.filename },
+      { bytecode: import.meta.filename, assetsDir: join(import.meta.dirname, 'assets') },
       null,
       expect.anything(),
     );

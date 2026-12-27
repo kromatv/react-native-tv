@@ -91,7 +91,11 @@ bool TaskQueueThread::isOnQueue() const {
 }
 
 void TaskQueueThread::setMeasured(bool measured) {
-  measured_.store(measured, std::memory_order_relaxed);
+  measured_ = measured;
+  if (!measured || !running_) return;
+  std::int64_t idle = 0;
+  runningSinceNanos_.compare_exchange_strong(idle, nowNanos());
+  if (!running_) runningSinceNanos_ = 0;
 }
 
 std::chrono::nanoseconds TaskQueueThread::busyTime() const {
@@ -111,9 +115,8 @@ std::optional<std::function<void()>> TaskQueueThread::nextTask() {
 }
 
 void TaskQueueThread::runMeasured(const std::function<void()> &task) {
-  const bool measured = measured_.load(std::memory_order_relaxed);
-  const auto started = measured ? nowNanos() : 0;
-  if (measured) runningSinceNanos_.store(started, std::memory_order_relaxed);
+  running_ = true;
+  if (measured_.load(std::memory_order_relaxed)) runningSinceNanos_ = nowNanos();
   try {
     task();
   } catch (const std::exception &error) {
@@ -121,10 +124,10 @@ void TaskQueueThread::runMeasured(const std::function<void()> &task) {
   } catch (...) {
     logUncaughtException(name_);
   }
-  if (measured) {
-    runningSinceNanos_.store(0, std::memory_order_relaxed);
-    busyNanos_.fetch_add(nowNanos() - started, std::memory_order_relaxed);
+  if (const auto since = runningSinceNanos_.exchange(0); since != 0) {
+    busyNanos_.fetch_add(nowNanos() - since, std::memory_order_relaxed);
   }
+  running_ = false;
 }
 
 void TaskQueueThread::run() {

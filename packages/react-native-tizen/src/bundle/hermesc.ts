@@ -4,13 +4,14 @@ import { findPackage, type ResolvedPackage } from '../app/app-packages.ts';
 import type { Task } from '../task.ts';
 import { ensureHermesHostCompilers } from '../runtime/hermes-host.ts';
 
-const PREBUILT_DIR: Partial<Record<NodeJS.Platform, string>> = {
-  darwin: 'osx-bin',
-  linux: 'linux64-bin',
+const PREBUILT_DIR: Readonly<Record<string, string>> = {
+  'darwin arm64': 'osx-bin',
+  'darwin x64': 'osx-bin',
+  'linux x64': 'linux64-bin',
 };
 
 function prebuiltHermesc(reactNative: ResolvedPackage): string | null {
-  const dir = PREBUILT_DIR[process.platform];
+  const dir = PREBUILT_DIR[`${process.platform} ${process.arch}`];
   const compiler = findPackage(reactNative.dir, 'hermes-compiler');
   if (dir === undefined || compiler === null) return null;
   const hermesc = join(compiler.dir, 'hermesc', dir, 'hermesc');

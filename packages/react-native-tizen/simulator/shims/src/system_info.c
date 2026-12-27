@@ -18,7 +18,6 @@ static const StringFeature kStrings[] = {
     {"http://tizen.org/system/model_name", "Simulator"},
     {"http://tizen.org/system/manufacturer", "react-native-tizen"},
     {"http://tizen.org/system/platform.name", "Tizen"},
-    {"http://tizen.org/feature/platform.version", "9.0"},
     {"http://tizen.org/feature/profile", "tv"},
     {"http://tizen.org/system/build.string", "rn-tizen-simulator"},
 };
@@ -57,13 +56,21 @@ int system_info_get_platform_int(const char *key, int *value) {
   return SYSTEM_INFO_ERROR_INVALID_PARAMETER;
 }
 
+static const char *platformVersion(void) {
+  const char *configured = getenv("RN_TIZEN_SIMULATOR_PLATFORM_VERSION");
+  return configured != NULL && configured[0] != '\0' ? configured : "9.0";
+}
+
+static int answer(const char *text, char **value) {
+  *value = strdup(text);
+  return *value != NULL ? SYSTEM_INFO_ERROR_NONE : SYSTEM_INFO_ERROR_OUT_OF_MEMORY;
+}
+
 int system_info_get_platform_string(const char *key, char **value) {
   if (key == NULL || value == NULL) return SYSTEM_INFO_ERROR_INVALID_PARAMETER;
+  if (strcmp(key, "http://tizen.org/feature/platform.version") == 0) return answer(platformVersion(), value);
   for (size_t i = 0; i < sizeof kStrings / sizeof kStrings[0]; ++i) {
-    if (strcmp(kStrings[i].key, key) == 0) {
-      *value = strdup(kStrings[i].value);
-      return *value != NULL ? SYSTEM_INFO_ERROR_NONE : SYSTEM_INFO_ERROR_OUT_OF_MEMORY;
-    }
+    if (strcmp(kStrings[i].key, key) == 0) return answer(kStrings[i].value, value);
   }
   return SYSTEM_INFO_ERROR_INVALID_PARAMETER;
 }

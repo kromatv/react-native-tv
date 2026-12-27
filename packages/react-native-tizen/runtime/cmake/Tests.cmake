@@ -39,6 +39,7 @@ function(rn_tizen_add_host_tests target)
   target_compile_options(${target} PRIVATE -Wno-error)
   target_link_options(${target} PRIVATE "-Wl,--gc-sections")
   add_test(NAME ${target} COMMAND ${target})
+  set_tests_properties(${target} PROPERTIES ENVIRONMENT RN_TIZEN_SIMULATOR_PLAYER=none)
 
   if(RN_TIZEN_COVERAGE)
     set(_instrument -fprofile-instr-generate -fcoverage-mapping)

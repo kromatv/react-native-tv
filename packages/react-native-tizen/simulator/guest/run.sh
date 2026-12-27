@@ -38,10 +38,7 @@ start_display() {
     echo "$DISPLAY" >"$DISPLAY_FILE"
     wait_for_display
   fi
-  # Elementary stops drawing a window no window manager has shown (it stays
-  # "withdrawn"); a TV's compositor shows and focuses the app the same way.
-  start_daemon "$WM_PID_FILE" "$INSTANCE_DIR/wm.log" \
-    matchbox-window-manager -use_titlebar no -use_cursor no
+  start_daemon "$COMPOSITOR_PID_FILE" "$INSTANCE_DIR/compositor.log" "$COMPOSITOR"
 }
 
 wait_for_window() {
@@ -63,8 +60,8 @@ wait_for_window() {
   exit 1
 }
 
-if [[ ! -x "$LAUNCHER" ]]; then
-  echo "No launcher at $LAUNCHER: run \`rn-tizen simulator run$INSTANCE_FLAG\` from the app first." >&2
+if [[ ! -x "$LAUNCHER" || ! -x "$COMPOSITOR" ]]; then
+  echo "No simulator in $RUNTIME_BUILD_DIR: run \`rn-tizen simulator run$INSTANCE_FLAG\` from the app first." >&2
   exit 1
 fi
 touch "$RUNTIME_BUILD_DIR/$RUNTIME_USED_FILE"
@@ -78,6 +75,9 @@ start_display
 rm -f "$CONTROL_FIFO"
 mkfifo -m 600 "$CONTROL_FIFO"
 ulimit -c unlimited
+# A kernel that writes a core to the crashed program's directory leaves it here.
+cd "$INSTANCE_DIR"
+rm -f core core.*
 start_daemon "$APP_PID_FILE" "$APP_LOG" "$LAUNCHER" "$APP_DIR" "$CONTROL_FIFO"
 wait_for_window
 cat "$APP_PID_FILE"

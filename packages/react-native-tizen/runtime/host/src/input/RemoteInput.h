@@ -33,7 +33,6 @@ class RemoteInput final {
   bool isForWindow(const Ecore_Event_Key &key) const;
 
   Evas_Object *window_;
-  Ecore_Window windowId_;
   RemotePresses presses_;
   Ecore_Event_Handler *keyDown_;
   Ecore_Event_Handler *keyUp_;

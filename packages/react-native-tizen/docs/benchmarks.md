@@ -3,7 +3,8 @@
 What react-native-tizen costs on a real TV: how long a cold start takes to
 draw, the frame rate of a long list and of a native-driver animation, the
 memory the app holds, and the size of its package. Every number here was
-measured on the TV below with the commands below. None is estimated.
+measured on the TV below with the commands below, except the simulator's, which
+say so. None is estimated.
 
 ## Device and build
 
@@ -107,6 +108,30 @@ were left out.
 At one row every 50 ms the JavaScript thread is busy the whole time, and about
 one frame a second drops. During the animation the JavaScript thread is idle:
 the native driver runs it on the main loop.
+
+### The simulator at a TV's speed
+
+`rn-tizen simulator run --tv 2024` slows the simulator to this TV. The bench
+screen ran on it for 6 to 7 s a phase, on a cloud machine with four 2.3 GHz Xeon
+cores and no GPU, with `rn-tizen simulator perf`:
+
+| Phase | | Frames/s | Dropped | JavaScript thread busy | Main loop busy |
+|---|---|---|---|---|---|
+| Focus every 200 ms | TV | 54.1 | 0.2 a second | 58% | 40% |
+| | `--tv 2024` | 49.7 | 0 to 0.3 a second | 56% | 13% |
+| | without `--tv` | 60.0 | 0 | 4% | 2% |
+| Focus every 50 ms | TV | 52.9 | 1.2 a second | 100% | 45% |
+| | `--tv 2024` | 45.7 | 1.1 a second | always busy | 22% |
+| | without `--tv` | 60.0 | 0 | 20% | 5% |
+| Animation | TV | 49.9 | 0 | 0.2% | 10% |
+| | `--tv 2024` | 50.1 | 0.2 a second | 0.5% | 3% |
+| | without `--tv` | 60.0 | 0 | 0.1% | 1% |
+
+Two figures set the speed: the JavaScript thread 9.5 times slower than on that
+machine, the main loop 7 times. The JavaScript load and the dropped frames are
+the TV's. The main loop is less busy than the TV's, whose loop also feeds a GPU:
+at 12 times, which brings it closer, the slowest render of a second took 24 to
+41 ms and the list dropped a frame a second where the TV drops one every five.
 
 ### The same screen as a Tizen web app
 

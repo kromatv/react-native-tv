@@ -19,6 +19,7 @@ const config: TizenAppConfig = {
   platform: undefined,
   icon: undefined,
   locales: ['en'],
+  simulatorRuntimes: undefined,
   features: {
     voice: null,
     preview: null,

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FixableError } from '../errors.ts';
-import { downloadVerified } from './download.ts';
+import { downloadIfPublished, downloadVerified, isPublished } from './download.ts';
 
 const URL = 'https://example.org/archive.tar.gz';
 const BODY = 'archive bytes';
@@ -86,5 +86,47 @@ describe('downloadVerified', () => {
     await downloadVerified(URL, DIGEST, destination);
 
     expect(readFileSync(destination, 'utf8')).toBe(BODY);
+  });
+});
+
+describe('isPublished', () => {
+  it.each([
+    [200, true],
+    [404, false],
+  ])('for HTTP %s is %s', async (status, published) => {
+    serve(status, BODY);
+
+    expect(await isPublished(URL)).toBe(published);
+  });
+
+  it('fails on any other answer', async () => {
+    serve(503, null);
+
+    await expect(isPublished(URL)).rejects.toThrow('HTTP 503');
+  });
+});
+
+describe('downloadIfPublished', () => {
+  it('saves the file and says so', async () => {
+    serve(200, BODY);
+
+    expect(await downloadIfPublished(URL, destination)).toBe(true);
+    expect(readFileSync(destination, 'utf8')).toBe(BODY);
+    expect(readdirSync(join(dir, 'downloads'))).toEqual(['archive.tar.gz']);
+  });
+
+  it('saves nothing where nothing is published', async () => {
+    serve(404, 'Not Found');
+
+    expect(await downloadIfPublished(URL, destination)).toBe(false);
+    expect(existsSync(destination)).toBe(false);
+  });
+
+  it('fails on any other answer, and on no network', async () => {
+    serve(500, null);
+    await expect(downloadIfPublished(URL, destination)).rejects.toThrow('HTTP 500');
+
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('getaddrinfo ENOTFOUND')));
+    await expect(downloadIfPublished(URL, destination)).rejects.toBeInstanceOf(FixableError);
   });
 });

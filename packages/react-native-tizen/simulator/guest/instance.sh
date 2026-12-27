@@ -1,6 +1,6 @@
 # shellcheck shell=bash disable=SC2034
-# One instance: its own screen, window manager, app, staging directory and
-# viewer. The CLI names it and derives its display and ports. Sourced, never run.
+# One instance: its own screen, compositor, app, staging directory and viewer.
+# The CLI names it and derives its display and ports. Sourced, never run.
 # shellcheck source=SCRIPTDIR/env.sh
 source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 
@@ -18,13 +18,14 @@ INSTANCE_FLAG=""
 INSTANCE_DIR="$INSTANCES_DIR/$INSTANCE"
 RUNTIME_BUILD_DIR="$(instance_runtime_dir "$INSTANCE_DIR")"
 LAUNCHER="$(launcher_in "$RUNTIME_BUILD_DIR")"
+COMPOSITOR="$(compositor_in "$RUNTIME_BUILD_DIR")"
 APP_DIR="$INSTANCE_DIR/app"
 APP_LOG="$INSTANCE_DIR/app.log"
 APP_PID_FILE="$INSTANCE_DIR/app.pid"
 CONTROL_FIFO="$INSTANCE_DIR/control"
 DISPLAY_FILE="$INSTANCE_DIR/display"
 XVFB_PID_FILE="$INSTANCE_DIR/xvfb.pid"
-WM_PID_FILE="$INSTANCE_DIR/wm.pid"
+COMPOSITOR_PID_FILE="$INSTANCE_DIR/compositor.pid"
 VNC_PID_FILE="$INSTANCE_DIR/vnc.pid"
 VIEWER_PID_FILE="$INSTANCE_DIR/viewer.pid"
 VIEWER_WEB_DIR="$INSTANCE_DIR/viewer"
