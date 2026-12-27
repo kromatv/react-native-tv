@@ -23,7 +23,9 @@ rn-webos simulator run --gui    # the same, and open the live screen and remote
 On Linux, the first `run` names the packages the computer lacks, with the
 `apt-get` command that installs them. On a Mac it creates the VM (Ubuntu 26.04,
 a few minutes). Then it compiles Skia and React Native, once, in about 20
-minutes. After that, `run` rebuilds only what changed and takes seconds. Ctrl+C
+minutes, unless the app names where its
+[runtimes are published](#runtimes-built-elsewhere): it downloads one in
+seconds. After that, `run` rebuilds only what changed and takes seconds. Ctrl+C
 stops printing logs; the app keeps running for the commands below.
 
 ## Headless or with a live screen

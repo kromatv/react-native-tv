@@ -32,7 +32,13 @@ export function requireMachine(): void {
   if (!guestIsHere()) requireLima();
 }
 
-async function requirePackages(task: Task, which: 'all' | 'run'): Promise<void> {
+type Packages = 'all' | 'run';
+
+function packagesOf(app: AppProject): Packages {
+  return app.config.simulatorRuntimes === undefined ? 'all' : 'run';
+}
+
+async function requirePackages(task: Task, which: Packages): Promise<void> {
   task.progress('packages');
   const output = await guestRun(task, ['bash', guestScript('provision'), '--missing', which]);
   const missing = output.trim();
@@ -58,9 +64,9 @@ function simulatorMounts(app: AppProject): MountParams {
   return { ProjectDir: root, CacheDir: cacheDir() };
 }
 
-async function provisionVm(task: Task): Promise<void> {
+async function provisionVm(task: Task, which: Packages): Promise<void> {
   task.progress('packages');
-  await guestRun(task, ['sudo', 'bash', guestScript('provision')]);
+  await guestRun(task, ['sudo', 'bash', guestScript('provision'), which]);
 }
 
 function mountsProject(state: InstanceState, projectDir: string): boolean {
@@ -93,7 +99,7 @@ async function ensureVm(task: Task, app: AppProject): Promise<MachinePreparation
     await createInstance(task, join(SIMULATOR_DIR, 'lima.yaml'), params);
     task.progress('booting');
     await startInstance(task);
-    await provisionVm(task);
+    await provisionVm(task, packagesOf(app));
     return 'created';
   }
   const mounted =
@@ -104,23 +110,27 @@ async function ensureVm(task: Task, app: AppProject): Promise<MachinePreparation
     task.progress('booting');
     await startInstance(task);
   }
-  await provisionVm(task);
+  await provisionVm(task, packagesOf(app));
   return running ? 'running' : 'started';
 }
 
-/** Fails with what to install where this computer lacks a package a runtime is compiled with. */
+/**
+ * Makes the packages a runtime is compiled with present: installs them in a
+ * Mac's VM, and fails with what to install where this computer lacks one.
+ */
 export async function requireBuildPackages(task: Task): Promise<void> {
   if (guestIsHere()) await requirePackages(task, 'all');
+  else await provisionVm(task, 'all');
 }
 
 /**
- * Makes the Linux the simulator runs on ready for `app`: a Mac needs the VM,
- * this computer its packages, without the compilers' where the app may run on
- * a runtime built elsewhere.
+ * Makes the Linux the simulator runs on ready for `app`: the VM of a Mac, or
+ * this computer's packages, without the compilers where the app may run on a
+ * runtime built elsewhere.
  */
 export async function ensureMachine(task: Task, app: AppProject): Promise<MachinePreparation> {
   if (!guestIsHere()) return ensureVm(task, app);
-  await requirePackages(task, app.config.simulatorRuntimes === undefined ? 'all' : 'run');
+  await requirePackages(task, packagesOf(app));
   return 'here';
 }
 
