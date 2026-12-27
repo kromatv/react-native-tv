@@ -105,7 +105,7 @@ The remote works as it does on Apple TV: <code>useTVEventHandler</code> gets eac
 <img alt="A laptop with a TV and its remote standing out of the screen" src="docs/readme/sim-day.webp" width="100%">
 </picture></p>
 <b>A TV on your computer</b><br>
-The simulators run the same runtime. LG's is a normal program on macOS, Linux and Windows; Samsung's runs on Linux, or in a virtual machine on an Apple silicon Mac. Drive either one by hand, from a script or in CI.
+The simulators run the same runtime, as normal programs on macOS, Linux and Windows. Drive either one by hand, from a script or in CI.
 </td>
 </tr>
 </table>
