@@ -24,6 +24,10 @@ namespace {
 
 constexpr auto kPressLength = std::chrono::milliseconds(60);
 
+constexpr auto kContentPoll = std::chrono::milliseconds(16);
+// An app may show nothing for as long as it likes, and is up all the same.
+constexpr auto kContentPatience = std::chrono::seconds(10);
+
 constexpr std::string_view kShift = "Shift+";
 constexpr SDL_Keymod kShiftDown = SDL_KMOD_LSHIFT;
 
@@ -180,16 +184,28 @@ void runCommand(const SimulatorControl::Host &host, std::string_view line) {
 std::unique_ptr<SimulatorControl> SimulatorControl::open(Host host) {
   const char *path = std::getenv("RN_WEBOS_SIMULATOR_CONTROL");
   if (path == nullptr || *path == '\0') return nullptr;
-  auto onLine = [host = std::make_shared<const Host>(std::move(host))](std::string line) {
-    runOnMainThread([host, line = std::move(line)] { runCommand(*host, line); });
-  };
-  if (auto channel = SimulatorChannel::open(path, std::move(onLine)); channel != nullptr) {
-    return std::unique_ptr<SimulatorControl>(new SimulatorControl(std::move(channel)));
-  }
-  log(LogLevel::Warning, std::string("Cannot make the simulator's control channel ") + path);
-  return nullptr;
+  auto control = std::unique_ptr<SimulatorControl>(new SimulatorControl(path, std::move(host)));
+  control->openOnceShown();
+  return control;
 }
 
-SimulatorControl::SimulatorControl(std::unique_ptr<SimulatorChannel> channel) : channel_(std::move(channel)) {}
+SimulatorControl::SimulatorControl(std::string path, Host host)
+    : path_(std::move(path)), host_(std::make_shared<const Host>(std::move(host))) {}
+
+SimulatorControl::~SimulatorControl() {
+  MainLoop::get().removeTimer(wait_);
+}
+
+void SimulatorControl::openOnceShown() {
+  if (host_->showsContent() || std::chrono::steady_clock::now() - started_ >= kContentPatience) return openChannel();
+  wait_ = MainLoop::get().addTimer(kContentPoll, [this] { openOnceShown(); });
+}
+
+void SimulatorControl::openChannel() {
+  channel_ = SimulatorChannel::open(path_, [host = host_](std::string line) {
+    runOnMainThread([host, line = std::move(line)] { runCommand(*host, line); });
+  });
+  if (channel_ == nullptr) log(LogLevel::Warning, "Cannot make the simulator's control channel " + path_);
+}
 
 } // namespace rnwebos

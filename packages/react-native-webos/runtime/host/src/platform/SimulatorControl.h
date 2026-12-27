@@ -1,9 +1,11 @@
 #pragma once
 
+#include "MainLoop.h"
 #include "SimulatorChannel.h"
 
 #include <folly/dynamic.h>
 
+#include <chrono>
 #include <functional>
 #include <memory>
 #include <string>
@@ -28,6 +30,8 @@ namespace rnwebos {
 class SimulatorControl final {
  public:
   struct Host {
+    /// Whether the app shows something yet, asked until it does.
+    std::function<bool()> showsContent;
     std::function<void()> pause;
     std::function<void()> resume;
     std::function<void()> exit;
@@ -37,13 +41,24 @@ class SimulatorControl final {
     std::function<void(const folly::dynamic &parameters)> relaunch;
   };
 
-  /// Makes the channel and starts reading it; null when the environment names none or it cannot be made.
+  /// Makes the channel and reads it once the app shows something, or has shown
+  /// nothing for ten seconds. Null when the environment names no channel.
   static std::unique_ptr<SimulatorControl> open(Host host);
+  ~SimulatorControl();
+
+  SimulatorControl(const SimulatorControl &) = delete;
+  SimulatorControl &operator=(const SimulatorControl &) = delete;
 
  private:
-  explicit SimulatorControl(std::unique_ptr<SimulatorChannel> channel);
+  SimulatorControl(std::string path, Host host);
+  void openOnceShown();
+  void openChannel();
 
-  const std::unique_ptr<SimulatorChannel> channel_;
+  const std::string path_;
+  const std::shared_ptr<const Host> host_;
+  const std::chrono::steady_clock::time_point started_{std::chrono::steady_clock::now()};
+  MainLoop::Id wait_{0};
+  std::unique_ptr<SimulatorChannel> channel_;
 };
 
 } // namespace rnwebos

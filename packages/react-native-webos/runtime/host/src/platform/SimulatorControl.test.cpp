@@ -44,22 +44,14 @@ struct ControlChannel {
   std::vector<TextEvent> texts;
   std::vector<std::string> calls;
   std::atomic<bool> exited{false};
+  bool showsContent{true};
   std::unique_ptr<SimulatorControl> control;
 
   ControlChannel() {
     fs::create_directories(directory);
     setenv(kEnvironment, fifo.c_str(), 1);
     MainLoop::get().setEventHandler([this](const SDL_Event &event) { record(event); });
-    control = SimulatorControl::open({
-        .pause = [this] { calls.emplace_back("pause"); },
-        .resume = [this] { calls.emplace_back("resume"); },
-        .exit = [this] { exited = true; },
-        .screenshot = [this](const std::string &path) { calls.push_back("screenshot " + path); },
-        .window = [this](bool shown) { calls.emplace_back(shown ? "show" : "hide"); },
-        .openUrl = [this](const std::string &url) { calls.push_back("open-url " + url); },
-        .relaunch = [this](const folly::dynamic &parameters) { calls.push_back("relaunch " + folly::toJson(parameters)); },
-    });
-    REQUIRE(control != nullptr);
+    openControl();
   }
 
   ~ControlChannel() {
@@ -71,6 +63,20 @@ struct ControlChannel {
 
   ControlChannel(const ControlChannel &) = delete;
   ControlChannel &operator=(const ControlChannel &) = delete;
+
+  void openControl() {
+    control = SimulatorControl::open({
+        .showsContent = [this] { return showsContent; },
+        .pause = [this] { calls.emplace_back("pause"); },
+        .resume = [this] { calls.emplace_back("resume"); },
+        .exit = [this] { exited = true; },
+        .screenshot = [this](const std::string &path) { calls.push_back("screenshot " + path); },
+        .window = [this](bool shown) { calls.emplace_back(shown ? "show" : "hide"); },
+        .openUrl = [this](const std::string &url) { calls.push_back("open-url " + url); },
+        .relaunch = [this](const folly::dynamic &parameters) { calls.push_back("relaunch " + folly::toJson(parameters)); },
+    });
+    REQUIRE(control != nullptr);
+  }
 
   void record(const SDL_Event &event) {
     if (event.type == SDL_EVENT_TEXT_INPUT) {
@@ -107,10 +113,6 @@ TEST_CASE("SimulatorControl opens only the FIFO the environment names") {
 
   setenv(kEnvironment, "", 1);
   CHECK(SimulatorControl::open({}) == nullptr);
-
-  setenv(kEnvironment, "/nonexistent/rn-webos-control", 1);
-  CHECK(SimulatorControl::open({}) == nullptr);
-  unsetenv(kEnvironment);
 }
 
 TEST_CASE_FIXTURE(ControlChannel, "SimulatorControl runs pause, resume and open-url on the host, in the order written") {
@@ -136,7 +138,37 @@ TEST_CASE_FIXTURE(ControlChannel, "SimulatorControl opens again the FIFO a crash
   control.reset();
   REQUIRE(fs::is_fifo(fifo));
 
-  CHECK(SimulatorControl::open({}) != nullptr);
+  openControl();
+  send("pause\n");
+
+  CHECK(calls == std::vector<std::string>{"pause"});
+}
+
+TEST_CASE_FIXTURE(ControlChannel, "SimulatorControl opens its FIFO once the app shows something") {
+  control.reset();
+  fs::remove(fifo);
+  showsContent = false;
+
+  openControl();
+  scope.runFor(milliseconds(50));
+  CHECK_FALSE(fs::exists(fifo));
+
+  showsContent = true;
+  scope.runFor(milliseconds(50));
+  CHECK(fs::is_fifo(fifo));
+}
+
+TEST_CASE_FIXTURE(ControlChannel, "SimulatorControl opens no FIFO after its app is gone") {
+  control.reset();
+  fs::remove(fifo);
+  showsContent = false;
+  openControl();
+
+  control.reset();
+  showsContent = true;
+  scope.runFor(milliseconds(50));
+
+  CHECK_FALSE(fs::exists(fifo));
 }
 
 TEST_CASE_FIXTURE(ControlChannel, "SimulatorControl relaunches with a JSON object, an empty one without parameters, and with nothing else") {
