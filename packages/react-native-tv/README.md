@@ -1,4 +1,30 @@
-# @kromatv/react-native-tv
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kromatv/react-native-tv/main/docs/readme/wordmark-dark.svg">
+    <img alt="react-native-tv" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/docs/readme/wordmark-light.svg" width="400">
+  </picture>
+</p>
+
+<p align="center">
+  One React Native app, on Apple TV, Android TV, Samsung Tizen and LG webOS.
+</p>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@kromatv/react-native-tv"><img alt="npm" src="https://img.shields.io/npm/v/@kromatv/react-native-tv?label=npm&color=ff5212"></a>
+  <a href="https://github.com/kromatv/react-native-tv/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/kromatv/react-native-tv/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-6fa08b"></a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kromatv/react-native-tv/main/docs/readme/hero-night.webp">
+    <img alt="Four televisions on stands marked Android TV, webOS, Tizen and tvOS. All four show the same app, with the same tile in focus, and one remote lies in front of them" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/docs/readme/hero-day.webp" width="100%">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://kroma.tv"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kromatv/react-native-tv/main/docs/readme/made-by-dark.svg"><img alt="Made and maintained by KROMA" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/docs/readme/made-by-light.svg" height="19"></picture></a>
+</p>
 
 One setup for an Expo app on every TV. Apple TV and Android TV come from
 [react-native-tvos](https://github.com/react-native-tvos/react-native-tvos),
