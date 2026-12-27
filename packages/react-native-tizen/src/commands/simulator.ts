@@ -1,4 +1,4 @@
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { z } from 'zod';
 import { cacheDir } from '../cache-dir.ts';
 import {
@@ -32,6 +32,7 @@ import {
   openUrl,
   pressKeys,
   printLog,
+  pushFile,
   saveScreenshot,
   sendControl,
   sendLifecycle,
@@ -174,6 +175,19 @@ const ACTIONS: Readonly<Record<string, Action>> = {
       keys.join(' '),
     );
   },
+  push: (invocation) => {
+    const [source = '', path = ''] = requirePositionals(
+      invocation,
+      "a file and its path in the app's data, e.g. `push session.json my-app/session.json`",
+    );
+    if (path === '') throw new UsageError('push takes a file and where it goes', 'simulator');
+    return inRunningMachine(
+      invocation.reporter,
+      'Push',
+      () => pushFile(invocation.instance, resolve(invocation.context.cwd, source), path),
+      path,
+    );
+  },
   pause: ({ reporter, instance }) =>
     inRunningMachine(reporter, 'Pause', (task) => sendLifecycle(task, instance, 'pause')),
   resume: ({ reporter, instance }) =>
@@ -283,6 +297,7 @@ export const simulatorCommand: Command = {
     'rn-tizen simulator view                 open the live screen of the running app',
     'rn-tizen simulator screenshot --out shot.png',
     'rn-tizen simulator key Down Down Enter  Up Down Left Right Enter Back Exit Play Pause Stop ...',
+    "rn-tizen simulator push session.json my-app/session.json  copy a file into the app's data",
     'rn-tizen simulator pause                send the app to the background; resume brings it back',
     'rn-tizen simulator open-url myapp://item/42',
     'rn-tizen simulator tile myapp://item/42 open the app as a Smart Hub tile press does',

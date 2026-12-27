@@ -54,6 +54,7 @@ everything the tools inside print. Every action takes `--instance <name>` (see
 | `view` | Opens the live screen and remote of the running app. |
 | `screenshot [--out <file.png>]` | Saves the screen as a PNG and prints the path. Default `~/.cache/react-native-tizen/simulator/<instance>/screenshot.png`. |
 | `key <key>...` | Presses remote keys in order: `key Down Down Enter`. |
+| `push <file> <path>` | Copies a file into the app's data, where `expo-file-system` finds it at `Paths.document`: a session to start signed in, a database to start from. The app need not run; one that read the file already reads it again after `restart`. |
 | `pause`, `resume` | Sends the app to the background and back: `AppState` changes as on a TV. |
 | `open-url <url>` | Delivers a deep link, as the TV does when another app opens this one. |
 | `tile <url>` | Delivers a deep link as a Smart Hub preview tile press does: `SmartHubPreview.launchedFromTile` turns true. The simulator has no Smart Hub, so `SmartHubPreview.set` answers `published: false`. |

@@ -10,6 +10,7 @@ import {
   openUrl,
   pressKeys,
   printLog,
+  pushFile,
   saveScreenshot,
   sendControl,
   sendLifecycle,
@@ -87,6 +88,16 @@ describe('the guest scripts of an instance', () => {
 
     expect(await saveScreenshot(instance, path)).toBe(path);
     expect(readFileSync(path, 'utf8')).toBe('png');
+  });
+
+  it("copies a file into the app's data, and refuses one that is not there", async () => {
+    await pushFile(instance, import.meta.filename, 'my-app/session.json');
+
+    expect(guest.guestSpawn).toHaveBeenCalledWith(
+      ['bash', expect.stringMatching(/guest\/push\.sh$/), 'my-app/session.json'],
+      expect.objectContaining({ stdin: expect.objectContaining({ path: import.meta.filename }) }),
+    );
+    await expect(pushFile(instance, join(dir, 'missing'), 'a')).rejects.toThrow('does not exist');
   });
 
   it('presses keys, sends a lifecycle event and stops through the guest scripts', async () => {

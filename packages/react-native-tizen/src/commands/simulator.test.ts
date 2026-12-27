@@ -17,6 +17,7 @@ vi.mock('../simulator/simulator.ts', () => ({
   crashReport: vi.fn(async () => 'thread 1\n'),
   openUrl: vi.fn(),
   pressKeys: vi.fn(),
+  pushFile: vi.fn(),
   printLog: vi.fn(),
   saveScreenshot: vi.fn(async (_instance: unknown, path: string) => path),
   sendControl: vi.fn(),
@@ -132,6 +133,17 @@ describe('rn-tizen simulator', () => {
       'voice',
       '{"type":"pause"}',
     );
+  });
+
+  it("copies a file into the app's data, given where it goes", async () => {
+    await simulate('push', 'session.json', 'my-app/session.json');
+
+    expect(simulator.pushFile).toHaveBeenCalledWith(
+      expect.anything(),
+      '/app/session.json',
+      'my-app/session.json',
+    );
+    await expect(simulate('push', 'session.json')).rejects.toThrow('where it goes');
   });
 
   it('asks open-url for its URL', async () => {
