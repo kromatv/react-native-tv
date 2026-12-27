@@ -1,8 +1,13 @@
+import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import nodePath, { join } from 'node:path';
+import { thisSystem, type SimulatorSystem } from './system.ts';
 
 const LAUNCHER = 'rn-tizen-simulator';
-const LIBRARY_EXTENSION = process.platform === 'darwin' ? 'dylib' : 'so';
+const LIBRARY_EXTENSIONS: Partial<Record<NodeJS.Platform, string>> = {
+  darwin: 'dylib',
+  win32: 'dll',
+};
 
 /** The files and directories of one instance. */
 export interface InstanceFiles {
@@ -15,7 +20,7 @@ export interface InstanceFiles {
   readonly appCache: string;
   readonly log: string;
   readonly pid: string;
-  /** The FIFO the running app reads commands from. */
+  /** The FIFO, or Windows' named pipe, the running app reads commands from. */
   readonly control: string;
   /** Holds the key of the runtime the staged app runs on. */
   readonly runtime: string;
@@ -30,6 +35,13 @@ export function instancesDir(): string {
   return join(simulatorHome(), 'instances');
 }
 
+// Windows keeps every named pipe in one flat list of its own.
+function controlIn(dir: string): string {
+  if (process.platform !== 'win32') return join(dir, 'control');
+  const id = createHash('sha256').update(dir).digest('hex').slice(0, 16);
+  return String.raw`\\.\pipe\rn-tizen-simulator-` + id;
+}
+
 /** The files of the instance called `name`. */
 export function instanceFiles(name: string): InstanceFiles {
   const dir = join(instancesDir(), name);
@@ -41,9 +53,17 @@ export function instanceFiles(name: string): InstanceFiles {
     appCache: join(dir, 'cache'),
     log: join(dir, 'app.log'),
     pid: join(dir, 'app.pid'),
-    control: join(dir, 'control'),
+    control: controlIn(dir),
     runtime: join(dir, 'runtime'),
   };
+}
+
+/**
+ * `path` as the runtime takes it, written the way a TV writes one: on Windows,
+ * from the root of the drive the app starts on.
+ */
+export function runtimePath(path: string, { parse, sep } = nodePath): string {
+  return `/${path.slice(parse(path).root.length).replaceAll(sep, '/')}`;
 }
 
 export function buildsDir(): string {
@@ -69,12 +89,13 @@ export function licensesIn(dir: string): string {
   return join(dir, 'licenses');
 }
 
-/** The executable of the runtime build in `dir`. */
-export function launcherIn(dir: string): string {
-  return join(appBinariesIn(dir), LAUNCHER);
+/** The executable of the runtime build in `dir`, which runs on `system`. */
+export function launcherIn(dir: string, system: SimulatorSystem = thisSystem()): string {
+  return join(appBinariesIn(dir), system.platform === 'win32' ? `${LAUNCHER}.exe` : LAUNCHER);
 }
 
 /** The library with the runtime itself, in the runtime build in `dir`. */
 export function runtimeLibraryIn(dir: string): string {
-  return join(appBinariesIn(dir), `libreact-native-tizen.${LIBRARY_EXTENSION}`);
+  const extension = LIBRARY_EXTENSIONS[process.platform] ?? 'so';
+  return join(appBinariesIn(dir), `libreact-native-tizen.${extension}`);
 }

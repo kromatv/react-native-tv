@@ -6,6 +6,9 @@
 
 #include <pthread.h>
 #include <stdlib.h>
+#if defined(_WIN32)
+#include <malloc.h>
+#endif
 #include <string.h>
 
 #define ALIGNMENT 64
@@ -57,16 +60,31 @@ static Area areaOf(PlayerPlane *plane) {
   return area;
 }
 
+static uint32_t *newPixels(size_t size) {
+#if defined(_WIN32)
+  return _aligned_malloc(size, ALIGNMENT);
+#else
+  void *pixels = NULL;
+  return posix_memalign(&pixels, ALIGNMENT, size) == 0 ? pixels : NULL;
+#endif
+}
+
+static void freePixels(uint32_t *pixels) {
+#if defined(_WIN32)
+  _aligned_free(pixels);
+#else
+  free(pixels);
+#endif
+}
+
 static bool fit(Picture *picture, int width, int height) {
   if (picture->pixels != NULL && picture->width == width && picture->height == height) return true;
   int lines = (int)((width + PIXELS_PER_ALIGNMENT - 1) / PIXELS_PER_ALIGNMENT);
   int stride = lines * (int)PIXELS_PER_ALIGNMENT;
-  free(picture->pixels);
+  freePixels(picture->pixels);
   *picture = (Picture){.width = width, .height = height, .stride = stride};
-  void *pixels = NULL;
-  if (posix_memalign(&pixels, ALIGNMENT, (size_t)stride * (size_t)height * sizeof(uint32_t)) != 0) return false;
-  picture->pixels = pixels;
-  return true;
+  picture->pixels = newPixels((size_t)stride * (size_t)height * sizeof(uint32_t));
+  return picture->pixels != NULL;
 }
 
 static void show(PlayerPlane *plane) {
@@ -149,8 +167,8 @@ static void freePlane(PlayerPlane *plane) {
   pthread_mutex_destroy(&plane->drawing);
   pthread_mutex_destroy(&plane->mutex);
   pthread_cond_destroy(&plane->wake);
-  free(plane->drawn.pixels);
-  free(plane->shown.pixels);
+  freePixels(plane->drawn.pixels);
+  freePixels(plane->shown.pixels);
   free(plane);
 }
 

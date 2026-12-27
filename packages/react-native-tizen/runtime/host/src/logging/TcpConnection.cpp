@@ -79,4 +79,20 @@ bool sendAll(int socket, const void *data, std::size_t size) {
   return true;
 }
 
+std::size_t receiveSome(int socket, char *data, std::size_t size) {
+  while (true) {
+    const ssize_t received = recv(socket, data, size, 0);
+    if (received >= 0) return static_cast<std::size_t>(received);
+    if (errno != EINTR) return 0;
+  }
+}
+
+void shutDownTcp(int socket) {
+  shutdown(socket, SHUT_RDWR);
+}
+
+void closeTcp(int socket) {
+  close(socket);
+}
+
 } // namespace rntizen

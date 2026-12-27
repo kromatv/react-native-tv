@@ -7,8 +7,8 @@ import { lastLines } from '../exec.ts';
 import { SIMULATOR_DIR } from '../package-paths.ts';
 import { RUNTIME_CONFIG_FILE } from '../package/runtime-config.ts';
 import { simulatorCommandLine, type SimulatorInstance } from './instance.ts';
-import { instanceFiles, launcherIn, runtimeDir, type InstanceFiles } from './paths.ts';
-import { runningPid } from './running-app.ts';
+import { instanceFiles, launcherIn, runtimeDir, runtimePath, type InstanceFiles } from './paths.ts';
+import { runningPid, writeControl } from './running-app.ts';
 import { markRuntimeUsed, stagedRuntime } from './runtimes.ts';
 import { tvEnvironment, type TvEnvironment } from './tv-profile.ts';
 
@@ -25,9 +25,9 @@ function appEnvironment(files: InstanceFiles, tv: TvEnvironment): NodeJS.Process
     FONTCONFIG_FILE: FONT_CONFIG,
     ...process.env,
     ...tv,
-    RN_TIZEN_SIMULATOR_RESOURCE_DIR: files.app,
-    RN_TIZEN_SIMULATOR_DATA_DIR: files.appData,
-    RN_TIZEN_SIMULATOR_CACHE_DIR: files.appCache,
+    RN_TIZEN_SIMULATOR_RESOURCE_DIR: runtimePath(files.app),
+    RN_TIZEN_SIMULATOR_DATA_DIR: runtimePath(files.appData),
+    RN_TIZEN_SIMULATOR_CACHE_DIR: runtimePath(files.appCache),
   };
 }
 
@@ -48,9 +48,10 @@ function requireStaged(instance: SimulatorInstance, files: InstanceFiles): strin
 function spawnApp(launcher: string, files: InstanceFiles, env: NodeJS.ProcessEnv): ChildProcess {
   const log = openSync(files.log, 'w');
   try {
-    const child = spawn(launcher, [files.app, files.control], {
+    const child = spawn(launcher, [runtimePath(files.app), files.control], {
       cwd: files.dir,
       detached: true,
+      windowsHide: true,
       env,
       stdio: ['ignore', log, log],
     });
@@ -61,7 +62,7 @@ function spawnApp(launcher: string, files: InstanceFiles, env: NodeJS.ProcessEnv
   }
 }
 
-/** Resolves once the app reads its control FIFO, which it makes when it is up. */
+/** Resolves once the app reads its control channel, which it makes when it is up. */
 async function waitUntilUp(instance: SimulatorInstance, child: ChildProcess): Promise<number> {
   const { log } = instanceFiles(instance.name);
   let launchError: Error | null = null;
@@ -86,11 +87,17 @@ async function waitUntilUp(instance: SimulatorInstance, child: ChildProcess): Pr
   throw new FixableError(`The app is not up after ${START_TIMEOUT_MS / 1000} s`, `Its log: ${log}`);
 }
 
+// Windows has no SIGTERM: Node ends the process there and then.
+function askToEnd(instance: SimulatorInstance, pid: number): void {
+  if (process.platform === 'win32') writeControl(instance, 'exit');
+  else process.kill(pid, 'SIGTERM');
+}
+
 /** Stops the app of `instance`, if one runs. */
 export async function stopApp(instance: SimulatorInstance): Promise<void> {
   const pid = runningPid(instance);
   if (pid === null) return;
-  process.kill(pid, 'SIGTERM');
+  askToEnd(instance, pid);
   const deadline = Date.now() + STOP_TIMEOUT_MS;
   while (runningPid(instance) !== null && Date.now() < deadline) await sleep(POLL_MS);
   if (runningPid(instance) !== null) process.kill(pid, 'SIGKILL');
@@ -108,7 +115,7 @@ export async function startApp(
   const files = instanceFiles(instance.name);
   const launcher = requireStaged(instance, files);
   await stopApp(instance);
-  rmSync(files.control, { force: true });
+  if (process.platform !== 'win32') rmSync(files.control, { force: true });
   const child = spawnApp(launcher, files, appEnvironment(files, tv));
   if (child.pid !== undefined) writeFileSync(files.pid, `${child.pid}\n`);
   return waitUntilUp(instance, child);

@@ -4,12 +4,8 @@
 #include "RemoteKeys.h"
 #include "Screenshot.h"
 
-#include <fcntl.h>
-#include <sys/stat.h>
-#include <unistd.h>
+#include <Ecore.h>
 
-#include <array>
-#include <cerrno>
 #include <charconv>
 #include <chrono>
 #include <format>
@@ -20,7 +16,6 @@ namespace rntizen::simulator {
 
 namespace {
 
-constexpr std::size_t kMaxLine = 65536;
 constexpr std::chrono::milliseconds kPressLength{60};
 
 using HostText = std::unique_ptr<char, decltype(&rn_tizen_string_free)>;
@@ -64,46 +59,9 @@ void runVoice(rn_tizen_host *host, const std::string &json) {
 
 } // namespace
 
-std::unique_ptr<Control> Control::open(const std::string &path, rn_tizen_host *host) {
-  if (mkfifo(path.c_str(), S_IRUSR | S_IWUSR) != 0 && errno != EEXIST) {
-    logWarning("Cannot make the simulator control FIFO " + path);
-    return nullptr;
-  }
-  // Read and write, so the FIFO never reports end of file between two writers.
-  const int fifo = ::open(path.c_str(), O_RDWR | O_NONBLOCK | O_CLOEXEC);
-  if (fifo < 0) {
-    logWarning("Cannot open the simulator control FIFO " + path);
-    return nullptr;
-  }
-  return std::unique_ptr<Control>(new Control(fifo, host));
-}
-
-Control::Control(int fifo, rn_tizen_host *host)
-    : fifo_(fifo),
-      host_(host),
-      handler_(ecore_main_fd_handler_add(fifo, ECORE_FD_READ, onReadable, this, nullptr, nullptr)) {}
-
-// The FIFO stays open until the process ends: `rn-tizen simulator` takes an app
-// whose FIFO has no reader for one that is gone, and starts the next.
-Control::~Control() {
-  ecore_main_fd_handler_del(handler_);
-}
-
-Eina_Bool Control::onReadable(void *self, Ecore_Fd_Handler *) {
-  auto &control = *static_cast<Control *>(self);
-  std::array<char, 4096> buffer{};
-  const auto count = read(control.fifo_, buffer.data(), buffer.size());
-  if (count <= 0) return ECORE_CALLBACK_RENEW;
-  control.pending_.append(buffer.data(), static_cast<std::size_t>(count));
-  auto end = control.pending_.find('\n');
-  while (end != std::string::npos) {
-    const auto line = control.pending_.substr(0, end);
-    control.pending_.erase(0, end + 1);
-    if (!line.empty()) control.run(line);
-    end = control.pending_.find('\n');
-  }
-  if (control.pending_.size() > kMaxLine) control.pending_.clear();
-  return ECORE_CALLBACK_RENEW;
+Control::Control(const std::string &path, rn_tizen_host *host)
+    : host_(host), channel_(ControlChannel::open(path, [this](const std::string &line) { run(line); })) {
+  if (channel_ == nullptr) logWarning("Cannot make the simulator's control channel " + path);
 }
 
 void Control::run(const std::string &line) {

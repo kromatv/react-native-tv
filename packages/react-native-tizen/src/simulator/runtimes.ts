@@ -28,6 +28,9 @@ import { INSTANCE_NAME } from './instance.ts';
 import { RUNTIME_KEY } from './runtime-key.ts';
 import type { Task } from '../task.ts';
 import { FixableError } from '../errors.ts';
+import { tarProgram } from '../tar.ts';
+import { mingwStrip } from './llvm-mingw.ts';
+import type { SimulatorSystem } from './system.ts';
 
 const USED_FILE = '.rn-tizen-used';
 
@@ -97,7 +100,7 @@ export async function installRuntime(task: Task, key: string, archive: string): 
   mkdirSync(runtimesDir(), { recursive: true });
   const staging = mkdtempSync(join(runtimesDir(), '.install-'));
   try {
-    await task.run(['tar', '-xzf', archive, '-C', staging]);
+    await task.run([tarProgram(), '-xzf', archive, '-C', staging]);
     if (!existsSync(launcherIn(staging))) {
       throw new FixableError(
         `The archive ${archive} holds no simulator runtime`,
@@ -112,12 +115,28 @@ export async function installRuntime(task: Task, key: string, archive: string): 
   }
 }
 
+async function stripDebugInformation(
+  task: Task,
+  built: string,
+  packed: string,
+  { platform }: SimulatorSystem,
+): Promise<void> {
+  await task.run([platform === 'win32' ? mingwStrip() : 'strip', '-S', '-o', packed, built]);
+  // macOS runs no code changed since it was signed.
+  if (platform === 'darwin') await task.run(['codesign', '-f', '-s', '-', packed]);
+}
+
 /**
- * Writes the build of the runtime `key` names to `archive`: the launcher and
- * the libraries beside it, with their symbols and no debug information, and the
- * notices of the software in them.
+ * Writes the build of the runtime `key` names, which runs on `system`, to
+ * `archive`: the launcher and the libraries beside it, with their symbols and
+ * no debug information, and the notices of the software in them.
  */
-export async function packRuntime(task: Task, key: string, archive: string): Promise<void> {
+export async function packRuntime(
+  task: Task,
+  key: string,
+  archive: string,
+  system: SimulatorSystem,
+): Promise<void> {
   mkdirSync(dirname(archive), { recursive: true });
   const staging = mkdtempSync(join(runtimesDir(), '.pack-'));
   try {
@@ -125,11 +144,7 @@ export async function packRuntime(task: Task, key: string, archive: string): Pro
     const packed = appBinariesIn(staging);
     mkdirSync(packed);
     for (const name of readdirSync(built)) {
-      await task.run(['strip', '-S', '-o', join(packed, name), join(built, name)]);
-      // macOS runs no code changed since it was signed.
-      if (process.platform === 'darwin') {
-        await task.run(['codesign', '-f', '-s', '-', join(packed, name)]);
-      }
+      await stripDebugInformation(task, join(built, name), join(packed, name), system);
     }
     cpSync(licensesIn(runtimeDir(key)), licensesIn(staging), { recursive: true });
     copyFileSync(NOTICES_FILE, join(staging, basename(NOTICES_FILE)));

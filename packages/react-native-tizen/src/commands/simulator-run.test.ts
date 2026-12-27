@@ -13,10 +13,12 @@ import {
   compileSimulatorRuntime,
   packSimulatorRuntime,
   readySimulatorRuntime,
+  unpackSimulatorRuntime,
 } from '../simulator/prebuilt-runtime.ts';
 import { requireToRun } from '../simulator/requirements.ts';
 import { stageApp } from '../simulator/stage-app.ts';
 import { startApp } from '../simulator/start-app.ts';
+import { thisSystem } from '../simulator/system.ts';
 import { showWindow } from '../simulator/window.ts';
 import {
   buildForSimulator,
@@ -38,12 +40,16 @@ vi.mock('../runtime/icu-data.ts', () => ({
   ensureIcuData: vi.fn(async () => '/cache/icudt77l.dat'),
 }));
 vi.mock('../simulator/requirements.ts', () => ({ requireToRun: vi.fn() }));
-vi.mock('../simulator/start-app.ts', () => ({ startApp: vi.fn(async () => 4242) }));
+vi.mock('../simulator/start-app.ts', () => ({
+  startApp: vi.fn(async () => 4242),
+  stopApp: vi.fn(),
+}));
 vi.mock('../simulator/window.ts', () => ({ showWindow: vi.fn() }));
 vi.mock('../simulator/prebuilt-runtime.ts', () => ({
   compileSimulatorRuntime: vi.fn(),
   packSimulatorRuntime: vi.fn(),
   readySimulatorRuntime: vi.fn(),
+  unpackSimulatorRuntime: vi.fn(),
 }));
 vi.mock('../simulator/stage-app.ts', () => ({ stageApp: vi.fn() }));
 vi.mock('../cli/log-level-option.ts', async (importOriginal) => ({
@@ -115,10 +121,13 @@ describe('packForSimulator', () => {
     vi.mocked(packSimulatorRuntime).mockResolvedValueOnce(null);
 
     await packForSimulator(reporter, { out: 'dist' }, context);
-    await packForSimulator(reporter, {}, context);
+    await packForSimulator(reporter, { for: 'windows-x64' }, context);
 
-    const directories = vi.mocked(packSimulatorRuntime).mock.calls.map(([, , dir]) => dir);
-    expect(directories).toEqual([join(ROOT, 'dist'), ROOT]);
+    const asked = vi.mocked(packSimulatorRuntime).mock.calls.map(([, , where]) => where);
+    expect(asked).toEqual([
+      { dir: join(ROOT, 'dist'), system: thisSystem() },
+      { dir: ROOT, system: { platform: 'win32', arch: 'x64' } },
+    ]);
     expect(out.text()).toContain('/work/app/dist/runtime.tar.gz');
     expect(out.text()).toContain('published already');
   });
@@ -164,6 +173,25 @@ describe('runInSimulator', () => {
       { host: '127.0.0.1', port: instance.logPort },
       expect.anything(),
     );
+  });
+
+  it('runs on the runtime in the archive --runtime names', async () => {
+    const task = expect.anything();
+    vi.mocked(unpackSimulatorRuntime).mockResolvedValue({
+      key: 'ba9876543210',
+      origin: 'unpacked',
+    });
+
+    await runInSimulator(
+      reporter,
+      { runtime: 'dist/runtime.tar.gz', 'no-logs': true },
+      context,
+      instance,
+    );
+
+    expect(readySimulatorRuntime).not.toHaveBeenCalled();
+    expect(unpackSimulatorRuntime).toHaveBeenCalledWith(task, task, `${ROOT}/dist/runtime.tar.gz`);
+    expect(out.text()).toContain('ba9876543210, from its archive');
   });
 
   it('refuses a --bundle that does not exist', async () => {

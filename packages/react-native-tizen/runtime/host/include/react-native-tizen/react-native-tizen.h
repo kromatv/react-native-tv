@@ -4,7 +4,11 @@
 extern "C" {
 #endif
 
+#if defined(_WIN32)
+#define RN_TIZEN_EXPORT __declspec(dllexport)
+#else
 #define RN_TIZEN_EXPORT __attribute__((visibility("default")))
+#endif
 
 /// A running React Native app: its JavaScript runtime, its renderer and its window.
 typedef struct rn_tizen_host rn_tizen_host;

@@ -9,6 +9,8 @@
 #ifdef __APPLE__
 static const char *const kLibraries[] = {
     "@rpath/libmpv.2.dylib", "/opt/homebrew/lib/libmpv.2.dylib", "/usr/local/lib/libmpv.2.dylib"};
+#elif defined(_WIN32)
+static const char *const kLibraries[] = {"libmpv-2.dll"};
 #else
 static const char *const kLibraries[] = {"libmpv.so.2"};
 #endif

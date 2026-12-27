@@ -60,7 +60,7 @@ TEST_CASE("a File's info and times describe it on disk, with an MD5 only when as
   CHECK(expo.json("f.info({ md5: true }).md5") == R"("99914b932bd37a50b983c5e7c90ae93b")");
   CHECK(expo.json("'md5' in f.info({ md5: false })") == "false");
   const auto written = std::chrono::duration_cast<std::chrono::milliseconds>(
-                           std::chrono::clock_cast<std::chrono::system_clock>(fs::last_write_time(scope.directory() / "data.json"))
+                           std::chrono::file_clock::to_sys(fs::last_write_time(scope.directory() / "data.json"))
                                .time_since_epoch())
                            .count();
   CHECK(expo.eval("f.modificationTime").asNumber() == static_cast<double>(written));

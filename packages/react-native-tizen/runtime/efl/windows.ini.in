@@ -1,0 +1,33 @@
+# The compiler for Windows, for Meson. The defines are the ones each library of
+# EFL gets on its own: here they are one library, which keeps the POSIX calls it
+# brings for itself under names of its own.
+
+[constants]
+tools = '@LLVM_MINGW_DIR@/bin/@CMAKE_SYSTEM_PROCESSOR@-w64-mingw32'
+
+[binaries]
+c = tools + '-clang'
+cpp = tools + '-clang++'
+ar = '@CMAKE_AR@'
+strip = '@CMAKE_STRIP@'
+windres = tools + '-windres'
+
+[host_machine]
+system = 'windows'
+cpu_family = '@CMAKE_SYSTEM_PROCESSOR@'
+cpu = '@CMAKE_SYSTEM_PROCESSOR@'
+endian = 'little'
+
+[built-in options]
+c_args = [
+  '-D_WIN32_WINNT=0x0A00', '-DECORE_AUDIO_BUILD', '-DECORE_CON_BUILD', '-DECTOR_BUILD', '-DEFL_BUILD', '-DEINA_BUILD',
+  '-DEIO_BUILD', '-DEMOTION_BUILD', '-DEOLIAN_BUILD', '-DEO_BUILD', '-DEVAS_BUILD', '-DEVIL_BUILD',
+  '-Ddladdr=evil_dladdr', '-Ddlclose=evil_dlclose', '-Ddlerror=evil_dlerror', '-Ddlopen=evil_dlopen',
+  '-Ddlsym=evil_dlsym', '-Dfcntl=evil_fcntl', '-Dmmap=evil_mmap', '-Dmunmap=evil_munmap', '-Drealpath=evil_realpath',
+  '-Wno-error=incompatible-function-pointer-types', '-Wno-error=incompatible-pointer-types',
+  '-Wno-error=int-conversion']
+c_link_args = ['-static']
+cpp_link_args = ['-static']
+
+[harfbuzz:built-in options]
+cpp_args = ['-DHB_EXTERN=__declspec(dllexport) extern']

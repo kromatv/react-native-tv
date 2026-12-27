@@ -63,7 +63,7 @@ void playerSetFlag(player_h player, const char *name, bool value) {
 
 /* ALSA complains on stderr at every load where the computer has no sound card. */
 static bool hasSound(void) {
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(_WIN32)
   return true;
 #else
   return access("/dev/snd", F_OK) == 0 || getenv("PULSE_SERVER") != NULL;

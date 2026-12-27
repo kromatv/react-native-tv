@@ -40,7 +40,11 @@ extern "C" {
 // Evas reads `font_size` as points at 75 DPI unless told otherwise, which draws
 // every glyph 4% larger than React Native's pixels (docs/reference/efl-rendering.md).
 void rn_tizen_initialize(void) {
+#if defined(_WIN32)
+  if (std::getenv("EVAS_FONT_DPI") == nullptr) _putenv_s("EVAS_FONT_DPI", "72");
+#else
   setenv("EVAS_FONT_DPI", "72", 0);
+#endif
 }
 
 rn_tizen_host *rn_tizen_host_create(const char *resource_dir) {

@@ -7,8 +7,8 @@ drawn with EFL and Evas) as a program of this computer, runs the app on a
 and debug its crashes. It runs headless, for scripts, agents and CI, or in a
 window.
 
-It runs on macOS and on Linux, on Apple silicon, aarch64 and x86-64, with no
-virtual machine, no emulator and no display server. Samsung's TV emulator is
+It runs on macOS, Linux and Windows, on Apple silicon, aarch64 and x86-64, with
+no virtual machine, no emulator and no display server. Samsung's TV emulator is
 x86-64 only and runs a whole TV image.
 
 ## Quick start
@@ -176,9 +176,15 @@ download. An app says where its runtimes are published in the config plugin:
 ```
 
 `pack --out <dir>`, on a CI runner, compiles the app's runtime there and writes
-`react-native-tizen-simulator-<macos|linux>-<arch>-<fingerprint>.tar.gz`, to
-upload to that place; it compiles nothing when the file is there already. `run`
-then downloads it, and that computer needs none of the compilers.
+`react-native-tizen-simulator-<macos|linux|windows>-<arch>-<fingerprint>.tar.gz`,
+to upload to that place; it compiles nothing when the file is there already.
+`run` then downloads it, and that computer needs none of the compilers.
+`run --runtime <archive>` takes one from a file instead, for a computer with no
+network or an app that publishes none.
+
+`pack --for windows-x64` or `--for windows-arm64` compiles the runtime of a
+Windows computer, on x86-64 Linux or in WSL, with a compiler it downloads.
+Windows itself compiles none, so `run` there needs one published, or `--runtime`.
 
 - The fingerprint covers the content of every native source and codegen spec
   the runtime compiles, this package's, React Native's, Expo's and each native
@@ -189,7 +195,8 @@ then downloads it, and that computer needs none of the compilers.
 - The archive holds the launcher, the runtime and EFL, with their symbols and no
   debug information: `crash` names functions, without files and lines.
 - A runtime compiled on Linux runs on the Ubuntu release it was compiled on, or a
-  later one; one compiled on a Mac runs on macOS 14 or later.
+  later one; one compiled on a Mac runs on macOS 14 or later; one compiled for
+  Windows runs on Windows 10 version 1809 or later.
 
 ## Debugging
 
@@ -199,7 +206,8 @@ then downloads it, and that computer needs none of the compilers.
 - **Native crashes.** The runtime writes a report to its log when it crashes, as
   on a TV. `crash` prints the instance's last one with the function of each
   frame, down to the file and line in `runtime/host` for a runtime compiled
-  here. It names them with `llvm-symbolizer`, or `atos` on a Mac.
+  here. It names them with `llvm-symbolizer`, or `atos` on a Mac. On Windows it
+  names functions where LLVM is installed, and prints addresses elsewhere.
   `status` says which app crashed.
 - **A Full HD TV.** An app started with `RN_TIZEN_SIMULATOR_SCREEN_SIZE=1280x720`
   gets a 1280x720 screen, on which the logical 1920x1080 screen draws at 2/3.
@@ -224,8 +232,9 @@ rn-tizen simulator build && rn-tizen simulator restart
 | [`../runtime/cmake/Simulator.cmake`](../runtime/cmake/Simulator.cmake) | With `-DRN_TIZEN_SIMULATOR=ON`, the runtime builds for this computer: `TizenNativeAPI` and `target_link_tizen_libraries()` come from EFL and libcurl plus the shims, so `runtime/host` builds unchanged. |
 | [`../runtime/cmake/Efl.cmake`](../runtime/cmake/Efl.cmake) | Builds EFL, the graphics library a Samsung TV draws an app with, from its source: Evas and the Ecore under it, as one library with their fonts and picture codecs, and without the parts that need a desktop. |
 | [`../simulator/shims/`](../simulator/shims) | The Tizen APIs a computer has no equivalent for. The app's window is a picture in memory, which [`simulator_screen.h`](../simulator/shims/include/simulator_screen.h) puts over the video's; `player.h` plays with libmpv; `dlog` writes to stderr; `system_info` answers as a 1920x1080 Tizen 9.0 TV named `Simulator` (or at `RN_TIZEN_SIMULATOR_SCREEN_SIZE`, and with `RN_TIZEN_SIMULATOR_PLATFORM_VERSION`); `app_get_data_path` and `app_get_cache_path` return the instance's own directories, `app_get_resource_path` the staged app; `eext_win_keygrab_set` succeeds, as the window always has the focus. |
-| [`../simulator/launcher/`](../simulator/launcher) | Replaces the TV's .NET shell (`../shell`): creates the host once the main loop runs, and reads `pause`, `open-url`, `tile`, `voice`, `screenshot`, remote keys and the rest from a FIFO in the instance's directory, one per line ([`Control.h`](../simulator/launcher/Control.h)). When `view` asks, it opens a window with SDL and shows the screen there. |
-| [`../src/simulator/`](../src/simulator) | The CLI side: it compiles or downloads the runtime, stages the bundle as a TV package's `res` directory, starts the app and writes to its FIFO. |
+| [`../simulator/launcher/`](../simulator/launcher) | Replaces the TV's .NET shell (`../shell`): creates the host once the main loop runs, and reads `pause`, `open-url`, `tile`, `voice`, `screenshot`, remote keys and the rest from a FIFO in the instance's directory, a named pipe on Windows, one per line ([`Control.h`](../simulator/launcher/Control.h)). When `view` asks, it opens a window with SDL and shows the screen there. |
+| [`../runtime/windows/`](../runtime/windows) | What the runtime and an app's own native code call that Windows does not have, such as `mmap`, `poll` and sockets closed with `close`, over what it has. A file of `runtime/host` that differs there has a twin whose name ends in `Windows`. |
+| [`../src/simulator/`](../src/simulator) | The CLI side: it compiles or downloads the runtime, stages the bundle as a TV package's `res` directory, starts the app and writes its commands. |
 
 Everything is under `~/rn-tizen-simulator`, or the directory
 `RN_TIZEN_SIMULATOR_HOME` names: the builds in `build`, behind ccache, and each
@@ -234,15 +243,16 @@ instance's files in `instances/<instance>`, with the key of the build it runs in
 
 ## Prerequisites and footprint
 
-- To run a published runtime: macOS 14 or later, or Linux; libmpv plays the video.
-  On Debian and Ubuntu 24.04 or later, `run` names the packages it lacks.
+- To run a published runtime: macOS 14 or later, Linux, or Windows 10 version
+  1809 or later. On Debian and Ubuntu 24.04 or later, `run` names the packages it
+  lacks.
+- For video: libmpv; on Windows `libmpv-2.dll`, in a directory of the `PATH`.
 - To compile one: Xcode's command line tools, CMake and Ninja on a Mac; clang,
   CMake, Ninja and the packages `run` names on Linux.
 - About 4 GB of disk to compile, and about 2 GB more per set of native
   libraries, four at most unless instances hold more. `rn-tizen simulator clean`
   frees the builds no instance runs; removing `~/rn-tizen-simulator` frees all
   of it.
-- Windows: run it in WSL.
 
 ## Limits
 
