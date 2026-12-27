@@ -78,7 +78,6 @@ ahead of time.
    bun run test
    bun run check        # oxlint and oxfmt; bun run check:fix rewrites
    bun run build        # dist/, the compiled JavaScript npm ships
-   find simulator -name '*.sh' -print0 | xargs -0 shellcheck -x
    ```
 
    A change in `runtime/` also runs the host's C++ tests: doctest cases in

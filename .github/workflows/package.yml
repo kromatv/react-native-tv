@@ -83,7 +83,7 @@ jobs:
       - name: ShellCheck
         run: |
           shellcheck --version
-          if [ -d simulator ]; then find simulator -name '*.sh' -print0 | xargs -0 shellcheck -x; fi
+          git ls-files -z '*.sh' | xargs -0 -r shellcheck -x
 
   packed:
     name: Packed install (Node)
