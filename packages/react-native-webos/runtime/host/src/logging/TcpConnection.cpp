@@ -15,9 +15,9 @@ namespace {
 
 constexpr int kPollSliceMs = 250;
 
-bool setBlocking(int socket) {
+bool setBlocking(int socket, bool blocking) {
   const int flags = fcntl(socket, F_GETFL);
-  return flags >= 0 && fcntl(socket, F_SETFL, flags & ~O_NONBLOCK) == 0;
+  return flags >= 0 && fcntl(socket, F_SETFL, blocking ? flags & ~O_NONBLOCK : flags | O_NONBLOCK) == 0;
 }
 
 template <typename Cancelled>
@@ -45,11 +45,13 @@ int connectTcp(
   address.sin_family = AF_INET;
   address.sin_port = htons(port);
   if (inet_pton(AF_INET, host.c_str(), &address.sin_addr) != 1) return -1;
-  const int candidate = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0);
+  const int candidate = socket(AF_INET, SOCK_STREAM, 0);
   if (candidate < 0) return -1;
+  fcntl(candidate, F_SETFD, FD_CLOEXEC);
+  setBlocking(candidate, false);
   if (const bool connected = connect(candidate, reinterpret_cast<sockaddr *>(&address), sizeof address) == 0 ||
                              (errno == EINPROGRESS && awaitConnected(candidate, timeout, cancelled));
-      connected && setBlocking(candidate)) {
+      connected && setBlocking(candidate, true)) {
     return candidate;
   }
   close(candidate);

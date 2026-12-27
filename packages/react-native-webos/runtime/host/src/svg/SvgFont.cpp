@@ -2,8 +2,9 @@
 
 #include "SvgPaint.h"
 
+#include <fast_float/fast_float.h>
+
 #include <array>
-#include <charconv>
 #include <string_view>
 #include <utility>
 
@@ -23,7 +24,7 @@ constexpr std::array<std::pair<std::string_view, int>, 4> kNamedWeights{{
 
 std::optional<float> numberFrom(std::string_view text) {
   float value = 0;
-  const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+  const auto [end, error] = fast_float::from_chars(text.data(), text.data() + text.size(), value);
   if (error != std::errc{} || end != text.data() + text.size()) return std::nullopt;
   return value;
 }

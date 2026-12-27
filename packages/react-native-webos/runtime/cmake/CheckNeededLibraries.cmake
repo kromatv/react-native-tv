@@ -2,6 +2,8 @@
 #
 #   cmake -DREADELF=<llvm-readelf> -DBINARY=<file> -DALLOWED=<soname,soname> -P CheckNeededLibraries.cmake
 
+cmake_minimum_required(VERSION 3.24)
+
 execute_process(
   COMMAND "${READELF}" --needed-libs "${BINARY}"
   OUTPUT_VARIABLE _needed COMMAND_ERROR_IS_FATAL ANY)

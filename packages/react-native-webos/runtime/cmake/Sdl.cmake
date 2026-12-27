@@ -2,7 +2,7 @@
 # context, remote keys, the pointer and the on-screen keyboard. The TV's own
 # libSDL2 is a different library on each webOS release
 # (docs/reference/webos-window-input.md, section 6). With WEBOS off the fork is
-# stock SDL, which the simulator runs on X11.
+# stock SDL, which shows the simulator's window.
 
 set(SDL_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL_STATIC ON CACHE BOOL "" FORCE)
@@ -22,7 +22,10 @@ set(SDL_DBUS OFF CACHE BOOL "" FORCE)
 set(SDL_IBUS OFF CACHE BOOL "" FORCE)
 set(SDL_LIBUDEV OFF CACHE BOOL "" FORCE)
 if(RN_WEBOS_SIMULATOR)
-  set(SDL_X11 ON CACHE BOOL "" FORCE)
+  set(SDL_RENDER ON CACHE BOOL "" FORCE)
+  if(NOT APPLE)
+    set(SDL_X11 ON CACHE BOOL "" FORCE)
+  endif()
   set(SDL_WAYLAND OFF CACHE BOOL "" FORCE)
 else()
   include("${CMAKE_CURRENT_LIST_DIR}/WaylandScanner.cmake")
@@ -33,6 +36,10 @@ else()
 endif()
 
 add_subdirectory("${sdl_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/sdl" EXCLUDE_FROM_ALL)
+if(APPLE)
+  # A Mac has no OpenGL ES headers; SDL carries Khronos's.
+  target_include_directories(rn_webos_platform SYSTEM INTERFACE "${sdl_SOURCE_DIR}/src/video/khronos")
+endif()
 target_compile_options(SDL3-static PRIVATE -Os -ffunction-sections -fdata-sections)
 
 if(NOT RN_WEBOS_SIMULATOR)

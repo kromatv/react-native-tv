@@ -49,23 +49,22 @@ an event payload) from memory.
 In this repository `rn-webos` is `bun src/cli/main.ts ... --project example`,
 or `bun ../src/cli/main.ts` from `example/`.
 
-- The simulator (`simulator/README.md`) builds the same runtime for Linux, and
-  runs it on a Linux computer itself, a cloud container included, or in a VM on
-  a Mac, with stock SDL on X11 and Mesa's OpenGL ES in place of the TV's
-  compositor and GPU. Use it for every UI change: from an app, `rn-webos
-  simulator run --no-logs`, then `key Down Enter`, `screenshot --out <file.png>`
-  (and read the image), `logs -n 50`, and `crash` for a native backtrace. After
-  a change in `runtime/`, `rn-webos simulator build && rn-webos simulator
-  restart`.
+- The simulator (`docs/simulator.md`) builds the same runtime for this computer,
+  a Mac, a Linux computer or a cloud container, and draws with ANGLE's or Mesa's
+  OpenGL ES in place of the TV's compositor and GPU. It needs no display. Use it
+  for every UI change: from an app, `rn-webos simulator run --no-logs`, then
+  `key Down Enter`, `screenshot --out <file.png>` (and read the image),
+  `logs -n 50`, and `crash` for a native backtrace. After a change in
+  `runtime/`, `rn-webos simulator build && rn-webos simulator restart`.
 - Other agents may use the same simulator. First pick an instance name no one
   else uses, such as your task's slug, and put it on every simulator command, as
   `--instance <name>` or
   `RN_WEBOS_SIMULATOR_INSTANCE=<name> rn-webos simulator ...` (an `export` may not
   outlive one shell call). Every command then drives your own screen and app
-  only. Never `stop` or `restart` another instance, never `delete` the VM, and
-  expect `build` to wait while another agent builds the same app's libraries:
-  apps with the same native libraries share a runtime build, so your `restart`
-  runs the last one anyone built of it.
+  only. Never `stop` or `restart` another instance, and expect `build` to wait
+  while another agent builds the same app's libraries: apps with the same
+  native libraries share a runtime build, so your `restart` runs the last one
+  anyone built of it.
 - LG's own webOS TV Simulator cannot stand in for either: it loads an app's
   `main` as a web page, and this app's `main` is an ARM executable
   (`docs/reference/webos-tv-platform.md`, section 1.3; tried with version
@@ -86,6 +85,5 @@ or `bun ../src/cli/main.ts` from `example/`.
 | `src/` | the `rn-webos` CLI and the Metro integration (`src/metro/with-webos.ts`) |
 | `dist/` | the compiled JavaScript npm ships (`bun run build`, run by `prepare` on every install and before packing); never edited, never committed |
 | `react-native-overrides/` | the few React Native JavaScript files webOS replaces |
-| `simulator/` | the simulator, on Linux or in a Linux VM |
 | `example/` | an Expo app that runs on a TV |
 | `docs/` | user docs (`cli.md`, ...) and the platform reference |

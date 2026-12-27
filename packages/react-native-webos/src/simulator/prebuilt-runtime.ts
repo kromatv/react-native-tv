@@ -8,11 +8,10 @@ import { findNativeLibraries } from '../libraries/find-native-libraries.ts';
 import { RUNTIME_DIR } from '../package-paths.ts';
 import { downloadIfPublished, isPublished } from '../runtime/download.ts';
 import type { Task } from '../task.ts';
-import { guestRun, guestScript } from './guest.ts';
-import { requireBuildPackages } from './machine.ts';
+import { requireToBuild } from './requirements.ts';
 import { runtimeFingerprint } from './runtime-fingerprint.ts';
+import { installRuntime, isRuntimeBuilt, packRuntime } from './runtimes.ts';
 import { appRuntimeKey, buildSimulatorRuntime } from './simulator-runtime.ts';
-import { readSimulatorStatus } from './simulator-status.ts';
 
 /** Where a simulator runtime came from. */
 export type RuntimeOrigin = 'built' | 'downloaded' | 'installed';
@@ -32,7 +31,8 @@ function appRuntimeFingerprint(app: AppProject): string {
 }
 
 function archiveName(fingerprint: string): string {
-  return `react-native-webos-simulator-linux-${process.arch}-${fingerprint}.tar.gz`;
+  const system = process.platform === 'darwin' ? 'macos' : 'linux';
+  return `react-native-webos-simulator-${system}-${process.arch}-${fingerprint}.tar.gz`;
 }
 
 function archiveUrl(base: string, fingerprint: string): string {
@@ -44,16 +44,11 @@ async function install(task: Task, base: string, fingerprint: string): Promise<b
   task.progress('downloading');
   if (!(await downloadIfPublished(archiveUrl(base, fingerprint), archive))) return false;
   try {
-    await guestRun(task, ['bash', guestScript('install-runtime'), fingerprint, archive]);
+    await installRuntime(task, fingerprint, archive);
   } finally {
     await rm(archive, { force: true });
   }
   return true;
-}
-
-async function builtRuntimes(task: Task): Promise<ReadonlySet<string>> {
-  const { runtimes } = await readSimulatorStatus(task);
-  return new Set(runtimes.filter((runtime) => runtime.built).map((runtime) => runtime.key));
 }
 
 /** Compiles the runtime `app` runs on here, where the packages that takes are installed. */
@@ -62,7 +57,7 @@ export async function compileSimulatorRuntime(
   app: AppProject,
   onWait: () => void,
 ): Promise<ReadyRuntime> {
-  await requireBuildPackages(task);
+  await requireToBuild(task);
   return { key: await buildSimulatorRuntime(task, app, onWait), origin: 'built' };
 }
 
@@ -80,9 +75,9 @@ export async function readySimulatorRuntime(
   const base = app.config.simulatorRuntimes;
   if (base !== undefined) {
     const fingerprint = appRuntimeFingerprint(app);
-    const built = await builtRuntimes(task);
-    if (built.has(fingerprint)) return { key: fingerprint, origin: 'installed' };
-    const downloaded = !built.has(appRuntimeKey(app)) && (await install(task, base, fingerprint));
+    if (isRuntimeBuilt(fingerprint)) return { key: fingerprint, origin: 'installed' };
+    const compiledHere = isRuntimeBuilt(appRuntimeKey(app));
+    const downloaded = !compiledHere && (await install(task, base, fingerprint));
     if (downloaded) return { key: fingerprint, origin: 'downloaded' };
   }
   return compileSimulatorRuntime(task, app, onWait);
@@ -110,6 +105,6 @@ export async function packSimulatorRuntime(
   if (await isPublished(archiveUrl(base, fingerprint))) return null;
   const { key } = await compileSimulatorRuntime(task, app, onWait);
   const archive = join(dir, archiveName(fingerprint));
-  await guestRun(task, ['bash', guestScript('pack-runtime'), key, archive]);
+  await packRuntime(task, key, archive);
   return archive;
 }

@@ -4,6 +4,7 @@
 #include "diagnostics/CrashReporter.h"
 #include "diagnostics/DevelopmentLinks.h"
 #include "diagnostics/ScreenCapture.h"
+#include "diagnostics/ScreenshotFile.h"
 #include "logging/Log.h"
 #include "modules/AppStateModule.h"
 #include "platform/MainLoop.h"
@@ -65,13 +66,18 @@ void ReactHost::start(const LaunchParameters &launch) {
   input_.pointerInput = std::make_unique<PointerInput>(*scene_, [this](facebook::react::Tag tag) {
     return presenter_ ? presenter_->mountingManager().findView(tag) : nullptr;
   });
-  MainLoop::get().setEventHandler([this](const SDL_Event &event) { handleEvent(event); });
+  MainLoop::get().setEventHandler([this](const SDL_Event &event) { handleEvent(window_->inSurfacePixels(event)); });
   startSurface();
 #if RN_WEBOS_SIMULATOR
   diagnostics_.simulatorControl = SimulatorControl::open({
       .pause = [this] { pause(); },
       .resume = [this] { resume(); },
       .exit = [this] { exit(); },
+      .screenshot =
+          [this](const std::string &path) {
+            if (auto capture = captureScene(*scene_)) saveScreenshot(*std::move(capture), path);
+          },
+      .window = [this](bool shown) { showSimulator(shown); },
       .openUrl = [this](const std::string &url) { openUrl(url); },
       .relaunch =
           [this](const folly::dynamic &parameters) {

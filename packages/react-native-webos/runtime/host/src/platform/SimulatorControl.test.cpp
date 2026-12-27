@@ -48,13 +48,14 @@ struct ControlChannel {
 
   ControlChannel() {
     fs::create_directories(directory);
-    REQUIRE(mkfifo(fifo.c_str(), 0600) == 0);
     setenv(kEnvironment, fifo.c_str(), 1);
     MainLoop::get().setEventHandler([this](const SDL_Event &event) { record(event); });
     control = SimulatorControl::open({
         .pause = [this] { calls.emplace_back("pause"); },
         .resume = [this] { calls.emplace_back("resume"); },
         .exit = [this] { exited = true; },
+        .screenshot = [this](const std::string &path) { calls.push_back("screenshot " + path); },
+        .window = [this](bool shown) { calls.emplace_back(shown ? "show" : "hide"); },
         .openUrl = [this](const std::string &url) { calls.push_back("open-url " + url); },
         .relaunch = [this](const folly::dynamic &parameters) { calls.push_back("relaunch " + folly::toJson(parameters)); },
     });
@@ -117,6 +118,25 @@ TEST_CASE_FIXTURE(ControlChannel, "SimulatorControl runs pause, resume and open-
 
   CHECK(calls == std::vector<std::string>{"pause", "resume", "open-url example://item/42"});
   CHECK(events.empty());
+}
+
+TEST_CASE_FIXTURE(ControlChannel, "SimulatorControl asks for a screenshot at a path with spaces") {
+  send("screenshot /tmp/my shots/home.png\n");
+
+  CHECK(calls == std::vector<std::string>{"screenshot /tmp/my shots/home.png"});
+}
+
+TEST_CASE_FIXTURE(ControlChannel, "SimulatorControl shows and hides the screen's window") {
+  send("window shown\nwindow hidden\n");
+
+  CHECK(calls == std::vector<std::string>{"show", "hide"});
+}
+
+TEST_CASE_FIXTURE(ControlChannel, "SimulatorControl opens again the FIFO a crashed app left") {
+  control.reset();
+  REQUIRE(fs::is_fifo(fifo));
+
+  CHECK(SimulatorControl::open({}) != nullptr);
 }
 
 TEST_CASE_FIXTURE(ControlChannel, "SimulatorControl relaunches with a JSON object, an empty one without parameters, and with nothing else") {

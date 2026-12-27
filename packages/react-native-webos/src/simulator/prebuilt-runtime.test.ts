@@ -5,22 +5,26 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeApp } from '../app/app.fixtures.ts';
 import { recordingTask } from '../fakes.fixtures.ts';
 import { downloadIfPublished, isPublished } from '../runtime/download.ts';
-import { guestRun } from './guest.ts';
 import {
   compileSimulatorRuntime,
   packSimulatorRuntime,
   readySimulatorRuntime,
 } from './prebuilt-runtime.ts';
+import { requireToBuild } from './requirements.ts';
+import { installRuntime, isRuntimeBuilt, packRuntime } from './runtimes.ts';
 import { appRuntimeKey, buildSimulatorRuntime } from './simulator-runtime.ts';
 
 const BASE = 'https://example.org/runtimes';
 const FINGERPRINT = '0123456789ab';
-const ARCHIVE = `react-native-webos-simulator-linux-${process.arch}-${FINGERPRINT}.tar.gz`;
+const SYSTEM = process.platform === 'darwin' ? 'macos' : 'linux';
+const ARCHIVE = `react-native-webos-simulator-${SYSTEM}-${process.arch}-${FINGERPRINT}.tar.gz`;
 const onWait = () => undefined;
 
-vi.mock('./guest.ts', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./guest.ts')>()),
-  guestRun: vi.fn(),
+vi.mock('./requirements.ts', () => ({ requireToBuild: vi.fn() }));
+vi.mock('./runtimes.ts', () => ({
+  installRuntime: vi.fn(),
+  isRuntimeBuilt: vi.fn(() => false),
+  packRuntime: vi.fn(),
 }));
 vi.mock('./simulator-runtime.ts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./simulator-runtime.ts')>()),
@@ -35,20 +39,15 @@ function publishedApp() {
   return fakeApp(root, { simulatorRuntimes: BASE });
 }
 
-function guestHasBuilt(...keys: readonly string[]) {
-  const runtimes = keys.map((key) => ({ key, built: true }));
-  vi.mocked(guestRun).mockImplementation(async (_task, command) =>
-    command.some((word) => word.endsWith('status.sh'))
-      ? JSON.stringify({ runtimes, instances: [] })
-      : '',
-  );
+function hasBuilt(...keys: readonly string[]) {
+  vi.mocked(isRuntimeBuilt).mockImplementation((key) => keys.includes(key));
 }
 
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), 'rn-webos-prebuilt-'));
   writeFileSync(join(root, 'package.json'), '{"name":"app"}');
   vi.stubEnv('RN_WEBOS_CACHE_DIR', join(root, 'cache'));
-  guestHasBuilt();
+  hasBuilt();
 });
 
 afterEach(() => {
@@ -73,18 +72,13 @@ describe('readySimulatorRuntime', () => {
 
     expect(ready).toEqual({ key: FINGERPRINT, origin: 'downloaded' });
     expect(downloadIfPublished).toHaveBeenCalledWith(`${BASE}/${ARCHIVE}`, archive);
-    expect(guestRun).toHaveBeenLastCalledWith(expect.anything(), [
-      'bash',
-      expect.stringMatching(/guest\/install-runtime\.sh$/),
-      FINGERPRINT,
-      archive,
-    ]);
+    expect(installRuntime).toHaveBeenCalledWith(expect.anything(), FINGERPRINT, archive);
     expect(existsSync(archive)).toBe(false);
     expect(buildSimulatorRuntime).not.toHaveBeenCalled();
   });
 
   it('runs the one it installed before without asking the network', async () => {
-    guestHasBuilt(FINGERPRINT);
+    hasBuilt(FINGERPRINT);
 
     const ready = await readySimulatorRuntime(recordingTask(), publishedApp(), onWait);
 
@@ -94,7 +88,7 @@ describe('readySimulatorRuntime', () => {
 
   it('keeps building an app that was built here', async () => {
     const app = publishedApp();
-    guestHasBuilt(appRuntimeKey(app));
+    hasBuilt(appRuntimeKey(app));
 
     const ready = await readySimulatorRuntime(recordingTask(), app, onWait);
 
@@ -112,9 +106,10 @@ describe('readySimulatorRuntime', () => {
 });
 
 describe('compileSimulatorRuntime', () => {
-  it('compiles whatever is published', async () => {
+  it('compiles whatever is published, once this computer can', async () => {
     const ready = await compileSimulatorRuntime(recordingTask(), publishedApp(), onWait);
 
+    expect(requireToBuild).toHaveBeenCalled();
     expect(ready).toEqual({ key: 'ba9876543210', origin: 'built' });
     expect(downloadIfPublished).not.toHaveBeenCalled();
   });
@@ -127,12 +122,7 @@ describe('packSimulatorRuntime', () => {
     const archive = await packSimulatorRuntime(recordingTask(), publishedApp(), '/dist', onWait);
 
     expect(archive).toBe(`/dist/${ARCHIVE}`);
-    expect(guestRun).toHaveBeenLastCalledWith(expect.anything(), [
-      'bash',
-      expect.stringMatching(/guest\/pack-runtime\.sh$/),
-      'ba9876543210',
-      archive,
-    ]);
+    expect(packRuntime).toHaveBeenCalledWith(expect.anything(), 'ba9876543210', archive);
   });
 
   it('compiles nothing that is published already', async () => {

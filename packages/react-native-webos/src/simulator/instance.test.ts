@@ -2,34 +2,25 @@ import { describe, expect, it } from 'vitest';
 import { chooseInstance, simulatorCommandLine, simulatorInstance } from './instance.ts';
 
 describe('simulatorInstance', () => {
-  it('gives the default instance the first display and ports', () => {
-    expect(simulatorInstance('default')).toEqual({
-      name: 'default',
-      display: 1100,
-      viewerPort: 43000,
-      vncPort: 45000,
-      logPort: 44000,
-    });
+  it('gives the default instance the first log port', () => {
+    expect(simulatorInstance('default')).toEqual({ name: 'default', logPort: 44000 });
   });
 
-  it('derives the same numbers from the same name every time', () => {
+  it('derives the same port from the same name every time', () => {
     expect(simulatorInstance('agent-a')).toEqual(simulatorInstance('agent-a'));
   });
 
-  it('keeps every derived number in its own range', () => {
+  it('keeps every derived port in its own range', () => {
     const names = ['agent-a', 'agent-b', 'ui', 'x', 'a-very-long-instance-name-of-32c'];
 
     for (const instance of names.map(simulatorInstance)) {
-      expect(instance.display).toBeGreaterThan(1100);
-      expect(instance.display).toBeLessThan(2100);
-      expect(instance.viewerPort - 43000).toBe(instance.display - 1100);
-      expect(instance.logPort - 44000).toBe(instance.display - 1100);
-      expect(instance.vncPort - 45000).toBe(instance.display - 1100);
+      expect(instance.logPort).toBeGreaterThan(44000);
+      expect(instance.logPort).toBeLessThan(45000);
     }
   });
 
-  it('gives different names different displays', () => {
-    expect(simulatorInstance('agent-a').display).not.toBe(simulatorInstance('agent-b').display);
+  it('gives different names different ports', () => {
+    expect(simulatorInstance('agent-a').logPort).not.toBe(simulatorInstance('agent-b').logPort);
   });
 });
 

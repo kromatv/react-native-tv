@@ -1,9 +1,15 @@
-# The build for simulator/: Linux standing in for a TV. What a TV's
-# sysroot provides comes from the distribution here: Mesa's OpenGL ES. Skia,
-# SDL, libcurl and Mbed TLS are built from the same sources as for a TV.
+# The build for `rn-webos simulator`: a computer standing in for a TV. What a TV's
+# sysroot provides comes from it: OpenGL ES, Mesa's on Linux and ANGLE's on a
+# Mac. Skia, SDL, libcurl and Mbed TLS are built from the same sources as for
+# a TV.
 
-if(CMAKE_CROSSCOMPILING OR NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  message(FATAL_ERROR "RN_WEBOS_SIMULATOR builds natively on Linux: a Linux computer, or the simulator's VM on a Mac.")
+if(NOT CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin)$")
+  message(FATAL_ERROR "RN_WEBOS_SIMULATOR builds on Linux and macOS, not on ${CMAKE_SYSTEM_NAME}.")
+endif()
+
+if(APPLE)
+  include("${CMAKE_CURRENT_LIST_DIR}/Angle.cmake")
+  return()
 endif()
 
 find_package(PkgConfig REQUIRED)

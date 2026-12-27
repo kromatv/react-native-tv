@@ -8,6 +8,7 @@
 #include "include/core/SkSurface.h"
 #include "include/gpu/ganesh/GrDirectContext.h"
 
+#include <SDL3/SDL_events.h>
 #include <SDL3/SDL_video.h>
 
 #include <cstddef>
@@ -17,6 +18,8 @@
 
 namespace rnwebos {
 
+class SimulatorScreen;
+
 /// The window, its OpenGL ES context or its Skia surface could not be made, which the message names.
 class HostWindowError final : public std::runtime_error {
  public:
@@ -25,7 +28,8 @@ class HostWindowError final : public std::runtime_error {
 
 /// The app's one window: an SDL window over the TV's graphics plane, its
 /// OpenGL ES context, and the Skia surface that draws into it
-/// (docs/reference/webos-window-input.md, section 15). Main thread only.
+/// (docs/reference/webos-window-input.md, section 15). In a simulator build,
+/// the SimulatorScreen instead. Main thread only.
 class HostWindow final {
  public:
   /// Opens the window fullscreen; `size` is what it asks for where the
@@ -60,15 +64,23 @@ class HostWindow final {
   /// the driver refuses the read.
   bool readPixels(SkBitmap &pixels);
 
+  /// Opens or closes the window that shows the simulator's screen on this
+  /// computer. False when it could not, and always on a TV.
+  bool showSimulator(bool shown);
+  bool isSimulatorShown() const;
+  /// `event` with the pointer in the drawing surface's pixels.
+  SDL_Event inSurfacePixels(const SDL_Event &event) const;
+
   /// The display's refresh rate in hertz, or 0 when SDL does not know it.
   float refreshRate() const;
 
  private:
-  void createContext();
+  void openWindow(const std::string &title);
   void createSurface();
 
   SDL_Window *window_{nullptr};
   SDL_GLContext context_{nullptr};
+  std::unique_ptr<SimulatorScreen> simulator_;
   std::unique_ptr<ShaderCache> shaderCache_;
   sk_sp<GrDirectContext> gpu_;
   sk_sp<SkSurface> surface_;

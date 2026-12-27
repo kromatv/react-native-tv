@@ -71,6 +71,7 @@ class ReactHost final {
 
   /// Takes one event of the window: a key, a lifecycle change, a close request.
   void handleEvent(const SDL_Event &event);
+  void showSimulator(bool shown);
 
  private:
   void start(const LaunchParameters &launch);
