@@ -1,7 +1,8 @@
 #include "PathData.h"
 
+#include <fast_float/fast_float.h>
+
 #include <cctype>
-#include <charconv>
 #include <optional>
 
 namespace rntizen::svg {
@@ -53,7 +54,7 @@ class Scanner {
     exponent();
     double value = 0;
     const auto *first = text_.data() + unsignedStart;
-    std::from_chars(first, text_.data() + position_, value);
+    fast_float::from_chars(first, text_.data() + position_, value);
     return value;
   }
 

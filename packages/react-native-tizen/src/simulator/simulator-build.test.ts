@@ -1,0 +1,40 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeApp } from '../app/app.fixtures.ts';
+import { simulatorDefinitions } from './simulator-build.ts';
+
+let root: string;
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'rn-tizen-build-'));
+});
+
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
+  vi.unstubAllGlobals();
+});
+
+describe('simulatorDefinitions', () => {
+  it("builds for this computer, with LLD where the system's linker is not Apple's", () => {
+    const inputs = {
+      packages: fakeApp(root).packages,
+      codegen: '/codegen',
+      hermesCompilers: '/hermes/ImportHostCompilers.cmake',
+    };
+
+    vi.stubGlobal('process', { ...process, platform: 'linux' });
+    const linux = simulatorDefinitions(inputs);
+    vi.stubGlobal('process', { ...process, platform: 'darwin' });
+    const mac = simulatorDefinitions(inputs);
+
+    expect(linux).toMatchObject({
+      RN_TIZEN_SIMULATOR: 'ON',
+      RN_TIZEN_CODEGEN_DIR: '/codegen',
+      RN_TIZEN_LIBRARIES_FILE: '',
+      CMAKE_EXE_LINKER_FLAGS: '-fuse-ld=lld',
+    });
+    expect(mac).not.toHaveProperty('CMAKE_EXE_LINKER_FLAGS');
+  });
+});

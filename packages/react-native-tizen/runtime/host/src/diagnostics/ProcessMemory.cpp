@@ -1,6 +1,11 @@
 #include "ProcessMemory.h"
 
-#include <charconv>
+#if defined(__APPLE__)
+#include <mach/mach.h>
+#endif
+
+#include <fast_float/fast_float.h>
+
 #include <fstream>
 #include <sstream>
 
@@ -20,6 +25,15 @@ std::optional<std::string> readSmall(const std::string &path) {
   return text;
 }
 
+#if defined(__APPLE__)
+ProcessMemory readFootprint() {
+  task_vm_info_data_t info{};
+  mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+  if (task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&info), &count) != KERN_SUCCESS) return {};
+  return {.pssMb = static_cast<double>(info.phys_footprint) / 1024 / kKilobytesPerMb, .swapMb = 0, .source = "phys_footprint"};
+}
+#endif
+
 } // namespace
 
 std::optional<double> kilobytesOf(std::string_view text, std::string_view key) {
@@ -33,7 +47,7 @@ std::optional<double> kilobytesOf(std::string_view text, std::string_view key) {
     if (digits == std::string_view::npos) return std::nullopt;
     value = value.substr(digits);
     double kilobytes = 0;
-    const auto [rest, error] = std::from_chars(value.data(), value.data() + value.size(), kilobytes);
+    const auto [rest, error] = fast_float::from_chars(value.data(), value.data() + value.size(), kilobytes);
     if (error != std::errc{} || rest == value.data()) return std::nullopt;
     return kilobytes;
   }
@@ -55,7 +69,11 @@ ProcessMemory readProcessMemory(const std::string &procSelf) {
               .source = "status"};
     }
   }
+#if defined(__APPLE__)
+  return readFootprint();
+#else
   return {};
+#endif
 }
 
 } // namespace rntizen

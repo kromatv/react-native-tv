@@ -12,9 +12,9 @@ function write(path: string, content: string): void {
   writeFileSync(file, content);
 }
 
-function fingerprint(arch?: string): string {
+function fingerprint(system?: string): string {
   const packages = ['library', 'runtime'].map((name) => ({ name, dir: join(root, name) }));
-  return runtimeFingerprint(packages, arch);
+  return runtimeFingerprint(packages, system);
 }
 
 beforeEach(() => {
@@ -66,7 +66,8 @@ describe('runtimeFingerprint', () => {
     expect(fingerprint()).toBe(before);
   });
 
-  it('tells processors apart', () => {
-    expect(fingerprint('x64')).not.toBe(fingerprint('arm64'));
+  it('tells systems and processors apart', () => {
+    expect(fingerprint('linux-x64')).not.toBe(fingerprint('linux-arm64'));
+    expect(fingerprint('linux-arm64')).not.toBe(fingerprint('darwin-arm64'));
   });
 });

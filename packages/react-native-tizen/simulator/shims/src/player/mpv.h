@@ -1,12 +1,13 @@
 #pragma once
 
-/* The part of libmpv's client API the player calls, as mpv/client.h of its API
- * 2 declares it: the library is opened at run time, so a runtime starts on a
+/* The part of libmpv's API the player calls, as mpv/client.h and mpv/render.h
+ * of its API 2 declare it: the library is opened at run time, so a runtime starts on a
  * machine that has none. */
 
 #include <stdint.h>
 
 typedef struct MpvHandle MpvHandle;
+typedef struct MpvRender MpvRender;
 
 enum { MPV_FORMAT_NONE = 0, MPV_FORMAT_STRING = 1, MPV_FORMAT_FLAG = 3, MPV_FORMAT_DOUBLE = 5 };
 
@@ -41,6 +42,24 @@ typedef struct {
   int error;
 } MpvEndFile;
 
+enum {
+  MPV_RENDER_PARAM_INVALID = 0,
+  MPV_RENDER_PARAM_API_TYPE = 1,
+  MPV_RENDER_PARAM_BLOCK_FOR_TARGET_TIME = 12,
+  MPV_RENDER_PARAM_SKIP_RENDERING = 13,
+  MPV_RENDER_PARAM_SW_SIZE = 17,
+  MPV_RENDER_PARAM_SW_FORMAT = 18,
+  MPV_RENDER_PARAM_SW_STRIDE = 19,
+  MPV_RENDER_PARAM_SW_POINTER = 20,
+};
+
+enum { MPV_RENDER_UPDATE_FRAME = 1 };
+
+typedef struct {
+  int type;
+  void *data;
+} MpvRenderParam;
+
 typedef struct {
   MpvHandle *(*create)(void);
   int (*initialize)(MpvHandle *);
@@ -56,8 +75,13 @@ typedef struct {
   MpvEvent *(*waitEvent)(MpvHandle *, double timeout);
   void (*wakeup)(MpvHandle *);
   void (*free)(void *);
+  int (*renderCreate)(MpvRender **, MpvHandle *, MpvRenderParam *);
+  void (*renderOnUpdate)(MpvRender *, void (*callback)(void *data), void *data);
+  uint64_t (*renderUpdate)(MpvRender *);
+  int (*render)(MpvRender *, MpvRenderParam *);
+  void (*renderFree)(MpvRender *);
 } MpvApi;
 
-/* The library's calls, or NULL where libmpv.so.2 is not installed. Loaded once
- * and never closed. */
+/* The library's calls, or NULL where libmpv is not installed. Loaded once and
+ * never closed. */
 const MpvApi *mpvApi(void);

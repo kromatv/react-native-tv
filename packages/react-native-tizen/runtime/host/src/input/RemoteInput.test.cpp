@@ -14,15 +14,15 @@ namespace rntizen {
 
 namespace {
 
-constexpr Ecore_Window kWindowNoCanvasListensOn = 42;
+constexpr Ecore_Window kAnyWindow = 42;
 
-void post(int type, const char *name, unsigned int keycode) {
+void post(Ecore_Window window, int type, const char *name, unsigned int keycode) {
   auto *key = static_cast<Ecore_Event_Key *>(std::calloc(1, sizeof(Ecore_Event_Key)));
   key->keyname = name;
   key->key = name;
   key->keycode = keycode;
-  key->window = kWindowNoCanvasListensOn;
-  key->event_window = kWindowNoCanvasListensOn;
+  key->window = window;
+  key->event_window = window;
   ecore_event_add(type, key, nullptr, nullptr);
 }
 
@@ -87,6 +87,7 @@ RemotePresses::EventHandler recordInto(std::vector<std::string> &events) {
 TEST_CASE("RemoteInput turns the window's key events into remote events, and ends holds when the window loses focus") {
   const EcoreEvas ecore;
   auto *canvas = ecore_evas_buffer_new(100, 100);
+  const auto windowId = ecore_evas_window_get(canvas);
   auto *window = evas_object_box_add(ecore_evas_get(canvas));
   std::vector<std::string> events;
   bool fieldTakesKeys = false;
@@ -96,9 +97,9 @@ TEST_CASE("RemoteInput turns the window's key events into remote events, and end
       return fieldTakesKeys;
     });
 
-    post(ECORE_EVENT_KEY_DOWN, "Return", 36);
-    post(ECORE_EVENT_KEY_UP, "Return", 36);
-    post(ECORE_EVENT_KEY_DOWN, "Up", 111);
+    post(windowId, ECORE_EVENT_KEY_DOWN, "Return", 36);
+    post(windowId, ECORE_EVENT_KEY_UP, "Return", 36);
+    post(windowId, ECORE_EVENT_KEY_DOWN, "Up", 111);
     runMainLoopFor(0.4);
     evas_object_smart_callback_call(window, "focus,out", nullptr);
   }
@@ -111,6 +112,7 @@ TEST_CASE("RemoteInput turns the window's key events into remote events, and end
 TEST_CASE("RemoteInput passes on a key with no remote meaning and a release it never saw pressed") {
   const EcoreEvas ecore;
   auto *canvas = ecore_evas_buffer_new(100, 100);
+  const auto windowId = ecore_evas_window_get(canvas);
   auto *window = evas_object_box_add(ecore_evas_get(canvas));
   std::vector<std::string> events;
 
@@ -118,11 +120,11 @@ TEST_CASE("RemoteInput passes on a key with no remote meaning and a release it n
     const RemoteInput input(window, recordInto(events));
     const PassedOnKeys passedOn;
 
-    post(ECORE_EVENT_KEY_DOWN, "F13", 191);
-    post(ECORE_EVENT_KEY_UP, "F13", 191);
-    post(ECORE_EVENT_KEY_DOWN, "XF86AudioPlay", 172);
-    post(ECORE_EVENT_KEY_UP, "XF86AudioPlay", 172);
-    post(ECORE_EVENT_KEY_UP, "Down", 116);
+    post(windowId, ECORE_EVENT_KEY_DOWN, "F13", 191);
+    post(windowId, ECORE_EVENT_KEY_UP, "F13", 191);
+    post(windowId, ECORE_EVENT_KEY_DOWN, "XF86AudioPlay", 172);
+    post(windowId, ECORE_EVENT_KEY_UP, "XF86AudioPlay", 172);
+    post(windowId, ECORE_EVENT_KEY_UP, "Down", 116);
     runMainLoopFor(0.05);
 
     CHECK(passedOn.downs == std::vector<std::string>{"F13"});
@@ -143,8 +145,8 @@ TEST_CASE("RemoteInput on a canvas with no native window hears the keys of every
   {
     const RemoteInput input(window, recordInto(events));
 
-    post(ECORE_EVENT_KEY_DOWN, "XF86AudioPlay", 172);
-    post(ECORE_EVENT_KEY_UP, "XF86AudioPlay", 172);
+    post(kAnyWindow, ECORE_EVENT_KEY_DOWN, "XF86AudioPlay", 172);
+    post(kAnyWindow, ECORE_EVENT_KEY_UP, "XF86AudioPlay", 172);
     runMainLoopFor(0.05);
   }
 

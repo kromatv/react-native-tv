@@ -45,21 +45,22 @@ from memory.
 In this repository `rn-tizen` is `bun src/cli/main.ts ... --project example`,
 or `bun ../src/cli/main.ts` from `example/`.
 
-- The simulator (`simulator/README.md`) builds the same runtime for Linux, and
-  runs it on a Linux computer itself, a cloud container included, or in a VM on
-  a Mac. Use it for every UI change: from an app, `rn-tizen simulator run --no-logs`,
-  then `key Down Enter`, `screenshot --out <file.png>` (and read the image),
-  `logs -n 50`, and `crash` for a native backtrace. After a change in
-  `runtime/`, `rn-tizen simulator build && rn-tizen simulator restart`.
+- The simulator (`docs/simulator.md`) builds the same runtime for this computer,
+  a Mac, a Linux computer or a cloud container, with an EFL of its own in place
+  of the TV's. It needs no display. Use it for every UI change: from an app,
+  `rn-tizen simulator run --no-logs`, then `key Down Enter`,
+  `screenshot --out <file.png>` (and read the image), `logs -n 50`, and `crash`
+  for a native backtrace. After a change in `runtime/`,
+  `rn-tizen simulator build && rn-tizen simulator restart`.
 - Other agents may use the same simulator. First pick an instance name no one
   else uses, such as your task's slug, and put it on every simulator command, as
   `--instance <name>` or
   `RN_TIZEN_SIMULATOR_INSTANCE=<name> rn-tizen simulator ...` (an `export` may not
   outlive one shell call). Every command then drives your own screen and app
-  only. Never `stop` or `restart` another instance, never `delete` the VM, and
-  expect `build` to wait while another agent builds the same app's libraries:
-  apps with the same native libraries share a runtime build, so your `restart`
-  runs the last one anyone built of it.
+  only. Never `stop` or `restart` another instance, and expect `build` to wait
+  while another agent builds the same app's libraries: apps with the same
+  native libraries share a runtime build, so your `restart` runs the last one
+  anyone built of it.
 - The real TV is the final check: `rn-tizen run --device <ip>` from an app. Retail
   TVs block dlog, so the app streams its logs to `rn-tizen`.
 - Agents share the TV. Hold `/tmp/rn-tizen-tv.lock` for everything that reaches
@@ -80,6 +81,5 @@ or `bun ../src/cli/main.ts` from `example/`.
 | `src/api/` | what apps import: `@kromatv/react-native-tizen/voice`, `/preview`, `/preview-json` (its own tsconfig: React Native's types, not Bun's) |
 | `shell/` | the .NET app template every package is generated from |
 | `react-native-overrides/` | the few React Native JavaScript files Tizen replaces |
-| `simulator/` | the simulator, on Linux or in a Linux VM |
 | `example/` | an Expo app that runs on a TV |
 | `docs/` | user docs (`cli.md`, `tv-features.md`, ...) and the platform reference |

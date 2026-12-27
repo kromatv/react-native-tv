@@ -7,26 +7,22 @@ export const DEFAULT_INSTANCE = 'default';
 /** The environment variable that names the instance, so an agent sets it once. */
 export const INSTANCE_ENV = 'RN_TIZEN_SIMULATOR_INSTANCE';
 
-/** What a name may hold: it becomes a directory in the VM. */
+/** What a name may hold: it becomes a directory. */
 export const INSTANCE_NAME = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
 const SLOT_COUNT = 1000;
-const FIRST_DISPLAY = 100;
-const FIRST_VIEWER_PORT = 40000;
+// The LG simulator, react-native-webos's, takes ports 44000 to 44999: both run
+// beside each other on one computer.
 const FIRST_LOG_PORT = 41000;
-const FIRST_VNC_PORT = 42000;
 
 const nameSchema = z.string().regex(INSTANCE_NAME);
 
 /**
- * One app on its own screen in the shared VM. Every number comes from the
- * name, so each agent finds the same ports again without asking the VM.
+ * One app on its own screen. The port its logs come in on is made from the
+ * name, so each agent finds the same one again.
  */
 export interface SimulatorInstance {
   readonly name: string;
-  readonly display: number;
-  readonly viewerPort: number;
-  readonly vncPort: number;
   readonly logPort: number;
 }
 
@@ -43,16 +39,9 @@ function slotOf(name: string): number {
   return 1 + (fnv1a(name) % (SLOT_COUNT - 1));
 }
 
-/** The instance called `name`, with the display and ports it owns. */
+/** The instance called `name`, with the port it owns. */
 export function simulatorInstance(name: string): SimulatorInstance {
-  const slot = slotOf(name);
-  return {
-    name,
-    display: FIRST_DISPLAY + slot,
-    viewerPort: FIRST_VIEWER_PORT + slot,
-    vncPort: FIRST_VNC_PORT + slot,
-    logPort: FIRST_LOG_PORT + slot,
-  };
+  return { name, logPort: FIRST_LOG_PORT + slotOf(name) };
 }
 
 function requestedName(flag: string | undefined, env: NodeJS.ProcessEnv): [string, string] {
@@ -81,14 +70,4 @@ export function chooseInstance(
 export function simulatorCommandLine(action: string, instance: string): string {
   const flag = instance === DEFAULT_INSTANCE ? '' : ` --instance ${instance}`;
   return `rn-tizen simulator ${action}${flag}`;
-}
-
-/** What the guest scripts read to act on `instance`. */
-export function instanceEnv(instance: SimulatorInstance): Readonly<Record<string, string>> {
-  return {
-    [INSTANCE_ENV]: instance.name,
-    RN_TIZEN_SIMULATOR_DISPLAY: String(instance.display),
-    RN_TIZEN_SIMULATOR_VIEWER_PORT: String(instance.viewerPort),
-    RN_TIZEN_SIMULATOR_VNC_PORT: String(instance.vncPort),
-  };
 }

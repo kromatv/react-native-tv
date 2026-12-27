@@ -11,7 +11,7 @@ Every fact carries a tag and a source ID from [Sources](#sources):
 | **D** | documented by the source |
 | **I** | inferred, from what is said next to it |
 | **H** | verified on hardware: 2024 Samsung The Frame, Tizen 9.0, its Samsung Smart Remote |
-| **S** | verified in simulator: Ubuntu's EFL 1.28 on X11 (Xvfb, `xdotool`), not a TV |
+| **S** | verified in simulator: EFL 1.28 on X11 until December 2026, then the simulator's own EFL, which draws in memory; not a TV |
 
 Local headers are cited as `<file>:<line>` under
 `~/tizen-studio/platforms/tizen-9.0/tizen/rootstraps/tizen-9.0-device.core/usr/include/`.
@@ -203,7 +203,7 @@ Tizen's repeat timer also builds a repeat's `keyname` from the modified symbol
 | Focusing a field opens the Samsung keyboard; typing on it commits the text, accented letters included; Back closes it, `HIDE` arrives and the field keeps the keyboard; a second Back blurs the field | H: 2024 S93D, Tizen 9, release build | https://github.com/kromatv/react-native-tv/issues/54 |
 | The Samsung keyboard covers x 0, y 648, 1920 x 432 points, known by the time `SHOW` arrives. Each time it closes, its frame reads as empty 0 to 10 ms before `HIDE`; which of the two panel events carries that was not logged | H: same TV, 7 openings | https://github.com/kromatv/react-native-tv/pull/60#issuecomment-8092727283 |
 | The Back that closes the keyboard never reaches the app as a remote press, even when the app blurs the field as soon as `HIDE` arrives | H: same TV, 6 closings, 3 with a blur | https://github.com/kromatv/react-native-tv/pull/60#issuecomment-8092727283 |
-| Ubuntu's EFL 1.28.1 ships the `scim`, `wayland` and `xim` context modules; in the simulator's Xvfb the default context is `xim`, no input method server runs, and a key's `string` carries what the desktop keyboard typed | S | `rn-tizen simulator`, `Input method context: xim` in the log |
+| Ubuntu's EFL 1.28.1 ships the `scim`, `wayland` and `xim` context modules, with `xim` the default under Xvfb. The simulator's own EFL has no input method module: a key's `string` carries what was typed | S | `rn-tizen simulator` |
 | An empty textblock lays out one line of its default style (43 px at 28 px font) and a cursor at 0 has that line's height; it measures in the style's default font, not a run's | S | a probe against the simulator's EFL 1.28.1 |
 
 ## 11. What react-native-tvos expects
@@ -340,11 +340,10 @@ Verified in simulator (**S**), with the shapes `useTVEventHandler` received:
 | Where | Problem | Tag |
 |-------|---------|-----|
 | `RemotePresses.cpp` | Step 4 (key down events, `enableKeyDownEvents`) and step 6 (`tag`) are not done | D |
-| `ImeSession.cpp` | Step 5 runs in the simulator against `xim` with no input method server; the TV's preedit, `Select`, `Cancel` and the panel's place are unverified | S, I |
+| `ImeSession.cpp` | Step 5 ran in the simulator against `xim` with no input method server; the TV's preedit, `Select`, `Cancel` and the panel's place are unverified | S, I |
 | `RemoteInput.cpp` | Grabbing is unverified for the chapter keys, `XF86AudioRecord`, `XF86ChannelGuide`, `XF86SimpleMenu`, `XF86Caption`; a failed grab now logs a warning | I |
 | `RemoteKeyMap.cpp` | `voice` is not a react-native-tvos event type; it is a Tizen addition | D [rntvos] |
 | `RemoteKeyMap.cpp` | `XF86Menu` appears on no Samsung TV remote table; it stays mapped for keyboards. `menu` also means Back on tvOS | I |
-| `simulator/guest/key.sh` | The chapter keys `XF86NextChapter`/`XF86PreviousChapter` have no X keysym, so the simulator cannot send `next` | S |
 | Input as a whole | No mouse events; speech goes through expo-speech-recognition, not a remote event | D |
 
 Open questions for the TV: does a held remote key repeat, at what rate and with

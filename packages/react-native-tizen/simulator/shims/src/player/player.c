@@ -8,7 +8,7 @@
 #include <unistd.h>
 
 static const char *const kOptions[][2] = {
-    {"vo", "x11"},
+    {"vo", "libmpv"},
     {"hwdec", "no"},
     {"idle", "yes"},
     {"pause", "yes"},
@@ -22,9 +22,7 @@ static const char *const kOptions[][2] = {
     {"audio-display", "no"},
     {"audio-fallback-to-null", "yes"},
     {"input-cursor", "no"},
-    {"input-vo-keyboard", "no"},
-    {"cursor-autohide", "no"},
-    {"stop-screensaver", "no"},
+    {"sws-fast", "yes"},
     {"ytdl", "no"},
     {"load-scripts", "no"},
     {"osd-level", "0"},
@@ -65,7 +63,11 @@ void playerSetFlag(player_h player, const char *name, bool value) {
 
 /* ALSA complains on stderr at every load where the computer has no sound card. */
 static bool hasSound(void) {
+#ifdef __APPLE__
+  return true;
+#else
   return access("/dev/snd", F_OK) == 0 || getenv("PULSE_SERVER") != NULL;
+#endif
 }
 
 static MpvHandle *startMpv(const MpvApi *mpv) {
@@ -87,16 +89,20 @@ int player_create(player_h *player) {
   MpvHandle *handle = mpv != NULL ? startMpv(mpv) : NULL;
   if (handle == NULL) return PLAYER_ERROR_FEATURE_NOT_SUPPORTED_ON_DEVICE;
   player_h made = calloc(1, sizeof *made);
-  if (made == NULL) {
+  PlayerPlane *plane = made != NULL ? playerPlaneOpen(mpv, handle) : NULL;
+  if (plane == NULL) {
     mpv->terminateDestroy(handle);
+    free(made);
     return PLAYER_ERROR_OUT_OF_MEMORY;
   }
   made->mpv = mpv;
   made->handle = handle;
+  made->plane = plane;
   made->state = PLAYER_STATE_IDLE;
   pthread_mutex_init(&made->mutex, NULL);
   playerObserve(made);
   if (pthread_create(&made->events, NULL, playerFollowEvents, made) != 0) {
+    playerPlaneClose(plane);
     mpv->terminateDestroy(handle);
     free(made);
     return PLAYER_ERROR_OUT_OF_MEMORY;
@@ -112,8 +118,8 @@ int player_destroy(player_h player) {
   pthread_mutex_unlock(&player->mutex);
   player->mpv->wakeup(player->handle);
   pthread_join(player->events, NULL);
+  playerPlaneClose(player->plane);
   player->mpv->terminateDestroy(player->handle);
-  playerPlaneClose(&player->plane);
   pthread_mutex_destroy(&player->mutex);
   free(player->uri);
   free(player);

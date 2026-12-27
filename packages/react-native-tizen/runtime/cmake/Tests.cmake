@@ -37,9 +37,10 @@ function(rn_tizen_add_host_tests target)
   target_link_tizen_libraries(${target} ${_tests_TIZEN_LIBRARIES})
   target_compile_reactnative_options(${target} PRIVATE)
   target_compile_options(${target} PRIVATE -Wno-error)
-  target_link_options(${target} PRIVATE "-Wl,--gc-sections")
+  target_link_options(${target} PRIVATE "${RN_TIZEN_DROP_UNUSED_CODE}")
   add_test(NAME ${target} COMMAND ${target})
-  set_tests_properties(${target} PROPERTIES ENVIRONMENT RN_TIZEN_SIMULATOR_PLAYER=none)
+  set_tests_properties(${target} PROPERTIES ENVIRONMENT
+    "RN_TIZEN_SIMULATOR_PLAYER=none;FONTCONFIG_FILE=${CMAKE_SOURCE_DIR}/../simulator/fonts.conf")
 
   if(RN_TIZEN_COVERAGE)
     set(_instrument -fprofile-instr-generate -fcoverage-mapping)

@@ -6,6 +6,13 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef __APPLE__
+static const char *const kLibraries[] = {
+    "@rpath/libmpv.2.dylib", "/opt/homebrew/lib/libmpv.2.dylib", "/usr/local/lib/libmpv.2.dylib"};
+#else
+static const char *const kLibraries[] = {"libmpv.so.2"};
+#endif
+
 static const MpvApi *loaded;
 
 static int bind(void *library, const char *name, void *function) {
@@ -19,10 +26,18 @@ static int isWithoutPlayer(void) {
   return player != NULL && strcmp(player, "none") == 0;
 }
 
+static void *openLibrary(void) {
+  void *library = NULL;
+  for (size_t i = 0; library == NULL && i < sizeof kLibraries / sizeof kLibraries[0]; ++i) {
+    library = dlopen(kLibraries[i], RTLD_NOW | RTLD_LOCAL);
+  }
+  return library;
+}
+
 static void load(void) {
   static MpvApi api;
   if (isWithoutPlayer()) return;
-  void *library = dlopen("libmpv.so.2", RTLD_NOW | RTLD_LOCAL);
+  void *library = openLibrary();
   if (library == NULL) return;
   int complete = bind(library, "mpv_create", &api.create) && bind(library, "mpv_initialize", &api.initialize) &&
                  bind(library, "mpv_terminate_destroy", &api.terminateDestroy) &&
@@ -35,7 +50,12 @@ static void load(void) {
                  bind(library, "mpv_command", &api.command) &&
                  bind(library, "mpv_command_async", &api.commandAsync) &&
                  bind(library, "mpv_wait_event", &api.waitEvent) && bind(library, "mpv_wakeup", &api.wakeup) &&
-                 bind(library, "mpv_free", &api.free);
+                 bind(library, "mpv_free", &api.free) &&
+                 bind(library, "mpv_render_context_create", &api.renderCreate) &&
+                 bind(library, "mpv_render_context_set_update_callback", &api.renderOnUpdate) &&
+                 bind(library, "mpv_render_context_update", &api.renderUpdate) &&
+                 bind(library, "mpv_render_context_render", &api.render) &&
+                 bind(library, "mpv_render_context_free", &api.renderFree);
   if (complete) loaded = &api;
 }
 
