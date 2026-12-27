@@ -145,6 +145,12 @@ void ReactHost::resume() {
   setActive(true);
 }
 
+bool ReactHost::showsContent() const {
+  if (overlays_.errorScreen->isShown()) return true;
+  const auto *root = presenter_ != nullptr ? presenter_->rootView() : nullptr;
+  return root != nullptr && !root->children().empty();
+}
+
 void ReactHost::setInitialUrl(const std::string &url) {
   launchUrl_->set(url);
 }

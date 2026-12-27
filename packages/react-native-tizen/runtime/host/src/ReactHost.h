@@ -46,6 +46,9 @@ class ReactHost final {
   void pause();
   void resume();
 
+  /// Whether the app mounted a view or stopped on an error screen.
+  bool showsContent() const;
+
   /// Records how the app was launched: the launching app control's URI, which
   /// `Linking.getInitialURL` answers.
   void setInitialUrl(const std::string &url);

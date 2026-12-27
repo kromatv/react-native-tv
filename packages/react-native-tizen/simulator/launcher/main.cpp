@@ -15,23 +15,37 @@ namespace {
 
 using rntizen::simulator::Control;
 
+constexpr double kContentPollSeconds = 0.016;
+// An app may show nothing for as long as it likes, and is up all the same.
+constexpr double kContentPatienceSeconds = 10;
+
 struct App {
   const char *resourceDirectory;
   std::string controlPath;
   rn_tizen_host *host{nullptr};
   std::unique_ptr<Control> control;
+  double started{0};
   int exitCode{0};
 };
 
+Eina_Bool openControlOnceShown(void *data) {
+  auto &app = *static_cast<App *>(data);
+  const bool isPatient = ecore_time_get() - app.started < kContentPatienceSeconds;
+  if (rn_tizen_host_shows_content(app.host) == 0 && isPatient) return ECORE_CALLBACK_RENEW;
+  app.control = std::make_unique<Control>(app.controlPath, app.host);
+  return ECORE_CALLBACK_CANCEL;
+}
+
 void start(void *data) {
   auto &app = *static_cast<App *>(data);
+  app.started = ecore_time_get();
   app.host = rn_tizen_host_create(app.resourceDirectory);
   if (app.host == nullptr) {
     app.exitCode = 1;
     ecore_main_loop_quit();
     return;
   }
-  if (!app.controlPath.empty()) app.control = std::make_unique<Control>(app.controlPath, app.host);
+  if (!app.controlPath.empty()) ecore_timer_add(kContentPollSeconds, openControlOnceShown, &app);
 }
 
 Eina_Bool onExitSignal(void *, int, void *) {
