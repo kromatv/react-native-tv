@@ -5,10 +5,19 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <string_view>
 
 namespace rntizen {
 
 namespace {
+
+#if defined(__APPLE__)
+constexpr std::string_view kSourceWithoutProc = "phys_footprint";
+#elif defined(_WIN32)
+constexpr std::string_view kSourceWithoutProc = "working_set";
+#else
+constexpr std::string_view kSourceWithoutProc;
+#endif
 
 struct ProcDirectory {
   std::filesystem::path path = std::filesystem::temp_directory_path() / "rn-tizen-proc-test";
@@ -45,7 +54,7 @@ TEST_CASE_FIXTURE(ProcDirectory, "readProcessMemory takes PSS and swap from smap
   CHECK(memory.source == "smaps_rollup");
 }
 
-TEST_CASE_FIXTURE(ProcDirectory, "readProcessMemory falls back to RSS without smaps_rollup, and reads nothing without either") {
+TEST_CASE_FIXTURE(ProcDirectory, "readProcessMemory falls back to RSS without smaps_rollup, and to the system without either") {
   write("status", "Name: app\nVmRSS: 3072 kB\nVmSwap: 512 kB\n");
 
   const auto memory = readProcessMemory(path.string());
@@ -55,7 +64,7 @@ TEST_CASE_FIXTURE(ProcDirectory, "readProcessMemory falls back to RSS without sm
   CHECK(memory.pssMb == 3);
   CHECK(memory.swapMb == 0.5);
   CHECK(memory.source == "status");
-  CHECK(none.source.empty());
+  CHECK(none.source == kSourceWithoutProc);
 }
 
 } // namespace rntizen

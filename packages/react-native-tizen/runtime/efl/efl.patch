@@ -297,6 +297,96 @@ index 9c54659..0097c03 100644
  endif
  
  emile_lib = library('emile',
+diff --git a/src/lib/evas/canvas/evas_font_dir.c b/src/lib/evas/canvas/evas_font_dir.c
+--- a/src/lib/evas/canvas/evas_font_dir.c
++++ b/src/lib/evas/canvas/evas_font_dir.c
+@@ -293,13 +293,22 @@
+    for (i = 0; i < set->nfont; i++)
+      {
+         FcValue filename;
++        int face = 0;
+ 
+         if (FcPatternGet(set->fonts[i], FC_FILE, 0, &filename) == FcResultMatch)
+           {
++             char name[PATH_MAX];
++
++             FcPatternGetInteger(set->fonts[i], FC_INDEX, 0, &face);
++             face &= 0xffff;
++             if (face > 0)
++               snprintf(name, sizeof(name), "%s\n%d", (char *)filename.u.s, face);
++             else
++               eina_strlcpy(name, (char *)filename.u.s, sizeof(name));
+              if (font)
+-               evas_common_font_add((RGBA_Font *)font, (char *)filename.u.s, size, wanted_rend, bitmap_scalable);
++               evas_common_font_add((RGBA_Font *)font, name, size, wanted_rend, bitmap_scalable);
+              else
+-               font = (Evas_Font_Set *)evas_common_font_load((char *)filename.u.s, size, wanted_rend, bitmap_scalable);
++               font = (Evas_Font_Set *)evas_common_font_load(name, size, wanted_rend, bitmap_scalable);
+           }
+      }
+ 
+diff --git a/src/lib/evas/common/evas_font.h b/src/lib/evas/common/evas_font.h
+--- a/src/lib/evas/common/evas_font.h
++++ b/src/lib/evas/common/evas_font.h
+@@ -302,6 +302,7 @@
+ {
+    const char       *name;
+    const char       *file;
++   int               face_index;
+    void             *data;
+    unsigned int      current_size;
+    int               data_size;
+diff --git a/src/lib/evas/common/evas_font_load.c b/src/lib/evas/common/evas_font_load.c
+--- a/src/lib/evas/common/evas_font_load.c
++++ b/src/lib/evas/common/evas_font_load.c
+@@ -174,10 +174,18 @@
+    return fs;
+ }
+ 
++/* A name is a file, and past the first face of a collection a new line and its FreeType face index. */
++static const char *
++_face_mark_get(const char *name)
++{
++   return strchr(name, '\n');
++}
++
+ EVAS_API RGBA_Font_Source *
+ evas_common_font_source_load(const char *name)
+ {
+    RGBA_Font_Source *fs;
++   const char *mark;
+ 
+    assert(name != NULL);
+    fs = calloc(1, sizeof(RGBA_Font_Source));
+@@ -187,7 +195,9 @@
+    fs->current_size = 0;
+    fs->ft.face = NULL;
+    fs->name = eina_stringshare_add(name);
+-   fs->file = eina_stringshare_ref(fs->name);
++   mark = _face_mark_get(fs->name);
++   fs->file = mark ? eina_stringshare_add_length(fs->name, mark - fs->name) : eina_stringshare_ref(fs->name);
++   fs->face_index = mark ? atoi(mark + 1) : 0;
+    fs->ft.orig_upem = 0;
+    fs->references = 1;
+    eina_hash_direct_add(fonts_src, fs->name, fs);
+@@ -234,7 +244,7 @@
+    int error;
+ 
+    FTLOCK();
+-   error = FT_New_Face(evas_ft_lib, fs->file, 0, &(fs->ft.face));
++   error = FT_New_Face(evas_ft_lib, fs->file, fs->face_index, &(fs->ft.face));
+    if (error)
+      {
+         FTUNLOCK();
+@@ -379,7 +389,7 @@
+    fi = calloc(1, sizeof(RGBA_Font_Int));
+    if (!fi) return NULL;
+    fi->src = evas_common_font_source_find(name);
+-   if (!fi->src && _file_path_is_file_helper(name))
++   if (!fi->src && (_face_mark_get(name) || _file_path_is_file_helper(name)))
+      fi->src = evas_common_font_source_load(name);
+ 
+    if (!fi->src)
 diff --git a/src/lib/evas/common/language/evas_language_utils.c b/src/lib/evas/common/language/evas_language_utils.c
 --- a/src/lib/evas/common/language/evas_language_utils.c
 +++ b/src/lib/evas/common/language/evas_language_utils.c
