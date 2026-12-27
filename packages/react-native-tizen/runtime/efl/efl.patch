@@ -226,6 +226,18 @@ index 569fe0a..15b7487 100644
     ecore_evas_done(ee, EINA_TRUE);
  
     return ee;
+diff --git a/src/lib/eet/eet_lib.c b/src/lib/eet/eet_lib.c
+--- a/src/lib/eet/eet_lib.c
++++ b/src/lib/eet/eet_lib.c
+@@ -510,7 +510,7 @@
+    ef->writes_pending = 0;
+ 
+ #ifndef _WIN32
+-   if (sync) fdatasync(fileno(fp));
++   if (sync) fsync(fileno(fp));
+ #endif
+    fclose(fp);
+ 
 diff --git a/src/lib/eina/eina_file_win32.c b/src/lib/eina/eina_file_win32.c
 --- a/src/lib/eina/eina_file_win32.c
 +++ b/src/lib/eina/eina_file_win32.c
@@ -414,3 +426,15 @@ diff --git a/src/lib/evil/evil_macro_wrapper.h b/src/lib/evil/evil_macro_wrapper
  #endif
  
  /*
+diff --git a/src/static_libs/rg_etc/rg_etc1.h b/src/static_libs/rg_etc/rg_etc1.h
+--- a/src/static_libs/rg_etc/rg_etc1.h
++++ b/src/static_libs/rg_etc/rg_etc1.h
+@@ -3,7 +3,7 @@
+ #ifndef __RG_ETC1_H__
+ #define __RG_ETC1_H__
+ 
+-typedef unsigned char bool;
++#include <stdbool.h>
+ 
+ // Unpacks an 8-byte ETC1 compressed block to a block of 4x4 32bpp RGBA pixels.
+ // Returns false if the block is invalid. Invalid blocks will still be unpacked with clamping.

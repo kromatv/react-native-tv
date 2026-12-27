@@ -1,6 +1,7 @@
 #include "AppDirectories.h"
 
 #include <app_common.h>
+#include <unistd.h>
 
 #include <cstdlib>
 #include <filesystem>
