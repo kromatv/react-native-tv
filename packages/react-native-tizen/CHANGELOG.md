@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.0-alpha.11](https://github.com/kromatv/react-native-tv/compare/react-native-tizen-v0.1.0-alpha.10...react-native-tizen-v0.1.0-alpha.11) (2026-12-27)
+
+
+### Features
+
+* **tizen:** run the simulator on Linux without a VM, with real video and at a TV's speed ([#63](https://github.com/kromatv/react-native-tv/issues/63)) ([9afd418](https://github.com/kromatv/react-native-tv/commit/9afd418e56913ffe3554efc83f8adfcdbe389416))
+
+
+### Bug fixes
+
+* **input:** stop sending an extra keyboardDidShow as the Samsung keyboard closes ([#66](https://github.com/kromatv/react-native-tv/issues/66)) ([8205f8d](https://github.com/kromatv/react-native-tv/commit/8205f8deaf9a5574add82c87c680f73c2fd6a3c5))
+
 ## [0.1.0-alpha.10](https://github.com/kromatv/react-native-tv/compare/react-native-tizen-v0.1.0-alpha.9...react-native-tizen-v0.1.0-alpha.10) (2026-12-26)
 
 
