@@ -123,12 +123,14 @@ pid_t javaScriptThread() {
 
 void watch(const std::stop_token &stopped, SlowThread mainLoop, SlowThread javascript) {
   pthread_setname_np(pthread_self(), "tv-speed");
-  for (int tick = 0; !stopped.stop_requested(); tick = (tick + 1) % kSearchTicks) {
+  int tick = 0;
+  while (!stopped.stop_requested()) {
     const bool mainWorked = mainLoop.charge();
     const bool javascriptWorked = javascript.charge();
     if (!javascript.isFollowing() && tick == 0) {
       if (const auto thread = javaScriptThread(); thread != 0) javascript.follow(thread);
     }
+    tick = (tick + 1) % kSearchTicks;
     std::this_thread::sleep_for(mainWorked || javascriptWorked ? kWatchEvery : kWatchIdleEvery);
   }
 }
