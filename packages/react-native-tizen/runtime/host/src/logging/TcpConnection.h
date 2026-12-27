@@ -23,4 +23,13 @@ bool peerHasClosed(int socket);
 /// Writes all of `data`, retrying after a signal. False once the connection failed.
 bool sendAll(int socket, const void *data, std::size_t size);
 
+/// Waits for bytes and reads up to `size` of them, retrying after a signal.
+/// 0 once the connection ended or failed.
+std::size_t receiveSome(int socket, char *data, std::size_t size);
+
+/// Ends the connection both ways: a `receiveSome` waiting on another thread returns.
+void shutDownTcp(int socket);
+
+void closeTcp(int socket);
+
 } // namespace rntizen

@@ -26,7 +26,7 @@ struct Face {
   HbFace *const face;
 
   Face(const HarfBuzzSubset &api, const fs::path &file)
-      : hb(api), blob(api.blobCreateFromFile(file.c_str())), face(blob != nullptr ? api.faceCreate(blob, 0) : nullptr) {}
+      : hb(api), blob(api.blobCreateFromFile(file.string().c_str())), face(blob != nullptr ? api.faceCreate(blob, 0) : nullptr) {}
   ~Face() {
     if (face != nullptr) hb.faceDestroy(face);
     if (blob != nullptr) hb.blobDestroy(blob);

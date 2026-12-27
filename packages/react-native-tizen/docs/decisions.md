@@ -256,9 +256,15 @@ rather than a guess at a fallback.
 A virtual machine or a display server between the app and the computer costs
 minutes on the first start and gigabytes of disk, and ties the simulator to one
 system. The host needs neither. Evas draws into memory as well as into a window,
-and the CLI drives the app through a FIFO. So the simulator is the runtime
-compiled for macOS or Linux, started as any program, and a window is a view of
-its screen that opens and closes while the app runs.
+and the CLI drives the app through a FIFO, a named pipe on Windows. So the
+simulator is the runtime compiled for macOS, Linux or Windows, started as any
+program, and a window is a view of its screen that opens and closes while the
+app runs.
+
+The runtime of a Windows computer is compiled on Linux, by llvm-mingw. Its
+sources are the ones of a TV, written for clang and POSIX, and Microsoft's
+compiler and SDK take neither. llvm-mingw is clang with headers that are free to
+download on a CI runner.
 
 EFL is built with the runtime rather than taken from the system. Homebrew and
 the Linux distributions ship different versions of it, each with a hundred

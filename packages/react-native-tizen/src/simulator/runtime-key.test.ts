@@ -22,6 +22,7 @@ const discovery = {
 const code = (libraries: RuntimeCode['libraries']): RuntimeCode => ({
   packages: [reactNative],
   libraries,
+  system: { platform: 'linux', arch: 'x64' },
 });
 
 describe('simulatorRuntimeKey', () => {
@@ -46,10 +47,16 @@ describe('simulatorRuntimeKey', () => {
     expect(simulatorRuntimeKey(code([{ ...svg, implementation: null }]))).not.toBe(key);
   });
 
+  it('changes with the system the runtime runs on', () => {
+    const windows: RuntimeCode = { ...code([svg]), system: { platform: 'win32', arch: 'x64' } };
+
+    expect(simulatorRuntimeKey(windows)).not.toBe(simulatorRuntimeKey(code([svg])));
+  });
+
   it('changes with the react-native the runtime is compiled against', () => {
     const other: RuntimeCode = {
+      ...code([]),
       packages: [{ ...reactNative, dir: '/b/react-native' }],
-      libraries: [],
     };
 
     expect(simulatorRuntimeKey(other)).not.toBe(simulatorRuntimeKey(code([])));

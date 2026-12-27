@@ -25,10 +25,13 @@ afterEach(() => {
 });
 
 describe('requireSupportedSystem', () => {
-  it('takes macOS and Linux, and sends Windows to WSL', () => {
+  it('takes macOS, Linux and Windows', () => {
     expect(() => requireSupportedSystem('darwin')).not.toThrow();
     expect(() => requireSupportedSystem('linux')).not.toThrow();
-    expect(() => requireSupportedSystem('win32')).toThrow('The simulator runs on macOS and Linux');
+    expect(() => requireSupportedSystem('win32')).not.toThrow();
+    expect(() => requireSupportedSystem('freebsd')).toThrow(
+      'The simulator runs on macOS, Linux and Windows',
+    );
   });
 });
 
@@ -55,6 +58,14 @@ describe('requireToRun', () => {
 });
 
 describe('requireToBuild', () => {
+  it('sends Windows to a computer that compiles', async () => {
+    on('win32');
+
+    await expect(requireToBuild(dpkg())).rejects.toMatchObject({
+      hint: expect.stringContaining('simulator pack --for windows-x64'),
+    });
+  });
+
   it('names the compiler or tool that is not here', async () => {
     on('darwin');
     vi.mocked(findProgram).mockImplementation((name) => (name === 'ninja' ? null : `/bin/${name}`));
@@ -71,5 +82,15 @@ describe('requireToBuild', () => {
       hint: expect.stringMatching(/ libx11-dev$/),
     });
     await expect(requireToBuild(dpkg())).resolves.toBeUndefined();
+  });
+
+  it('asks for no library of this computer to compile for Windows', async () => {
+    on('linux');
+    const windows = { platform: 'win32', arch: 'x64' } as const;
+
+    await expect(requireToBuild(dpkg('libx11-dev'), windows)).resolves.toBeUndefined();
+    await expect(requireToBuild(dpkg('clang'), windows)).rejects.toMatchObject({
+      hint: expect.stringMatching(/ clang$/),
+    });
   });
 });

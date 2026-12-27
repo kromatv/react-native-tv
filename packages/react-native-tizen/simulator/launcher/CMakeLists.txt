@@ -1,5 +1,5 @@
 # The simulator's stand-in for the TV's .NET shell (shell/): starts the host in
-# an Ecore main loop, runs the commands of its control FIFO, and shows the TV's
+# an Ecore main loop, runs the commands of its control channel, and shows the TV's
 # screen in a window of this computer, which SDL opens.
 
 FetchContent_Declare(sdl
@@ -22,8 +22,12 @@ FetchContent_MakeAvailable(sdl)
 file(COPY "${sdl_SOURCE_DIR}/LICENSE.txt" DESTINATION "${RN_TIZEN_SIMULATOR_LICENSES}/SDL")
 
 add_executable(rn-tizen-simulator
-  main.cpp Control.cpp KeyboardRemote.cpp RemoteKeys.cpp ScreenWindow.cpp Screenshot.cpp ThreadHoldLinux.cpp
-  ThreadHoldMac.cpp TvSpeed.cpp)
+  main.cpp Control.cpp ControlChannel.cpp ControlChannelWindows.cpp KeyboardRemote.cpp LineSplitter.cpp
+  RemoteKeys.cpp ScreenWindow.cpp Screenshot.cpp ThreadHoldLinux.cpp ThreadHoldMac.cpp ThreadHoldWindows.cpp
+  TvSpeed.cpp)
+if(WIN32)
+  target_sources(rn-tizen-simulator PRIVATE ../../runtime/windows/runtime.rc)
+endif()
 target_link_libraries(rn-tizen-simulator PRIVATE react-native-tizen TizenNativeAPI SDL3::SDL3-static Threads::Threads)
 target_compile_options(rn-tizen-simulator PRIVATE -Wall -Wextra -Werror)
 rn_tizen_simulator_binary(rn-tizen-simulator)

@@ -2,6 +2,10 @@
 
 #if defined(__APPLE__)
 #include <mach/mach.h>
+#elif defined(_WIN32)
+#include <windows.h>
+
+#include <psapi.h>
 #endif
 
 #include <fast_float/fast_float.h>
@@ -31,6 +35,12 @@ ProcessMemory readFootprint() {
   mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
   if (task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&info), &count) != KERN_SUCCESS) return {};
   return {.pssMb = static_cast<double>(info.phys_footprint) / 1024 / kKilobytesPerMb, .swapMb = 0, .source = "phys_footprint"};
+}
+#elif defined(_WIN32)
+ProcessMemory readWorkingSet() {
+  PROCESS_MEMORY_COUNTERS counters{};
+  if (GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof counters) == 0) return {};
+  return {.pssMb = static_cast<double>(counters.WorkingSetSize) / 1024 / kKilobytesPerMb, .swapMb = 0, .source = "working_set"};
 }
 #endif
 
@@ -71,6 +81,8 @@ ProcessMemory readProcessMemory(const std::string &procSelf) {
   }
 #if defined(__APPLE__)
   return readFootprint();
+#elif defined(_WIN32)
+  return readWorkingSet();
 #else
   return {};
 #endif

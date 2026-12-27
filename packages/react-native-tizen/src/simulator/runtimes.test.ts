@@ -24,6 +24,7 @@ import {
   stagedRuntime,
 } from './runtimes.ts';
 import { FAKE_RUNTIME, fakeSimulator, type FakeSimulator } from './simulator.fixtures.ts';
+import { thisSystem } from './system.ts';
 
 const [OLD, NEW, BUILDING] = ['aaaaaaaaaaaa', 'bbbbbbbbbbbb', 'cccccccccccc'] as const;
 
@@ -39,7 +40,7 @@ function archiveTask() {
   return recordingTask(async (command) => {
     const [program, , , target = '', source = ''] = command;
     if (program === 'codesign') return '';
-    if (program !== 'strip') return run(command, { quiet: true });
+    if (!program?.endsWith('strip')) return run(command, { quiet: true });
     copyFileSync(source, target);
     return '';
   });
@@ -93,7 +94,7 @@ describe('packRuntime and installRuntime', () => {
     const archive = join(simulator.home, 'dist', 'runtime.tar.gz');
     writeFileSync(join(dirname(launcherIn(runtimeDir(FAKE_RUNTIME))), 'libefl-one.so.1'), 'evas');
 
-    await packRuntime(archiveTask(), FAKE_RUNTIME, archive);
+    await packRuntime(archiveTask(), FAKE_RUNTIME, archive, thisSystem());
     await installRuntime(archiveTask(), NEW, archive);
 
     const installed = launcherIn(runtimeDir(NEW));
@@ -104,6 +105,22 @@ describe('packRuntime and installRuntime', () => {
     expect(readFileSync(join(licensesIn(runtimeDir(NEW)), 'COPYING'), 'utf8')).toBe('Evas is free');
     expect(existsSync(join(runtimeDir(NEW), 'THIRD_PARTY_NOTICES.md'))).toBe(true);
     expect(readdirSync(runtimesDir()).sort()).toEqual([FAKE_RUNTIME, NEW]);
+  });
+
+  it("carry a build for Windows, stripped by its own compiler's tool", async () => {
+    const windows = { platform: 'win32', arch: 'x64' } as const;
+    const archive = join(simulator.home, 'windows.tar.gz');
+    const built = launcherIn(runtimeDir(FAKE_RUNTIME), windows);
+    writeFileSync(built, 'runtime');
+    writeFileSync(join(dirname(built), 'libefl-one-1.dll'), 'angle');
+    const task = archiveTask();
+
+    await packRuntime(task, FAKE_RUNTIME, archive, windows);
+
+    const listed = await run(['tar', '-tzf', archive], { quiet: true });
+    expect(listed).toContain('app/rn-tizen-simulator.exe');
+    expect(listed).toContain('app/libefl-one-1.dll');
+    expect(task.commands[0]?.[0]).toMatch(/llvm-mingw.*llvm-strip$/);
   });
 
   it('refuse an archive that holds no runtime', async () => {

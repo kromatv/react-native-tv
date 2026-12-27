@@ -16,10 +16,12 @@ import {
   compileSimulatorRuntime,
   packSimulatorRuntime,
   readySimulatorRuntime,
+  unpackSimulatorRuntime,
   type RuntimeOrigin,
 } from '../simulator/prebuilt-runtime.ts';
 import { requireToRun } from '../simulator/requirements.ts';
-import { startApp } from '../simulator/start-app.ts';
+import { startApp, stopApp } from '../simulator/start-app.ts';
+import { chooseSystem, platformLabel, thisSystem } from '../simulator/system.ts';
 import { ensureIcuData } from '../runtime/icu-data.ts';
 import { stageApp, type SimulatorBundle } from '../simulator/stage-app.ts';
 import { tvEnvironment } from '../simulator/tv-profile.ts';
@@ -30,6 +32,7 @@ export interface SimulatorRunFlags {
   readonly project?: string;
   readonly entry?: string;
   readonly bundle?: string;
+  readonly runtime?: string;
   readonly gui?: boolean;
   readonly 'no-logs'?: boolean;
   readonly tv?: string;
@@ -40,12 +43,11 @@ export interface SimulatorRunFlags {
 
 const THIS_COMPUTER = '127.0.0.1';
 
-const SYSTEM = process.platform === 'darwin' ? 'macOS' : 'Linux';
-
 const ORIGIN_SUMMARY: Readonly<Record<RuntimeOrigin, string>> = {
   built: '',
   downloaded: ', downloaded',
   installed: ', downloaded before',
+  unpacked: ', from its archive',
 };
 
 /** An app, and the key of the simulator runtime built for its native libraries. */
@@ -88,7 +90,8 @@ export async function prepareSimulator(
       await requireToRun(task);
       return ready(task, app, waitNote(reporter));
     },
-    ({ key, origin }) => `${process.arch} ${SYSTEM}, ${key}${ORIGIN_SUMMARY[origin]}`,
+    ({ key, origin }) =>
+      `${process.arch} ${platformLabel(thisSystem())}, ${key}${ORIGIN_SUMMARY[origin]}`,
   );
   return { app, runtime: runtime.key };
 }
@@ -105,16 +108,23 @@ export async function buildForSimulator(
 /** `rn-tizen simulator pack`: compiles that runtime and writes the archive other computers download. */
 export async function packForSimulator(
   reporter: Reporter,
-  flags: SimulatorRunFlags & { readonly out?: string },
+  flags: SimulatorRunFlags & { readonly out?: string; readonly for?: string },
   context: CommandContext,
 ): Promise<void> {
+  const system = chooseSystem(flags.for);
+  const dir = resolve(context.cwd, flags.out ?? '.');
   const app = openApp(reporter, flags, context);
   await reporter.step(
     'Runtime archive',
-    (task) =>
-      packSimulatorRuntime(task, app, resolve(context.cwd, flags.out ?? '.'), waitNote(reporter)),
+    (task) => packSimulatorRuntime(task, app, { dir, system }, waitNote(reporter)),
     (archive) => archive ?? 'published already',
   );
+}
+
+function runtimeFor({ runtime }: SimulatorRunFlags, { cwd }: CommandContext) {
+  if (runtime === undefined) return readySimulatorRuntime;
+  return (...[task, app]: Parameters<typeof readySimulatorRuntime>) =>
+    unpackSimulatorRuntime(task, app, resolve(cwd, runtime));
 }
 
 function givenBytecode(path: string): SimulatorBundle {
@@ -170,13 +180,20 @@ export async function runInSimulator(
     flags['no-logs'] === true ? null : await listenForInstanceLogs(instance, port, printer);
   try {
     reporter.field('Instance', instance.name);
-    const { app, runtime } = await prepareSimulator(reporter, flags, context);
+    const { app, runtime } = await prepareSimulator(
+      reporter,
+      flags,
+      context,
+      runtimeFor(flags, context),
+    );
     const bundle: SimulatorBundle = await simulatorBundle(reporter, flags, app, context, instance);
     await reporter.step(
       'Start',
       async (task) => {
         const log = { host: THIS_COMPUTER, port: server?.port ?? port };
         const icuData = await ensureIcuData(task, app.config.locales);
+        // Windows replaces no file a running app has open.
+        await stopApp(instance);
         await stageApp(instance, app, bundle, log, { key: runtime, icuData });
         return startApp(instance, tv);
       },

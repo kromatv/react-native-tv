@@ -1,3 +1,28 @@
+diff --git a/header_checks/meson.build b/header_checks/meson.build
+--- a/header_checks/meson.build
++++ b/header_checks/meson.build
+@@ -214,17 +214,10 @@
+ endif
+ 
+ regexp = []
+-if sys_windows == true
+-   regexp = cc.find_library('regex',
+-                            has_headers: ['regex.h'],
+-                            required: true)
+-   if regexp.found() == false
+-      error('regex can not be found')
+-   endif
+-else
+-   if cc.has_header_symbol('regex.h', 'regcomp') == false
+-      error('regcomp can not be found')
+-   endif
++if not sys_windows
++  if cc.has_header_symbol('regex.h', 'regcomp') == false
++    error('regcomp can not be found')
++  endif
+ endif
+ 
+ config_h.set('VMAJ', version_major)
 diff --git a/meson.build b/meson.build
 index 2e1f9ce..836295c 100644
 --- a/meson.build
@@ -169,6 +194,18 @@ index 39998b3..94bf969 100644
    value : 'openssl',
    description : 'Which SSL Crypto library used in efl'
  )
+diff --git a/src/lib/ecore/ecore_main.c b/src/lib/ecore/ecore_main.c
+--- a/src/lib/ecore/ecore_main.c
++++ b/src/lib/ecore/ecore_main.c
+@@ -2823,7 +2823,7 @@
+ 
+    if (timeout == 0)
+      {
+-        res = 0;
++        res = events_nbr ? select(0, readfds, writefds, exceptfds, tv) : 0;
+         goto err;
+      }
+ 
 diff --git a/src/lib/ecore_evas/ecore_evas_buffer.c b/src/lib/ecore_evas/ecore_evas_buffer.c
 index 569fe0a..15b7487 100644
 --- a/src/lib/ecore_evas/ecore_evas_buffer.c
@@ -189,6 +226,38 @@ index 569fe0a..15b7487 100644
     ecore_evas_done(ee, EINA_TRUE);
  
     return ee;
+diff --git a/src/lib/eina/eina_file_win32.c b/src/lib/eina/eina_file_win32.c
+--- a/src/lib/eina/eina_file_win32.c
++++ b/src/lib/eina/eina_file_win32.c
+@@ -564,7 +564,7 @@
+     * - begins with \
+     */
+ 
+-   if (!path || *path == '\\')
++   if (!path || *path == '\\' || *path == '/')
+      return EINA_FALSE;
+ 
+    if ((((*path >= 'a') && (*path <= 'z')) ||
+diff --git a/src/lib/eina/eina_win32_dllmain.c b/src/lib/eina/eina_win32_dllmain.c
+--- a/src/lib/eina/eina_win32_dllmain.c
++++ b/src/lib/eina/eina_win32_dllmain.c
+@@ -8,11 +8,12 @@
+ 
+ void free_thread(void);
+ 
+-BOOL WINAPI
+-DllMain(HINSTANCE inst EINA_UNUSED, WORD reason, PVOID reserved EINA_UNUSED)
++static void WINAPI
++_thread_detach(PVOID inst EINA_UNUSED, DWORD reason, PVOID reserved EINA_UNUSED)
+ {
+    if (DLL_THREAD_DETACH == reason)
+       free_thread();
+-
+-   return TRUE;
+ }
++
++/* Evil defines the DllMain of the library both are in. */
++__attribute__((section(".CRT$XLE"), used)) static PIMAGE_TLS_CALLBACK _on_thread_detach = _thread_detach;
 diff --git a/src/lib/eina/meson.build b/src/lib/eina/meson.build
 index 5b8cdc3..569a53c 100644
 --- a/src/lib/eina/meson.build
@@ -215,6 +284,19 @@ index 9c54659..0097c03 100644
  endif
  
  emile_lib = library('emile',
+diff --git a/src/lib/evas/common/language/evas_language_utils.c b/src/lib/evas/common/language/evas_language_utils.c
+--- a/src/lib/evas/common/language/evas_language_utils.c
++++ b/src/lib/evas/common/language/evas_language_utils.c
+@@ -22,6 +22,9 @@
+ 
+ #include <stdlib.h>
+ #include <locale.h>
++#ifdef _WIN32
++# include <evil_private.h>
++#endif
+ 
+ #ifdef ENABLE_NLS
+ # include <libintl.h>
 diff --git a/src/lib/evas/filters/evas_filter_parser.c b/src/lib/evas/filters/evas_filter_parser.c
 index 9a85378..01a57f8 100644
 --- a/src/lib/evas/filters/evas_filter_parser.c
@@ -321,3 +403,14 @@ index 03bc02a..e09b057 100644
  foreach eo_file : pub_legacy_eo_files
    pub_eo_file_target += custom_target('eolian_gen_' + eo_file,
      input : eo_file,
+diff --git a/src/lib/evil/evil_macro_wrapper.h b/src/lib/evil/evil_macro_wrapper.h
+--- a/src/lib/evil/evil_macro_wrapper.h
++++ b/src/lib/evil/evil_macro_wrapper.h
+@@ -58,7 +58,6 @@
+  */
+ #ifndef _GETTIMEOFDAY_DEFINED
+ # define _GETTIMEOFDAY_DEFINED
+-# define gettimeofday(tv, tz) evil_gettimeofday(tv, tz)
+ #endif
+ 
+ /*

@@ -45,8 +45,8 @@ void registerFontFile(const std::string &family, const std::string &uri) {
     fs::copy_file(*source, files.back(), fs::copy_options::overwrite_existing);
   }
   registerAppFontFiles(family, files);
-  runOnMainThreadSync([&directory] { evas_font_path_global_append(directory.c_str()); });
-  log(LogLevel::Debug, "Loaded the font " + family + " from " + directory.string());
+  runOnMainThreadSync([&directory] { evas_font_path_global_append(directory.generic_string().c_str()); });
+  log(LogLevel::Debug, "Loaded the font " + family + " from " + directory.generic_string());
 }
 
 class ExpoFontLoaderModule final : public Module {

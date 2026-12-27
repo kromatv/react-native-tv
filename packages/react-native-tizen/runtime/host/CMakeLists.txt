@@ -14,6 +14,13 @@ if(RN_TIZEN_DEVELOPMENT)
   list(FILTER _devsupport_sources EXCLUDE REGEX "\\.test\\.cpp$")
   list(APPEND _host_sources ${_devsupport_sources})
 endif()
+# <Name>Windows.cpp is <Name>.cpp on Windows.
+set(_windows_sources ${_host_sources})
+list(FILTER _windows_sources INCLUDE REGEX "Windows\\.cpp$")
+if(WIN32)
+  list(TRANSFORM _windows_sources REPLACE "Windows\\.cpp$" ".cpp")
+endif()
+list(REMOVE_ITEM _host_sources ${_windows_sources})
 # React Native's cross-platform TextInput props. Its Android props, shadow node
 # and state need Android's serializable props or Java, so host/src/fabric has
 # its own.
@@ -59,10 +66,10 @@ target_link_tizen_libraries(react-native-tizen ${_tizen_libraries})
 rn_tizen_link_object_closure(react-native-tizen ${_react_native_roots})
 if(APPLE)
   set(_exports "LINKER:-exported_symbol,_rn_tizen_*")
-else()
+elseif(NOT WIN32)
   set(_exports "LINKER:--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
 endif()
-target_link_options(react-native-tizen PRIVATE "${_exports}" "${RN_TIZEN_DROP_UNUSED_CODE}")
+target_link_options(react-native-tizen PRIVATE ${_exports} "${RN_TIZEN_DROP_UNUSED_CODE}")
 set_property(TARGET react-native-tizen APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/exports.map")
 
 if(RN_TIZEN_TESTS)

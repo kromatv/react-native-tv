@@ -36,10 +36,10 @@ std::string fileNameOf(std::string_view url) {
 std::string download(const std::string &url, const FileSystemPath &destination, const std::optional<folly::dynamic> &options) {
   const auto target = destination.isDirectory() ? (fs::path(destination.path()) / fileNameOf(url)) : fs::path(destination.path());
   if (fs::exists(target) && !optionFlag(options, "idempotent")) {
-    throw CodedError("ERR_DESTINATION_EXISTS", "Destination '" + target.string() + "' already exists");
+    throw CodedError("ERR_DESTINATION_EXISTS", "Destination '" + target.generic_string() + "' already exists");
   }
   writeFileAtomically(target, httpGet(url));
-  return FileSystemFile(target.string()).uri();
+  return FileSystemFile(target.generic_string()).uri();
 }
 
 class FileSystemModule final : public Module {

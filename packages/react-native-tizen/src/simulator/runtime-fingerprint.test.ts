@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { runtimeFingerprint } from './runtime-fingerprint.ts';
+import type { SimulatorSystem } from './system.ts';
 
 let root: string;
 
@@ -12,7 +13,7 @@ function write(path: string, content: string): void {
   writeFileSync(file, content);
 }
 
-function fingerprint(system?: string): string {
+function fingerprint(system?: SimulatorSystem): string {
   const packages = ['library', 'runtime'].map((name) => ({ name, dir: join(root, name) }));
   return runtimeFingerprint(packages, system);
 }
@@ -67,7 +68,11 @@ describe('runtimeFingerprint', () => {
   });
 
   it('tells systems and processors apart', () => {
-    expect(fingerprint('linux-x64')).not.toBe(fingerprint('linux-arm64'));
-    expect(fingerprint('linux-arm64')).not.toBe(fingerprint('darwin-arm64'));
+    expect(fingerprint({ platform: 'linux', arch: 'x64' })).not.toBe(
+      fingerprint({ platform: 'linux', arch: 'arm64' }),
+    );
+    expect(fingerprint({ platform: 'linux', arch: 'arm64' })).not.toBe(
+      fingerprint({ platform: 'darwin', arch: 'arm64' }),
+    );
   });
 });

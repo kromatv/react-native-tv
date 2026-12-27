@@ -1,6 +1,6 @@
-import { realpathSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import type { AppProject } from '../app/app-project.ts';
 import { cacheDir } from '../cache-dir.ts';
 import { FixableError } from '../errors.ts';
@@ -12,9 +12,10 @@ import { requireToBuild } from './requirements.ts';
 import { runtimeFingerprint } from './runtime-fingerprint.ts';
 import { installRuntime, isRuntimeBuilt, packRuntime } from './runtimes.ts';
 import { appRuntimeKey, buildSimulatorRuntime } from './simulator-runtime.ts';
+import { systemName, thisSystem, type SimulatorSystem } from './system.ts';
 
 /** Where a simulator runtime came from. */
-export type RuntimeOrigin = 'built' | 'downloaded' | 'installed';
+export type RuntimeOrigin = 'built' | 'downloaded' | 'installed' | 'unpacked';
 
 /** A runtime ready to run an app, by its key. */
 export interface ReadyRuntime {
@@ -22,28 +23,31 @@ export interface ReadyRuntime {
   readonly origin: RuntimeOrigin;
 }
 
-function appRuntimeFingerprint(app: AppProject): string {
+function appRuntimeFingerprint(app: AppProject, system: SimulatorSystem): string {
   const { reactNative, expoModulesCore, expoModulesJsi } = app.packages;
   const libraries = findNativeLibraries(app.root, [reactNative.dir]).libraries;
   const runtime = { name: 'runtime', dir: RUNTIME_DIR };
   const simulator = { name: 'simulator', dir: SIMULATOR_DIR };
   const packages = [runtime, simulator, reactNative, expoModulesCore, expoModulesJsi, ...libraries];
-  return runtimeFingerprint(packages.map(({ name, dir }) => ({ name, dir: realpathSync(dir) })));
+  return runtimeFingerprint(
+    packages.map(({ name, dir }) => ({ name, dir: realpathSync(dir) })),
+    system,
+  );
 }
 
-function archiveName(fingerprint: string): string {
-  const system = process.platform === 'darwin' ? 'macos' : 'linux';
-  return `react-native-tizen-simulator-${system}-${process.arch}-${fingerprint}.tar.gz`;
+function archiveName(fingerprint: string, system: SimulatorSystem): string {
+  return `react-native-tizen-simulator-${systemName(system)}-${fingerprint}.tar.gz`;
 }
 
-function archiveUrl(base: string, fingerprint: string): string {
-  return new URL(archiveName(fingerprint), base.endsWith('/') ? base : `${base}/`).href;
+function archiveUrl(base: string, name: string): string {
+  return new URL(name, base.endsWith('/') ? base : `${base}/`).href;
 }
 
 async function install(task: Task, base: string, fingerprint: string): Promise<boolean> {
-  const archive = join(cacheDir(), 'downloads', 'simulator', archiveName(fingerprint));
+  const name = archiveName(fingerprint, thisSystem());
+  const archive = join(cacheDir(), 'downloads', 'simulator', name);
   task.progress('downloading');
-  if (!(await downloadIfPublished(archiveUrl(base, fingerprint), archive))) return false;
+  if (!(await downloadIfPublished(archiveUrl(base, name), archive))) return false;
   try {
     await installRuntime(task, fingerprint, archive);
   } finally {
@@ -52,14 +56,15 @@ async function install(task: Task, base: string, fingerprint: string): Promise<b
   return true;
 }
 
-/** Compiles the runtime `app` runs on here, where the packages that takes are installed. */
+/** Compiles the runtime `app` runs on, for `system`, where the packages that takes are installed. */
 export async function compileSimulatorRuntime(
   task: Task,
   app: AppProject,
   onWait: () => void,
+  system: SimulatorSystem = thisSystem(),
 ): Promise<ReadyRuntime> {
-  await requireToBuild(task);
-  return { key: await buildSimulatorRuntime(task, app, onWait), origin: 'built' };
+  await requireToBuild(task, system);
+  return { key: await buildSimulatorRuntime(task, app, onWait, system), origin: 'built' };
 }
 
 /**
@@ -75,7 +80,7 @@ export async function readySimulatorRuntime(
 ): Promise<ReadyRuntime> {
   const base = app.config.simulatorRuntimes;
   if (base !== undefined) {
-    const fingerprint = appRuntimeFingerprint(app);
+    const fingerprint = appRuntimeFingerprint(app, thisSystem());
     if (isRuntimeBuilt(fingerprint)) return { key: fingerprint, origin: 'installed' };
     const compiledHere = isRuntimeBuilt(appRuntimeKey(app));
     const downloaded = !compiledHere && (await install(task, base, fingerprint));
@@ -85,27 +90,43 @@ export async function readySimulatorRuntime(
 }
 
 /**
- * Builds the runtime `app` runs on and writes it to `dir` as the archive its
- * `simulatorRuntimes` serves, and returns the archive's path; null when that
- * place serves it already.
+ * Installs the runtime {@link packSimulatorRuntime} wrote to `archive`, and
+ * refuses one of other native code than `app`'s or of another system.
+ */
+export async function unpackSimulatorRuntime(
+  task: Task,
+  app: AppProject,
+  archive: string,
+): Promise<ReadyRuntime> {
+  const system = thisSystem();
+  const key = appRuntimeFingerprint(app, system);
+  const expected = archiveName(key, system);
+  if (!existsSync(archive) || basename(archive) !== expected) {
+    throw new FixableError(
+      `${archive} is not the runtime archive of this app on this computer, ${expected}`,
+      `Write it with \`rn-tizen simulator pack --for ${systemName(system)}\` from the app as it is here.`,
+    );
+  }
+  if (!isRuntimeBuilt(key)) await installRuntime(task, key, archive);
+  return { key, origin: 'unpacked' };
+}
+
+/**
+ * Builds the runtime `app` runs on, for `system`, and writes it to `dir` as an
+ * archive, and returns the archive's path; null when the app's
+ * `simulatorRuntimes` serves it already.
  */
 export async function packSimulatorRuntime(
   task: Task,
   app: AppProject,
-  dir: string,
+  { dir, system }: { readonly dir: string; readonly system: SimulatorSystem },
   onWait: () => void,
 ): Promise<string | null> {
   const base = app.config.simulatorRuntimes;
-  if (base === undefined) {
-    throw new FixableError(
-      'The app names no place its simulator runtimes are published',
-      'Set `simulatorRuntimes` in the config plugin to the URL of the directory the archive goes to.',
-    );
-  }
-  const fingerprint = appRuntimeFingerprint(app);
-  if (await isPublished(archiveUrl(base, fingerprint))) return null;
-  const { key } = await compileSimulatorRuntime(task, app, onWait);
-  const archive = join(dir, archiveName(fingerprint));
-  await packRuntime(task, key, archive);
+  const name = archiveName(appRuntimeFingerprint(app, system), system);
+  if (base !== undefined && (await isPublished(archiveUrl(base, name)))) return null;
+  const { key } = await compileSimulatorRuntime(task, app, onWait, system);
+  const archive = join(dir, name);
+  await packRuntime(task, key, archive, system);
   return archive;
 }

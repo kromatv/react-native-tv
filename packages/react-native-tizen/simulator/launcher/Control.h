@@ -1,18 +1,17 @@
 #pragma once
 
+#include "ControlChannel.h"
 #include "ScreenWindow.h"
 
 #include <react-native-tizen/react-native-tizen.h>
-
-#include <Ecore.h>
 
 #include <memory>
 #include <string>
 
 namespace rntizen::simulator {
 
-/// Runs the commands `rn-tizen simulator` writes to a FIFO, one a line. The
-/// FIFO is there while the app runs. Main thread only.
+/// Runs the commands `rn-tizen simulator` writes to the app's channel, one a
+/// line. Main thread only.
 ///
 /// - `pause`, `resume`, `exit`
 /// - `open-url <url>`, `tile <url>` as a Smart Hub tile press, `voice <json>`
@@ -22,24 +21,18 @@ namespace rntizen::simulator {
 /// - `window shown`, `window hidden`
 class Control final {
  public:
-  /// Null, with a message in the log, when the FIFO cannot be made at `path`.
-  static std::unique_ptr<Control> open(const std::string &path, rn_tizen_host *host);
-  ~Control();
+  /// Logs a message when the channel cannot be made at `path`.
+  Control(const std::string &path, rn_tizen_host *host);
 
   Control(const Control &) = delete;
   Control &operator=(const Control &) = delete;
 
  private:
-  Control(int fifo, rn_tizen_host *host);
-
-  static Eina_Bool onReadable(void *self, Ecore_Fd_Handler *handler);
   void run(const std::string &line);
 
-  const int fifo_;
   rn_tizen_host *const host_;
-  Ecore_Fd_Handler *const handler_;
-  std::string pending_;
   ScreenWindow window_;
+  const std::unique_ptr<ControlChannel> channel_;
 };
 
 } // namespace rntizen::simulator

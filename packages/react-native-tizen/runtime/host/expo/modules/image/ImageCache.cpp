@@ -47,16 +47,16 @@ ImageFile imageFileFor(const std::string &uri, const std::string &cacheKey) {
   if (!isRemote(uri)) throw ImageSourceError(std::format("Unsupported image source {}", uri));
   const auto path = cachePath(cacheKey.empty() ? uri : cacheKey);
   std::error_code error;
-  if (fs::is_regular_file(path, error) && fs::file_size(path, error) > 0) return {.path = path.string(), .cacheType = "disk"};
+  if (fs::is_regular_file(path, error) && fs::file_size(path, error) > 0) return {.path = path.generic_string(), .cacheType = "disk"};
   fs::create_directories(cacheDirectory(), error);
   writeFileAtomically(path, httpGet(uri));
-  return {.path = path.string(), .cacheType = "none"};
+  return {.path = path.generic_string(), .cacheType = "none"};
 }
 
 std::optional<std::string> cachedImagePath(const std::string &cacheKey) {
   const auto path = cachePath(cacheKey);
   if (std::error_code error; !fs::is_regular_file(path, error)) return std::nullopt;
-  return path.string();
+  return path.generic_string();
 }
 
 bool clearImageDiskCache() {

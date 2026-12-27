@@ -1,10 +1,11 @@
 # The build for `rn-tizen simulator`: a computer standing in for a TV. The
 # graphics are a TV's own, EFL's (cmake/Efl.cmake); simulator/shims stands in for
 # the rest of the Tizen native API, under the target and function
-# TizenNativeApi.cmake defines for a TV, so host/ builds unchanged.
+# TizenNativeApi.cmake defines for a TV, so host/ builds unchanged. Linux and
+# macOS build for themselves; Windows is cross-compiled (toolchain/windows.cmake).
 
-if(CMAKE_CROSSCOMPILING OR NOT CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin)$")
-  message(FATAL_ERROR "RN_TIZEN_SIMULATOR builds natively on Linux and macOS, not on ${CMAKE_SYSTEM_NAME}.")
+if(NOT CMAKE_SYSTEM_NAME MATCHES "^(Linux|Darwin|Windows)$" OR (CMAKE_CROSSCOMPILING AND NOT WIN32))
+  message(FATAL_ERROR "RN_TIZEN_SIMULATOR does not build for ${CMAKE_SYSTEM_NAME} here.")
 endif()
 
 if(NOT RN_TIZEN_CACHE_DIR)
@@ -18,7 +19,9 @@ if(NOT RN_TIZEN_CACHE_DIR)
 endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/Efl.cmake")
-find_package(CURL REQUIRED)
+if(NOT WIN32)
+  find_package(CURL REQUIRED)
+endif()
 
 set(_simulator_dir "${CMAKE_CURRENT_LIST_DIR}/../../simulator")
 
@@ -49,7 +52,9 @@ add_subdirectory("${_simulator_dir}/shims" "${CMAKE_BINARY_DIR}/simulator/shims"
 
 add_library(TizenNativeAPI INTERFACE)
 target_link_libraries(TizenNativeAPI INTERFACE rn_tizen_efl CURL::libcurl rn-tizen-simulator-shims)
-if(NOT APPLE)
+if(WIN32)
+  target_link_libraries(TizenNativeAPI INTERFACE rn_tizen_posix)
+elseif(NOT APPLE)
   # A TV build links with --no-undefined too (toolchain/tizen.cmake): a host
   # source the build misses must fail the link, not the app's start.
   string(APPEND CMAKE_SHARED_LINKER_FLAGS " -Wl,--no-undefined")

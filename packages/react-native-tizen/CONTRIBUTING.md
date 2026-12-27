@@ -36,7 +36,8 @@ the only host verified so far.
   profile. Samsung issues its author and distributor certificates; `rn-tizen`
   reads them from that profile.
 - For the simulator: macOS 14 or newer with Xcode's command line tools, or Linux,
-  CMake, Ninja and about 4 GB of free disk.
+  CMake, Ninja and about 4 GB of free disk. The runtime of a Windows computer is
+  compiled on x86-64 Linux: `rn-tizen simulator pack --for windows-x64`.
 
 `rn-tizen doctor` checks all of this and prints the fix for anything missing.
 

@@ -8,6 +8,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#if defined(_WIN32)
+#include <direct.h>
+#endif
 
 typedef struct {
   const char *variable;
@@ -19,15 +22,34 @@ typedef struct {
 static const AppDirectory kData = {"RN_TIZEN_SIMULATOR_DATA_DIR", "XDG_DATA_HOME", ".local/share", "data"};
 static const AppDirectory kCache = {"RN_TIZEN_SIMULATOR_CACHE_DIR", "XDG_CACHE_HOME", ".cache", "cache"};
 
+static int makeDirectory(const char *path) {
+#if defined(_WIN32)
+  int made = path[strlen(path) - 1] == ':' ? 0 : _mkdir(path);
+#else
+  int made = mkdir(path, 0700);
+#endif
+  return made == 0 || errno == EEXIST ? 0 : -1;
+}
+
+static void useForwardSlashes(char *path) {
+#if defined(_WIN32)
+  for (; *path != '\0'; ++path) {
+    if (*path == '\\') *path = '/';
+  }
+#else
+  (void)path;
+#endif
+}
+
 static int makeDirectories(char *path) {
   for (size_t i = 1; path[i] != '\0'; ++i) {
     if (path[i] != '/') continue;
     path[i] = '\0';
-    int failed = mkdir(path, 0700) != 0 && errno != EEXIST;
+    int made = makeDirectory(path);
     path[i] = '/';
-    if (failed) return -1;
+    if (made != 0) return -1;
   }
-  return mkdir(path, 0700) != 0 && errno != EEXIST ? -1 : 0;
+  return makeDirectory(path);
 }
 
 static char *withTrailingSlash(char *path, int length) {
@@ -49,6 +71,7 @@ static char *appDirectory(const AppDirectory *directory) {
   int length = configured != NULL && configured[0] != '\0' ? snprintf(path, sizeof path, "%s", configured)
                                                            : userDirectory(path, sizeof path, directory);
   if (length <= 0 || (size_t)length >= sizeof path - 1) return NULL;
+  useForwardSlashes(path);
   if (makeDirectories(path) != 0) return NULL;
   return withTrailingSlash(path, length);
 }

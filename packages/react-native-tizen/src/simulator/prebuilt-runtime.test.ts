@@ -9,15 +9,17 @@ import {
   compileSimulatorRuntime,
   packSimulatorRuntime,
   readySimulatorRuntime,
+  unpackSimulatorRuntime,
 } from './prebuilt-runtime.ts';
 import { requireToBuild } from './requirements.ts';
 import { installRuntime, isRuntimeBuilt, packRuntime } from './runtimes.ts';
 import { appRuntimeKey, buildSimulatorRuntime } from './simulator-runtime.ts';
+import { systemName, thisSystem } from './system.ts';
 
 const BASE = 'https://example.org/runtimes';
 const FINGERPRINT = '0123456789ab';
-const SYSTEM = process.platform === 'darwin' ? 'macos' : 'linux';
-const ARCHIVE = `react-native-tizen-simulator-${SYSTEM}-${process.arch}-${FINGERPRINT}.tar.gz`;
+const ARCHIVE = `react-native-tizen-simulator-${systemName(thisSystem())}-${FINGERPRINT}.tar.gz`;
+const HERE = { dir: '/dist', system: thisSystem() };
 const onWait = () => undefined;
 
 vi.mock('./requirements.ts', () => ({ requireToBuild: vi.fn() }));
@@ -119,22 +121,80 @@ describe('packSimulatorRuntime', () => {
   it('compiles the runtime and writes the archive simulatorRuntimes serves', async () => {
     vi.mocked(isPublished).mockResolvedValue(false);
 
-    const archive = await packSimulatorRuntime(recordingTask(), publishedApp(), '/dist', onWait);
+    const archive = await packSimulatorRuntime(recordingTask(), publishedApp(), HERE, onWait);
 
     expect(archive).toBe(`/dist/${ARCHIVE}`);
-    expect(packRuntime).toHaveBeenCalledWith(expect.anything(), 'ba9876543210', archive);
+    expect(packRuntime).toHaveBeenCalledWith(
+      expect.anything(),
+      'ba9876543210',
+      archive,
+      HERE.system,
+    );
+  });
+
+  it('compiles the runtime for Windows where it is asked to', async () => {
+    const system = { platform: 'win32', arch: 'x64' } as const;
+    vi.mocked(isPublished).mockResolvedValue(false);
+
+    const archive = await packSimulatorRuntime(
+      recordingTask(),
+      publishedApp(),
+      { dir: '/dist', system },
+      onWait,
+    );
+
+    expect(archive).toBe(`/dist/react-native-tizen-simulator-windows-x64-${FINGERPRINT}.tar.gz`);
+    expect(vi.mocked(buildSimulatorRuntime).mock.lastCall?.[3]).toBe(system);
   });
 
   it('compiles nothing that is published already', async () => {
     vi.mocked(isPublished).mockResolvedValue(true);
 
-    expect(await packSimulatorRuntime(recordingTask(), publishedApp(), '/dist', onWait)).toBeNull();
+    expect(await packSimulatorRuntime(recordingTask(), publishedApp(), HERE, onWait)).toBeNull();
     expect(buildSimulatorRuntime).not.toHaveBeenCalled();
   });
 
-  it('needs to know where the archives go', async () => {
+  it('writes the archive of an app that publishes none', async () => {
+    const archive = await packSimulatorRuntime(recordingTask(), fakeApp(root), HERE, onWait);
+
+    expect(archive).toBe(`/dist/${ARCHIVE}`);
+    expect(isPublished).not.toHaveBeenCalled();
+  });
+});
+
+describe('unpackSimulatorRuntime', () => {
+  it('installs the runtime an archive of the app holds', async () => {
+    const archive = join(root, ARCHIVE);
+    writeFileSync(archive, '');
+
+    const ready = await unpackSimulatorRuntime(recordingTask(), fakeApp(root), archive);
+
+    expect(ready).toEqual({ key: FINGERPRINT, origin: 'unpacked' });
+    expect(installRuntime).toHaveBeenCalledWith(expect.anything(), FINGERPRINT, archive);
+  });
+
+  it('installs an archive once', async () => {
+    const archive = join(root, ARCHIVE);
+    writeFileSync(archive, '');
+    hasBuilt(FINGERPRINT);
+
+    await unpackSimulatorRuntime(recordingTask(), fakeApp(root), archive);
+
+    expect(installRuntime).not.toHaveBeenCalled();
+  });
+
+  it('refuses the archive of other native code, and says which one it takes', async () => {
+    const archive = join(root, ARCHIVE.replace(FINGERPRINT, 'ba9876543210'));
+    writeFileSync(archive, '');
+
     await expect(
-      packSimulatorRuntime(recordingTask(), fakeApp(root), '/dist', onWait),
-    ).rejects.toMatchObject({ hint: expect.stringContaining('simulatorRuntimes') });
+      unpackSimulatorRuntime(recordingTask(), fakeApp(root), archive),
+    ).rejects.toMatchObject({ message: expect.stringContaining(ARCHIVE) });
+  });
+
+  it('refuses an archive that does not exist', async () => {
+    await expect(
+      unpackSimulatorRuntime(recordingTask(), fakeApp(root), join(root, ARCHIVE)),
+    ).rejects.toThrow('is not the runtime archive');
   });
 });

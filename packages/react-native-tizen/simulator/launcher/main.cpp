@@ -31,7 +31,7 @@ void start(void *data) {
     ecore_main_loop_quit();
     return;
   }
-  if (!app.controlPath.empty()) app.control = Control::open(app.controlPath, app.host);
+  if (!app.controlPath.empty()) app.control = std::make_unique<Control>(app.controlPath, app.host);
 }
 
 Eina_Bool onExitSignal(void *, int, void *) {
@@ -49,7 +49,7 @@ void useFrameRate() {
 
 int main(int argc, char **argv) {
   if (argc != 2 && argc != 3) {
-    std::fprintf(stderr, "usage: %s <resource-dir> [<control-fifo>]\n", argv[0]);
+    std::fprintf(stderr, "usage: %s <resource-dir> [<control-channel>]\n", argv[0]);
     return 2;
   }
   App app{.resourceDirectory = argv[1], .controlPath = argc == 3 ? argv[2] : "", .control = nullptr};

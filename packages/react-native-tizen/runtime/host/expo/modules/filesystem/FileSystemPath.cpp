@@ -26,7 +26,7 @@ std::string percentEncoded(const std::string &path) {
 }
 
 std::string normalized(const fs::path &path) {
-  auto text = path.lexically_normal().string();
+  auto text = path.lexically_normal().generic_string();
   while (text.size() > 1 && text.back() == '/') text.pop_back();
   return text;
 }

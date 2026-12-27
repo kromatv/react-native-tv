@@ -638,9 +638,9 @@ as `--out` saves them (times in milliseconds):
 
 ### `rn-tizen simulator`
 
-Runs the app on a virtual TV on this computer, a Mac or Linux, headless or in a
-window, and drives it. The first run compiles React Native for it; later runs
-rebuild only what changed.
+Runs the app on a virtual TV on this computer (macOS, Linux or Windows),
+headless or in a window, and drives it. The first run compiles React Native for
+it; later runs rebuild only what changed.
 
 ```sh
 rn-tizen simulator run --gui           # build, bundle, start, show the screen in a window
@@ -655,6 +655,7 @@ rn-tizen simulator run --entry src/screens/svg/main.ts  # one screen
 rn-tizen simulator tile myapp://item/42  # open the app as a Smart Hub tile does
 rn-tizen simulator voice '{"type":"selectTitle","title":"Dune"}'  # a voice command, as the TV shell sends it
 rn-tizen simulator pack --out dist     # the runtime as an archive other computers download
+rn-tizen simulator pack --for windows-x64 --out dist  # the same for a Windows computer, compiled on Linux
 rn-tizen simulator clean               # delete the runtime builds no instance runs
 ```
 
@@ -667,7 +668,7 @@ The runtime compiles the app's native libraries in, so it keeps one runtime
 build per set of them: apps with the same libraries share one, and each instance
 runs the build it was last staged on. It keeps the four most recently used;
 `rn-tizen simulator clean` deletes every build no instance runs. A build made on
-one computer runs on the others, a CI runner included: see
+one computer runs on others of its system, a CI runner included: see
 [Runtimes built elsewhere](simulator.md#runtimes-built-elsewhere).
 
 `run --dev-server <origin>` loads the JavaScript from an `expo start` dev server
