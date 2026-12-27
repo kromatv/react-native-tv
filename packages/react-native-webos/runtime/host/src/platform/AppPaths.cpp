@@ -31,12 +31,12 @@ fs::path executableDirectory() {
 bool makeWritable(const fs::path &directory) {
   std::error_code error;
   fs::create_directories(directory, error);
-  return !error && access(directory.c_str(), W_OK | X_OK) == 0;
+  return !error && access(directory.string().c_str(), W_OK | X_OK) == 0;
 }
 
 fs::path temporaryRoot() {
   std::error_code error;
-  auto pattern = (fs::temp_directory_path(error) / "rn-webos-XXXXXX").string();
+  auto pattern = (fs::temp_directory_path(error) / "rn-webos-XXXXXX").generic_string();
   if (error || mkdtemp(pattern.data()) == nullptr) return {};
   return pattern;
 }
@@ -52,9 +52,9 @@ AppPaths resolveAppPaths(const AppPathSources &sources) {
     makeWritable(root / "cache");
   }
   return {
-      .resource = withTrailingSlash(sources.resourceOverride.empty() ? (app / "res").string() : sources.resourceOverride),
-      .data = withTrailingSlash((root / "data").string()),
-      .cache = withTrailingSlash((root / "cache").string()),
+      .resource = withTrailingSlash(sources.resourceOverride.empty() ? (app / "res").generic_string() : sources.resourceOverride),
+      .data = withTrailingSlash((root / "data").generic_string()),
+      .cache = withTrailingSlash((root / "cache").generic_string()),
   };
 }
 

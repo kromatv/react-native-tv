@@ -15,8 +15,10 @@ const char *signalName(int signal) {
   switch (signal) {
     case SIGSEGV:
       return "SIGSEGV";
+#if defined(SIGBUS)
     case SIGBUS:
       return "SIGBUS";
+#endif
     case SIGILL:
       return "SIGILL";
     case SIGFPE:

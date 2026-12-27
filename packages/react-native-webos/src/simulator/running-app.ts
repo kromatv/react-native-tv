@@ -1,18 +1,30 @@
 import { closeSync, constants, openSync, readFileSync, writeSync } from 'node:fs';
+import { hasErrorCode } from '../error-code.ts';
 import { FixableError } from '../errors.ts';
 import { simulatorCommandLine, type SimulatorInstance } from './instance.ts';
 import { instanceFiles } from './paths.ts';
 
-/** Opens the control FIFO of `instance` to write to; null where no running app reads it. */
+const BUSY_POLL_MS = 2;
+const BUSY_ATTEMPTS = 500;
+
+const neverWoken = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT));
+
+/**
+ * Opens the control channel of `instance` to write to; null where no running
+ * app reads it. Windows' named pipe takes one writer at a time, and says it is
+ * busy until the app is done with the last.
+ */
 function openControl(instance: SimulatorInstance): number | null {
-  try {
-    return openSync(
-      instanceFiles(instance.name).control,
-      constants.O_WRONLY | constants.O_NONBLOCK,
-    );
-  } catch {
-    return null;
+  const { control } = instanceFiles(instance.name);
+  for (let attempt = 0; attempt < BUSY_ATTEMPTS; attempt += 1) {
+    try {
+      return openSync(control, constants.O_WRONLY | constants.O_NONBLOCK);
+    } catch (error) {
+      if (!hasErrorCode(error, 'EBUSY')) return null;
+      Atomics.wait(neverWoken, 0, 0, BUSY_POLL_MS);
+    }
   }
+  return null;
 }
 
 /** The process id the app of `instance` was last started with, running or not. */
@@ -27,7 +39,7 @@ export function lastPid(instance: SimulatorInstance): number | null {
 
 /**
  * The process id of the app running in `instance`, or null. An app that runs
- * reads its control FIFO, so a number another program took since is not one.
+ * reads its control channel, so a number another program took since is not one.
  */
 export function runningPid(instance: SimulatorInstance): number | null {
   const control = openControl(instance);

@@ -2,6 +2,7 @@ import { installHint } from '../cli/install-hints.ts';
 import { findProgram } from '../doctor/find-program.ts';
 import { FixableError } from '../errors.ts';
 import type { Task } from '../task.ts';
+import { thisSystem, type SimulatorSystem } from './system.ts';
 
 const BUILD_PROGRAMS = ['clang', 'cmake', 'ninja', 'python3', 'git'];
 
@@ -18,8 +19,7 @@ const RUN_PACKAGES = [
   'fonts-noto-core',
 ];
 
-// SDL's X11 backend, which shows the simulator's window, needs the X headers.
-const BUILD_PACKAGES = [
+const COMPILER_PACKAGES = [
   'clang',
   'lld',
   'llvm',
@@ -29,6 +29,11 @@ const BUILD_PACKAGES = [
   'ccache',
   'git',
   'python3',
+  'xz-utils',
+];
+
+// SDL's X11 backend, which shows the simulator's window, needs the X headers.
+const LIBRARY_PACKAGES = [
   'libegl-dev',
   'libgles-dev',
   'zlib1g-dev',
@@ -69,10 +74,10 @@ async function requirePackages(task: Task, names: readonly string[]): Promise<vo
 
 /** Fails with what to do where the simulator does not run. */
 export function requireSupportedSystem(platform: NodeJS.Platform = process.platform): void {
-  if (platform === 'linux' || platform === 'darwin') return;
+  if (platform === 'linux' || platform === 'darwin' || platform === 'win32') return;
   throw new FixableError(
-    'The simulator runs on macOS and Linux',
-    'On Windows, run it in WSL: `wsl --install`, then the same command in its terminal.',
+    'The simulator runs on macOS, Linux and Windows',
+    'Run it on one of them, or in a Linux container.',
   );
 }
 
@@ -81,9 +86,21 @@ export async function requireToRun(task: Task): Promise<void> {
   if (process.platform === 'linux') await requirePackages(task, RUN_PACKAGES);
 }
 
-/** Fails with what to install where this computer lacks what a runtime is compiled with. */
-export async function requireToBuild(task: Task): Promise<void> {
-  if (process.platform === 'linux') await requirePackages(task, BUILD_PACKAGES);
+/** Fails with what to install where this computer lacks what a runtime for `system` is compiled with. */
+export async function requireToBuild(
+  task: Task,
+  system: SimulatorSystem = thisSystem(),
+): Promise<void> {
+  if (process.platform === 'win32') {
+    throw new FixableError(
+      'No simulator runtime is published for this app, and Windows does not compile it',
+      'On Linux or in WSL, run `rn-webos simulator pack --for windows-x64`, and publish the archive where `simulatorRuntimes` says.',
+    );
+  }
+  if (process.platform === 'linux') {
+    const libraries = system.platform === 'linux' ? LIBRARY_PACKAGES : [];
+    await requirePackages(task, [...COMPILER_PACKAGES, ...libraries]);
+  }
   const missing = BUILD_PROGRAMS.find((program) => findProgram(program) === null);
   if (missing === undefined) return;
   throw new FixableError(

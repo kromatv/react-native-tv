@@ -1,18 +1,17 @@
 #pragma once
 
-#include "../threading/ThreadWaker.h"
+#include "SimulatorChannel.h"
 
 #include <folly/dynamic.h>
 
 #include <functional>
 #include <memory>
 #include <string>
-#include <thread>
 
 namespace rnwebos {
 
-/// What `rn-webos simulator` tells a running app, read from the FIFO it makes
-/// at `RN_WEBOS_SIMULATOR_CONTROL`, one command per line: `pause`, `resume`,
+/// What `rn-webos simulator` tells a running app, read from the channel
+/// it makes at `RN_WEBOS_SIMULATOR_CONTROL`, one command per line: `pause`, `resume`,
 /// `exit`, `screenshot <file>` (the screen as a PNG), `window shown` or
 /// `window hidden` (the screen in a window of this computer), `open-url <url>`, `relaunch <json>` with the parameters of a launch
 /// of the running app, `key <name>`, `key-down <name>`, `key-up <name>` or
@@ -38,21 +37,13 @@ class SimulatorControl final {
     std::function<void(const folly::dynamic &parameters)> relaunch;
   };
 
-  /// Makes the FIFO and starts reading it; null when the environment names none or it cannot be made.
+  /// Makes the channel and starts reading it; null when the environment names none or it cannot be made.
   static std::unique_ptr<SimulatorControl> open(Host host);
-  ~SimulatorControl();
-
-  SimulatorControl(const SimulatorControl &) = delete;
-  SimulatorControl &operator=(const SimulatorControl &) = delete;
 
  private:
-  SimulatorControl(int fifo, Host host);
-  void run();
+  explicit SimulatorControl(std::unique_ptr<SimulatorChannel> channel);
 
-  const int fifo_;
-  const ThreadWaker waker_;
-  const std::shared_ptr<Host> host_;
-  std::jthread thread_;
+  const std::unique_ptr<SimulatorChannel> channel_;
 };
 
 } // namespace rnwebos

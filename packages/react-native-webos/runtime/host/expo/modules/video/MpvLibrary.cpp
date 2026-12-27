@@ -11,6 +11,8 @@ namespace {
 
 #if defined(__APPLE__)
 constexpr std::array kLibraries{"@rpath/libmpv.2.dylib", "/opt/homebrew/lib/libmpv.2.dylib", "/usr/local/lib/libmpv.2.dylib"};
+#elif defined(_WIN32)
+constexpr std::array kLibraries{"libmpv-2.dll"};
 #else
 constexpr std::array kLibraries{"libmpv.so.2"};
 #endif

@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import nodePath, { join } from 'node:path';
+import { thisSystem, type SimulatorSystem } from './system.ts';
 
 /** The executable a runtime build makes, in the build's `host/`. */
 const LAUNCHER = 'react-native-webos';
@@ -14,7 +16,7 @@ export interface InstanceFiles {
   readonly appData: string;
   readonly log: string;
   readonly pid: string;
-  /** The FIFO the running app reads commands from. */
+  /** The FIFO, or Windows' named pipe, the running app reads commands from. */
   readonly control: string;
   /** Holds the key of the runtime the staged app runs on. */
   readonly runtime: string;
@@ -31,6 +33,13 @@ export function instancesDir(): string {
   return join(simulatorHome(), 'instances');
 }
 
+// Windows keeps every named pipe in one flat list of its own.
+function controlIn(dir: string): string {
+  if (process.platform !== 'win32') return join(dir, 'control');
+  const id = createHash('sha256').update(dir).digest('hex').slice(0, 16);
+  return String.raw`\\.\pipe\rn-webos-simulator-` + id;
+}
+
 /** The files of the instance called `name`. */
 export function instanceFiles(name: string): InstanceFiles {
   const dir = join(instancesDir(), name);
@@ -41,10 +50,18 @@ export function instanceFiles(name: string): InstanceFiles {
     appData: join(dir, 'appdata'),
     log: join(dir, 'app.log'),
     pid: join(dir, 'app.pid'),
-    control: join(dir, 'control'),
+    control: controlIn(dir),
     runtime: join(dir, 'runtime'),
     screen: join(dir, 'screen-size'),
   };
+}
+
+/**
+ * `path` as the runtime takes it, written the way a TV writes one: on Windows,
+ * from the root of the drive the app starts on.
+ */
+export function runtimePath(path: string, { parse, sep } = nodePath): string {
+  return `/${path.slice(parse(path).root.length).replaceAll(sep, '/')}`;
 }
 
 export function buildsDir(): string {
@@ -60,7 +77,7 @@ export function runtimeDir(key: string): string {
   return join(runtimesDir(), key);
 }
 
-/** The executable of the runtime build in `dir`. */
-export function launcherIn(dir: string): string {
-  return join(dir, 'host', LAUNCHER);
+/** The executable of the runtime build in `dir`, which runs on `system`. */
+export function launcherIn(dir: string, system: SimulatorSystem = thisSystem()): string {
+  return join(dir, 'host', system.platform === 'win32' ? `${LAUNCHER}.exe` : LAUNCHER);
 }

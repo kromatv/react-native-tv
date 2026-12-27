@@ -7,7 +7,7 @@
 #include "include/core/SkImageInfo.h"
 
 #include <array>
-#include <cstdlib>
+#include <new>
 #include <utility>
 
 namespace rnwebos::expo {
@@ -120,9 +120,10 @@ sk_sp<SkImage> MpvFrames::render(PixelSize size) const {
   std::array format{'r', 'g', 'b', '0', '\0'};
   std::size_t stride = (static_cast<std::size_t>(size.width) * kBytesPerPixel + kAlignment - 1) / kAlignment * kAlignment;
   const auto bytes = stride * static_cast<std::size_t>(size.height);
-  void *pixels = std::aligned_alloc(kAlignment, bytes);
+  void *pixels = ::operator new(bytes, std::align_val_t{kAlignment}, std::nothrow);
   if (pixels == nullptr) return nullptr;
-  auto data = SkData::MakeWithProc(pixels, bytes, [](const void *, void *buffer) { std::free(buffer); }, pixels);
+  const auto release = [](const void *, void *buffer) { ::operator delete(buffer, std::align_val_t{kAlignment}); };
+  auto data = SkData::MakeWithProc(pixels, bytes, release, pixels);
   using enum mpv::RenderParamId;
   std::array params{
       mpv::RenderParam{SoftwareSize, dimensions.data()},

@@ -15,15 +15,17 @@ import { runtimeDir } from './paths.ts';
 import { simulatorRuntimeKey } from './runtime-key.ts';
 import { markRuntimeUsed, pruneRuntimes, runtimeLock } from './runtimes.ts';
 import { ccacheEnvironment, simulatorDefinitions } from './simulator-build.ts';
+import { ensureLlvmMingw } from './llvm-mingw.ts';
+import { thisSystem, type SimulatorSystem } from './system.ts';
 
 const KEPT_RUNTIMES = 4;
 const KEPT_FOR_MS = 30 * 60 * 1000;
 
 /**
- * The key of the runtime build `app` runs on: this package's runtime/, the
- * app's react-native, Expo core and native libraries.
+ * The key of the build `app` runs on under `system`: this package's runtime/,
+ * the app's react-native, Expo core and native libraries.
  */
-export function appRuntimeKey(app: AppProject): string {
+export function appRuntimeKey(app: AppProject, system: SimulatorSystem = thisSystem()): string {
   const { reactNative, expoModulesCore, expoModulesJsi } = app.packages;
   const bundled = bundledImplementations();
   const libraries = findNativeLibraries(app.root, [reactNative.dir]).libraries.map((library) => ({
@@ -37,12 +39,12 @@ export function appRuntimeKey(app: AppProject): string {
     ...pkg,
     dir: realpathSync(pkg.dir),
   }));
-  return simulatorRuntimeKey({ packages, libraries });
+  return simulatorRuntimeKey({ packages, libraries, system });
 }
 
 /**
- * Builds the `react-native-webos` executable for the simulator from this
- * package's runtime/, against the app's react-native and with its native
+ * Builds the `react-native-webos` executable for the simulator on `system` from
+ * this package's runtime/, against the app's react-native and with its native
  * libraries, in the build those libraries key, and returns the key.
  * Incremental. Apps with the same libraries share the build, so this waits
  * for one already running in it, and calls `onWait` when it does.
@@ -51,9 +53,10 @@ export async function buildSimulatorRuntime(
   task: Task,
   app: AppProject,
   onWait: () => void,
+  system: SimulatorSystem = thisSystem(),
 ): Promise<string> {
   const { reactNative } = app.packages;
-  const key = appRuntimeKey(app);
+  const key = appRuntimeKey(app, system);
   const sources = sourcesKey(RUNTIME_DIR, reactNative.dir);
   const name = `${reactNative.name}-${reactNative.version}-simulator-${sources}`;
   const root = join(cacheDir(), 'runtime', name);
@@ -67,6 +70,7 @@ export async function buildSimulatorRuntime(
   );
   await withLock(runtimeLock(key), onWait, async () => {
     const hermes = await ensureHermesHostCompilers(task);
+    const llvmMingw = system.platform === 'win32' ? await ensureLlvmMingw(task) : null;
     const build = runtimeDir(key);
     task.progress('compiling');
     await buildCMakeProject(task, {
@@ -77,6 +81,7 @@ export async function buildSimulatorRuntime(
         codegen,
         hermesCompilers: hermes.importFile,
         nativeLibrariesFile: libraries.file,
+        ...(llvmMingw === null ? {} : { windows: { llvmMingw, arch: system.arch } }),
       }),
       targets: [RUNTIME_EXECUTABLE],
       env: ccacheEnvironment(build),

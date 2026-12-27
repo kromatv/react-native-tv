@@ -43,6 +43,10 @@ foreach(_dir IN LISTS RN_WEBOS_REACT_COMMON_DIRS)
   add_subdirectory("${REACT_COMMON_DIR}/${_dir}" "ReactCommon/${_dir}" EXCLUDE_FROM_ALL)
 endforeach()
 set(CMAKE_CXX_FLAGS "${_saved_cxx_flags}")
+if(WIN32)
+  set_source_files_properties("${REACT_COMMON_DIR}/cxxreact/JSBigString.cpp"
+    TARGET_DIRECTORY react_cxxreact PROPERTIES COMPILE_OPTIONS "-include;dup.h")
+endif()
 
 # ReactCommon links `yoga`, which only ReactAndroid's JNI layer defines.
 add_library(yoga INTERFACE)

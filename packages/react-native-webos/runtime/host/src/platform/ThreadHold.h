@@ -7,7 +7,7 @@
 namespace rnwebos {
 
 /// A thread of this process that another one watches: the processor time it
-/// took, and a way to make it wait. Linux and macOS.
+/// took, and a way to make it wait. Linux, macOS and Windows.
 class ThreadHold final {
  public:
   static ThreadHold ofThisThread();

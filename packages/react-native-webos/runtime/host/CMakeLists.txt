@@ -18,6 +18,17 @@ if(NOT RN_WEBOS_SIMULATOR)
   list(FILTER _host_sources EXCLUDE REGEX
     "/(platform/(OffscreenGl|Simulator[A-Za-z]*|ThreadHold[A-Za-z]*|TvSpeed)|modules/video/Mpv[A-Za-z]*)\\.cpp$")
 endif()
+# <Name>Windows.cpp is <Name>.cpp on Windows.
+set(_windows_sources ${_host_sources})
+list(FILTER _windows_sources INCLUDE REGEX "Windows\\.cpp$")
+if(WIN32)
+  list(TRANSFORM _windows_sources REPLACE "Windows\\.cpp$" ".cpp")
+endif()
+list(REMOVE_ITEM _host_sources ${_windows_sources})
+if(WIN32)
+  # Windows' access refuses X_OK; mingw-w64's own passes over it.
+  set_source_files_properties(src/platform/AppPaths.cpp PROPERTIES COMPILE_DEFINITIONS __USE_MINGW_ACCESS)
+endif()
 # React Native's cross-platform TextInput props. Its Android props, shadow node
 # and state need Android's serializable props or Java, so host/src/fabric has
 # its own.
@@ -54,6 +65,9 @@ target_link_libraries(rn_webos_host PUBLIC
   ${CMAKE_DL_LIBS})
 
 add_executable(react-native-webos src/main.cpp)
+if(WIN32)
+  target_sources(react-native-webos PRIVATE ../windows/runtime.rc)
+endif()
 target_compile_reactnative_options(react-native-webos PRIVATE)
 target_compile_options(react-native-webos PRIVATE -Wno-error)
 target_link_libraries(react-native-webos PRIVATE rn_webos_host)

@@ -25,6 +25,9 @@ import { INSTANCE_NAME } from './instance.ts';
 import { RUNTIME_KEY } from './runtime-key.ts';
 import type { Task } from '../task.ts';
 import { FixableError } from '../errors.ts';
+import { tarProgram } from '../tar.ts';
+import { mingwStrip } from './llvm-mingw.ts';
+import type { SimulatorSystem } from './system.ts';
 
 const USED_FILE = '.rn-webos-used';
 
@@ -94,7 +97,7 @@ export async function installRuntime(task: Task, key: string, archive: string): 
   mkdirSync(runtimesDir(), { recursive: true });
   const staging = mkdtempSync(join(runtimesDir(), '.install-'));
   try {
-    await task.run(['tar', '-xzf', archive, '-C', staging]);
+    await task.run([tarProgram(), '-xzf', archive, '-C', staging]);
     if (!existsSync(launcherIn(staging))) {
       throw new FixableError(
         `The archive ${archive} holds no simulator runtime`,
@@ -109,24 +112,38 @@ export async function installRuntime(task: Task, key: string, archive: string): 
   }
 }
 
+async function stripDebugInformation(
+  task: Task,
+  built: string,
+  packed: string,
+  { platform }: SimulatorSystem,
+): Promise<void> {
+  await task.run([platform === 'win32' ? mingwStrip() : 'strip', '-S', '-o', packed, built]);
+  // macOS starts no executable changed since it was signed.
+  if (platform === 'darwin') await task.run(['codesign', '-f', '-s', '-', packed]);
+}
+
 /**
- * Writes the build of the runtime `key` names to `archive`: the executable
- * and the libraries beside it, with their symbols and no debug information, and
- * the notices of the software in them.
+ * Writes the build of the runtime `key` names, which runs on `system`, to
+ * `archive`: the executable and the libraries beside it, with their symbols and
+ * no debug information, and the notices of the software in them.
  */
-export async function packRuntime(task: Task, key: string, archive: string): Promise<void> {
+export async function packRuntime(
+  task: Task,
+  key: string,
+  archive: string,
+  system: SimulatorSystem,
+): Promise<void> {
   mkdirSync(dirname(archive), { recursive: true });
   const staging = mkdtempSync(join(runtimesDir(), '.pack-'));
   try {
-    const packed = launcherIn(staging);
-    const built = launcherIn(runtimeDir(key));
+    const packed = launcherIn(staging, system);
+    const built = launcherIn(runtimeDir(key), system);
     mkdirSync(dirname(packed), { recursive: true });
-    for (const library of namesIn(dirname(built), /\.dylib$/)) {
+    for (const library of namesIn(dirname(built), /\.(?:dylib|dll)$/)) {
       copyFileSync(join(dirname(built), library), join(dirname(packed), library));
     }
-    await task.run(['strip', '-S', '-o', packed, built]);
-    // macOS starts no executable changed since it was signed.
-    if (process.platform === 'darwin') await task.run(['codesign', '-f', '-s', '-', packed]);
+    await stripDebugInformation(task, built, packed, system);
     copyFileSync(NOTICES_FILE, join(staging, basename(NOTICES_FILE)));
     await task.run(['tar', '-czf', `${archive}.partial`, '-C', staging, '.']);
     renameSync(`${archive}.partial`, archive);

@@ -29,7 +29,8 @@ the only host verified so far.
   the example needs 22.18 or newer: its Metro config imports `withTV` from
   `src/`, so Node must strip TypeScript types on its own.
 - For the simulator: macOS 14 or newer with Xcode's command line tools, or Linux,
-  CMake, Ninja and about 4 GB of free disk.
+  CMake, Ninja and about 4 GB of free disk. The runtime of a Windows computer is
+  compiled on x86-64 Linux: `rn-webos simulator pack --for windows-x64`.
 
 `rn-webos doctor` checks all of this and prints the fix for anything missing.
 

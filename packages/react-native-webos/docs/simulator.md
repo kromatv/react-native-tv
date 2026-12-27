@@ -7,9 +7,9 @@ screen, and lets you watch it, drive it with a remote and its pointer, read its
 logs and debug its crashes. It runs headless, for scripts, agents and CI, or
 in a window.
 
-It runs on macOS and on Linux, on Apple silicon, aarch64 and x86-64, with no
-virtual machine, no emulator and no display server. LG's own webOS TV Simulator
-runs web apps only.
+It runs on macOS, Linux and Windows, on Apple silicon, aarch64 and x86-64, with
+no virtual machine, no emulator and no display server. LG's own webOS TV
+Simulator runs web apps only.
 
 ## Quick start
 
@@ -178,9 +178,15 @@ download. An app says where its runtimes are published in the config plugin:
 ```
 
 `pack --out <dir>`, on a CI runner, compiles the app's runtime there and writes
-`react-native-webos-simulator-<macos|linux>-<arch>-<fingerprint>.tar.gz`, to
-upload to that place; it compiles nothing when the file is there already. `run`
-then downloads it, and that computer needs none of the compilers.
+`react-native-webos-simulator-<macos|linux|windows>-<arch>-<fingerprint>.tar.gz`,
+to upload to that place; it compiles nothing when the file is there already.
+`run` then downloads it, and that computer needs none of the compilers.
+`run --runtime <archive>` takes one from a file instead, for a computer with no
+network or an app that publishes none.
+
+`pack --for windows-x64` or `--for windows-arm64` compiles the runtime of a
+Windows computer, on x86-64 Linux or in WSL, with a compiler it downloads.
+Windows itself compiles none, so `run` there needs one published, or `--runtime`.
 
 - The fingerprint covers the content of every native source and codegen spec
   the runtime compiles, this package's, React Native's, Expo's and each native
@@ -191,7 +197,8 @@ then downloads it, and that computer needs none of the compilers.
 - The archive holds the executable with its symbols and no debug information:
   `crash` names functions, without files and lines.
 - A runtime compiled on Linux runs on the Ubuntu release it was compiled on, or a
-  later one; one compiled on a Mac runs on macOS 14 or later.
+  later one; one compiled on a Mac runs on macOS 14 or later; one compiled for
+  Windows runs on Windows 10 version 1809 or later.
 
 ## Debugging
 
@@ -201,7 +208,8 @@ then downloads it, and that computer needs none of the compilers.
 - **Native crashes.** The runtime writes a report to its log when it crashes, as
   on a TV. `crash` prints the instance's last one with the function of each
   frame, down to the file and line in `runtime/host` for a runtime compiled
-  here. It names them with `llvm-symbolizer`, or `atos` on a Mac.
+  here. It names them with `llvm-symbolizer`, or `atos` on a Mac. On Windows it
+  names functions where LLVM is installed, and prints addresses elsewhere.
   `status` says which app crashed.
 - **A Full HD TV.** A Full HD model gives an app a 1280x720 screen, on which
   the logical 1920x1080 screen draws at 2/3. `run --screen 1280x720` and
@@ -227,9 +235,10 @@ rn-webos simulator build && rn-webos simulator restart
 
 | Piece | What it does |
 | --- | --- |
-| [`../runtime/cmake/Simulator.cmake`](../runtime/cmake/Simulator.cmake) | With `-DRN_WEBOS_SIMULATOR=ON`, the runtime builds for this computer. The OpenGL ES a TV's sysroot provides comes from Mesa on Linux and from ANGLE on a Mac, where it draws with Metal ([`Angle.cmake`](../runtime/cmake/Angle.cmake)). `runtime/host` builds unchanged. |
+| [`../runtime/cmake/Simulator.cmake`](../runtime/cmake/Simulator.cmake) | With `-DRN_WEBOS_SIMULATOR=ON`, the runtime builds for this computer. The OpenGL ES a TV's sysroot provides comes from Mesa on Linux and from ANGLE elsewhere, where it draws with Metal on a Mac and Direct3D 11 on Windows ([`Angle.cmake`](../runtime/cmake/Angle.cmake)). `runtime/host` builds unchanged. |
+| [`../runtime/windows/`](../runtime/windows) | What the runtime and an app's own native code call that Windows does not have, such as `mmap`, `poll` and sockets closed with `close`, over what it has. A file of `runtime/host` that differs there has a twin whose name ends in `Windows`. |
 | [`SimulatorScreen`](../runtime/host/src/platform/SimulatorScreen.h) | The screen: an OpenGL ES context that needs no display. When `view` asks, it opens a window with SDL and shows each frame there. |
-| [`SimulatorControl`](../runtime/host/src/platform/SimulatorControl.h) | What drives the app: a FIFO in the instance's directory, from which it reads `pause`, `open-url`, `screenshot`, remote keys, pointer moves and the rest, one per line. |
+| [`SimulatorControl`](../runtime/host/src/platform/SimulatorControl.h) | What drives the app: a FIFO in the instance's directory, a named pipe on Windows, from which it reads `pause`, `open-url`, `screenshot`, remote keys, pointer moves and the rest, one per line. |
 | The app itself | The same `react-native-webos` executable as on a TV. It takes its directories from the environment (`RN_WEBOS_RESOURCE_DIR`, `RN_WEBOS_APP_DATA_DIR`). The TV's Luna bus does not exist here, so what depends on it answers as on a TV that refuses the call. |
 | [`../src/simulator/`](../src/simulator) | The CLI side: it compiles or downloads the runtime, stages the bundle as a TV package's `res` directory, starts the app and writes to its FIFO. |
 
@@ -240,15 +249,16 @@ instance's files in `instances/<instance>`, with the key of the build it runs in
 
 ## Prerequisites and footprint
 
-- To run a published runtime: macOS 14 or later, or Linux with Mesa and libmpv.
-  On Debian and Ubuntu 24.04 or later, `run` names the packages it lacks.
+- To run a published runtime: macOS 14 or later, Linux with Mesa and libmpv, or
+  Windows 10 version 1809 or later. On Debian and Ubuntu 24.04 or later, `run`
+  names the packages it lacks.
 - To compile one: Xcode's command line tools, CMake and Ninja on a Mac; clang,
   CMake, Ninja and the packages `run` names on Linux.
 - About 4 GB of disk to compile, and about 2 GB more per set of native
   libraries, four at most unless instances hold more. `rn-webos simulator clean`
   frees the builds no instance runs; removing `~/rn-webos-simulator` frees all
   of it.
-- Windows: run it in WSL.
+- For films on Windows: `libmpv-2.dll`, in a directory of the `PATH`.
 
 ## Limits
 
