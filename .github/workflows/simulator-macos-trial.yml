@@ -1,0 +1,107 @@
+name: Simulator on macOS (trial)
+
+on:
+  push:
+    branches: [feat/tizen-simulator-macos]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: simulator-macos-trial-tizen
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: Samsung simulator, Apple silicon
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/../ccache
+      CCACHE_MAXSIZE: 1G
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+    defaults:
+      run:
+        working-directory: packages/react-native-tizen
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+      - run: bun install --frozen-lockfile
+        working-directory: .
+      - run: |
+          for tool in cmake ninja ccache; do command -v "$tool" >/dev/null || brew install "$tool"; done
+          clang --version; sw_vers; sysctl hw.ncpu hw.memsize; xcrun --show-sdk-version
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ github.workspace }}/../ccache
+            ~/.cache/react-native-tizen
+          key: trial-tizen-simulator-macos-${{ github.sha }}
+          restore-keys: trial-tizen-simulator-macos-
+      - name: Compile the runtime
+        run: time bun scripts/compile-simulator-runtime.ts example
+      - if: always()
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ github.workspace }}/../ccache
+            ~/.cache/react-native-tizen
+          key: trial-tizen-simulator-macos-${{ github.sha }}
+      - name: The log of EFL's build
+        if: failure()
+        run: |
+          grep -n "error:\|ERROR\|FAILED\|Undefined" -A3 ~/.cache/react-native-tizen/efl/build.log | head -150 || true
+          tail -n 60 ~/.cache/react-native-tizen/efl/build.log || true
+      - name: Every error of the build
+        if: failure()
+        run: |
+          for build in ~/rn-tizen-simulator/build/runtimes/*/; do
+            ninja -C "$build" -k 0 react-native-tizen > "$RUNNER_TEMP/errors.log" 2>&1 || true
+            grep -E "error:|ld: |Undefined|referenced from" "$RUNNER_TEMP/errors.log" | sort | uniq -c | sort -rn | head -80 || true
+            tail -n 60 "$RUNNER_TEMP/errors.log"
+          done
+      - name: Run the example
+        run: |
+          simulator() { node --conditions=source src/cli/main.ts simulator "$@"; }
+          time simulator run --project example --no-logs
+          sleep 2
+          simulator key Down
+          simulator screenshot --out "$RUNNER_TEMP/example.png"
+          simulator view
+          sleep 2
+          screencapture -x "$RUNNER_TEMP/screen.png" || true
+          simulator status
+          time simulator restart
+          simulator stop
+      - name: Play a video
+        run: |
+          time brew install mpv
+          simulator() { node --conditions=source src/cli/main.ts simulator "$@" --instance video; }
+          simulator run --project example --no-logs --entry src/screens/video/main.ts
+          sleep 8
+          simulator screenshot --out "$RUNNER_TEMP/video.png"
+          grep -v tick ~/rn-tizen-simulator/instances/video/app.log | tail -40
+          simulator stop
+      - name: The app's log
+        if: always()
+        run: cat ~/rn-tizen-simulator/instances/default/app.log || true
+      - name: What the binary links
+        run: |
+          binary="$(ls -d ~/rn-tizen-simulator/build/runtimes/*/app/libreact-native-tizen.dylib | head -1)"
+          ls -l "$(dirname "$binary")"; otool -L "$binary"
+          strip -S -o "$RUNNER_TEMP/stripped" "$binary"; ls -l "$RUNNER_TEMP/stripped"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: simulator-macos
+          path: ${{ runner.temp }}/*.png
+          retention-days: 3
+      - name: Host tests
+        if: always()
+        run: bun scripts/test-runtime.ts example
