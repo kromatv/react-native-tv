@@ -70,6 +70,13 @@ app_command_line() {
   fi
 }
 
+# The core the kernel left of an instance's last crash, in the directory run.sh
+# starts the app from; where systemd-coredump keeps cores there is none.
+core_in() {
+  local instance_dir="$1"
+  find "$instance_dir" -maxdepth 1 -type f -name 'core*' -print -quit
+}
+
 start_daemon() {
   local pid_file="$1" log="$2"
   shift 2

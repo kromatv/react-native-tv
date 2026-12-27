@@ -5,6 +5,8 @@
 # RN_WEBOS_SIMULATOR_LAUNCH_PARAMS, is the JSON a TV's app manager would launch
 # the app with, passed as its last argument. RN_WEBOS_SIMULATOR_SCREEN sets the
 # screen's size, which the instance then keeps: 1920x1080 or 1280x720.
+# RN_WEBOS_SIMULATOR_VIDEO is what plays a video: mpv, or clock for a test
+# picture that opens no source.
 set -euo pipefail
 # shellcheck source=SCRIPTDIR/instance.sh
 source "$(dirname "${BASH_SOURCE[0]}")/instance.sh"
@@ -100,8 +102,12 @@ start_display
 rm -f "$CONTROL_FIFO"
 mkfifo -m 600 "$CONTROL_FIFO"
 ulimit -c unlimited
+export RN_WEBOS_SIMULATOR_VIDEO="${RN_WEBOS_SIMULATOR_VIDEO:-mpv}"
 launch_params="${1:-${RN_WEBOS_SIMULATOR_LAUNCH_PARAMS:-}}"
 printf '%s' "$LAUNCHER $INSTANCE_DIR${launch_params:+ $launch_params}" >"$INSTANCE_DIR/command-line"
+# A kernel that writes a core to the crashed program's directory leaves it here.
+cd "$INSTANCE_DIR"
+rm -f core core.*
 start_daemon "$APP_PID_FILE" "$APP_LOG" "$LAUNCHER" "$INSTANCE_DIR" ${launch_params:+"$launch_params"}
 wait_for_window
 cat "$APP_PID_FILE"

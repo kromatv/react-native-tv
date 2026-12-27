@@ -81,13 +81,14 @@ jobs:
         clang lld llvm libclang-rt-dev cmake ninja-build generate-ninja pkg-config ccache python3
         libegl-dev libgles-dev libcurl4-openssl-dev libicu-dev
         libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev
-        libxtst-dev libxkbcommon-dev fonts-dejavu-core fonts-noto-core
+        libxtst-dev libxkbcommon-dev libmpv2 fonts-dejavu-core fonts-noto-core
       native-cache-paths: |
         ~/.cache/ccache
         ~/.cache/react-native-webos/downloads
         ~/rn-webos-simulator/build/hermes-host
         ~/rn-webos-simulator/build/skia
       pull-request-ccache: true
+      simulator: true
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 

@@ -81,9 +81,10 @@ integration and its simulator.
 - **No LG tools.** `rn-webos` reaches the TV over SSH itself, writes the
   `.ipk` in TypeScript and finds TVs on the network. `ares-*` is never run, and
   a package is not signed. The same code is a Node API.
-- **A simulator.** The same runtime, built for aarch64 Linux, runs in a VM on
-  an Apple silicon Mac, with a live screen, screenshots, remote keys, the
-  pointer and native backtraces. LG's own simulator runs web apps only.
+- **A simulator.** The same runtime, built for Linux, runs on a Linux computer
+  or in a VM on an Apple silicon Mac, with a live screen, screenshots, remote
+  keys, the pointer and native backtraces. LG's own simulator runs web apps
+  only.
 
 ## Quick start
 
@@ -176,7 +177,7 @@ npx rn-webos run            # package, install, launch, print the logs
 ### Without a TV
 
 ```sh
-brew install lima
+brew install lima   # a Mac only
 npx rn-webos simulator run --gui
 ```
 
@@ -271,7 +272,7 @@ What stands behind each part:
 
 | Part | Evidence so far |
 |---|---|
-| The runtime: Hermes, Fabric, views, text, images, `TextInput`, remote keys, the pointer, Expo modules, react-native-svg | Runs in the simulator, the same source built for aarch64 Linux; 1008 C++ tests. The example's screens ran on a webOS 25 TV |
+| The runtime: Hermes, Fabric, views, text, images, `TextInput`, remote keys, the pointer, Expo modules, react-native-svg | Runs in the simulator, the same source built for Linux; 1008 C++ tests. The example's screens ran on a webOS 25 TV |
 | The TV executable | Cross-compiles on a Mac; its imports resolve on the firmware images of 14 releases, webOS 1.2 to 11.2 (`scripts/check-tv-binary.ts`). Starts on a webOS 25 TV |
 | The window, input and lifecycle on a TV | Written from SDL's webOS port and LG's and webOS OSE's sources; the simulator uses X11 instead. On a webOS 25 TV: the window, the remote with long presses, Back, relaunch, the pointer, the wheel and the on-screen keyboard |
 | Video | The player logic has tests against a fake of the TV's media service. On a webOS 25 TV: HLS and Matroska H.264 play, in a box and fullscreen, with audio and subtitle tracks, pause and seek. HEVC, HDR and DRM were not tried there with the example. webOS 4 sets show the picture through LG's control block instead of an exported window, always full screen, as three native apps do on webOS 4; not yet seen on a TV |
@@ -303,7 +304,7 @@ package of the example is 9.3 MB.
 
 - [The `rn-webos` CLI](docs/cli.md): every command and option, the config
   plugin's props, `expo start`, where builds land
-- [The simulator](simulator/README.md): a virtual TV on an Apple silicon Mac
+- [The simulator](simulator/README.md): a virtual TV on Linux or an Apple silicon Mac
 - [The `webos` Node API](docs/webos-api.md): find TVs, install and launch from
   your own tools
 - [Runtime config](docs/runtime-config.md): what the runtime reads at startup

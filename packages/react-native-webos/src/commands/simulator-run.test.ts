@@ -9,7 +9,8 @@ import { listenForLogs, type LogServer } from '../logs/log-server.ts';
 import { devServerBundleStep } from '../package/dev-server-bundle.ts';
 import { bundleStep, appSetupSteps } from '../pipeline/package-steps.ts';
 import { simulatorInstance } from '../simulator/instance.ts';
-import { ensureVm, hostAddress, startApp } from '../simulator/simulator.ts';
+import { ensureMachine, hostAddress } from '../simulator/machine.ts';
+import { startApp } from '../simulator/simulator.ts';
 import { buildSimulatorRuntime } from '../simulator/simulator-runtime.ts';
 import { stageApp } from '../simulator/stage-app.ts';
 import { openInBrowser, startViewer } from '../simulator/viewer.ts';
@@ -29,11 +30,11 @@ vi.mock('../package/dev-server-bundle.ts', () => ({ devServerBundleStep: vi.fn()
 vi.mock('../runtime/icu-data.ts', () => ({
   ensureIcuData: vi.fn(async () => '/cache/icudt77l.dat'),
 }));
-vi.mock('../simulator/simulator.ts', () => ({
-  ensureVm: vi.fn(async () => 'running'),
+vi.mock('../simulator/machine.ts', () => ({
+  ensureMachine: vi.fn(async () => 'running'),
   hostAddress: vi.fn(async () => '192.168.5.2'),
-  startApp: vi.fn(async () => 4242),
 }));
+vi.mock('../simulator/simulator.ts', () => ({ startApp: vi.fn(async () => 4242) }));
 vi.mock('../simulator/simulator-runtime.ts', () => ({ buildSimulatorRuntime: vi.fn() }));
 vi.mock('../simulator/stage-app.ts', () => ({ stageApp: vi.fn() }));
 vi.mock('../simulator/viewer.ts', async (importOriginal) => ({
@@ -71,14 +72,14 @@ afterEach(() => {
 });
 
 describe('prepareSimulator', () => {
-  it('makes the VM ready and builds the runtime for the app', async () => {
+  it('makes the simulator ready and builds the runtime for the app', async () => {
     const prepared = await prepareSimulator(reporter, {}, context);
     await prepareSimulator(reporter, { bundle: 'app.hbc' }, context);
 
     expect(appSetupSteps).toHaveBeenCalledOnce();
     expect(prepared.runtime).toBe('0123456789ab');
-    expect(ensureVm).toHaveBeenCalled();
-    expect(out.text()).toContain('aarch64 Linux, 0123456789ab');
+    expect(ensureMachine).toHaveBeenCalled();
+    expect(out.text()).toContain('Linux, 0123456789ab');
   });
 
   it('notes when it waits for another build of the same runtime', async () => {
@@ -111,7 +112,7 @@ describe('runInSimulator', () => {
     expect(server.close).toHaveBeenCalled();
   });
 
-  it('starts the bytecode --bundle names without bundling, and streams no logs with --no-logs', async () => {
+  it('starts the bytecode --bundle names and its assets without bundling, and streams no logs with --no-logs', async () => {
     await runInSimulator(
       reporter,
       { bundle: import.meta.filename, 'no-logs': true },
@@ -125,7 +126,7 @@ describe('runInSimulator', () => {
     expect(stageApp).toHaveBeenCalledWith(
       instance,
       expect.anything(),
-      { bytecode: import.meta.filename },
+      { bytecode: import.meta.filename, assetsDir: join(import.meta.dirname, 'assets') },
       null,
       expect.anything(),
     );

@@ -11,10 +11,12 @@ export const INSTANCE_ENV = 'RN_WEBOS_SIMULATOR_INSTANCE';
 export const INSTANCE_NAME = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 
 const SLOT_COUNT = 1000;
-const FIRST_DISPLAY = 100;
-const FIRST_VIEWER_PORT = 40000;
-const FIRST_LOG_PORT = 41000;
-const FIRST_VNC_PORT = 42000;
+// The Samsung simulator, react-native-tizen's, takes displays 100 to 1099 and
+// ports 40000 to 42999: both run beside each other on one computer.
+const FIRST_DISPLAY = 1100;
+const FIRST_VIEWER_PORT = 43000;
+const FIRST_LOG_PORT = 44000;
+const FIRST_VNC_PORT = 45000;
 
 const nameSchema = z.string().regex(INSTANCE_NAME);
 

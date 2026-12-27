@@ -352,27 +352,32 @@ StarfishMediaAPIs.h:88-124].
 
 ## 6. What the simulator can substitute
 
-Plain Linux has no uMediaServer, no video plane and no `wl_webos_foreign`. The
-Tizen simulator makes `player_create` fail, and the same is the first step
-here: the luna client cannot register and the player reports `error`. To run
-the player's state machine, fake `com.webos.media`, since its contract is JSON
+Plain Linux has no uMediaServer, no video plane and no `wl_webos_foreign`: the
+luna client cannot register and the player reports `error`. To run the
+player's state machine, fake `com.webos.media`, since its contract is JSON
 in and JSON events out: an in-process fake behind the same interface answers
 `load` with a `mediaId`, then emits `sourceInfo`, `loadCompleted`, `playing`,
 `currentTime` every 200 ms, `seekDone` and `endOfStream` from a clock. Real
-pictures need GStreamer in the VM: OSE's URI pipeline is a `playbin` whose
+pictures need a decoder: OSE's URI pipeline is a GStreamer `playbin` whose
 state changes, position timer and `GST_MESSAGE_BUFFERING` map onto those
-events (S [GMP: src/player/UriPlayer.cpp:340-476, 552]), with frames pulled
-from an `appsink` into a texture drawn in the view's rectangle. All I.
+events (S [GMP: src/player/UriPlayer.cpp:340-476, 552]). All I.
 
 What is built is simpler: the host's player talks to a backend interface, and
-where no Luna bus answers the backend is `SimulatedPlayer`, a clock that plays
-a made-up stream (a minute of 1080p, or what a `#sim:` fragment of the URI
-asks for) and reports loading, position every 200 ms, buffering around a
-seek, the end and injected errors. Its plane is a test picture composited
-under the scene with `SkBlendMode::kDstOver`, so it shows only where the app
-left its pixels transparent, as the TV's plane does. A fake `com.webos.media`
-exists in the tests alone, where it replays the JSON of section 4 to
-`LunaMediaPlayer`. Nothing decodes a picture.
+where no Luna bus answers the backend is one of two.
+
+| Backend | Plays | Used |
+|---------|-------|------|
+| `MpvPlayer` | the source itself, opened, decoded and paced by libmpv (`dlopen("libmpv.so.2")`), its frames drawn by mpv's software renderer on a thread of their own [MPV: render.h, `MPV_RENDER_API_TYPE_SW`] | by an app `rn-webos simulator` runs, where libmpv 2 is installed |
+| `SimulatedPlayer` | a clock over a made-up stream: a minute of 1080p, or what a `#sim:` fragment of the URI asks for; loading, buffering around a seek, the end and injected errors | by the tests, by `RN_WEBOS_SIMULATOR_VIDEO=clock`, and where there is no libmpv |
+
+Both report the position every 200 ms, and both planes are composited under
+the scene with `SkBlendMode::kDstOver`, so the picture shows only where the
+app left its pixels transparent, as the TV's plane does. `MpvPlayer` takes the
+three headers the TV takes and draws the selected subtitles in the picture, as
+the pipeline does. It decodes what FFmpeg decodes, which is more than any TV:
+a codec or a container that plays here can still fail on a set. A fake
+`com.webos.media` exists in the tests alone, where it replays the JSON of
+section 4 to `LunaMediaPlayer`.
 
 ## Open questions
 
@@ -567,6 +572,7 @@ question: ...` when playback meets it:
 | SDL | [webosbrew/SDL-webOS](https://github.com/webosbrew/SDL-webOS/tree/ba4c86af391d1524d3ff0cb61dc3b10035933239) at `ba4c86a`, branch `webOS-2.30.x` |
 | KODI-M, KODI-W | [xbmc/xbmc](https://github.com/xbmc/xbmc/tree/383db99b78d5c81453fa3fd5783334b17d9ac984) at `383db99`: `xbmc/cores/VideoPlayer/MediaPipelineWebOS.cpp`, `xbmc/windowing/wayland/WinSystemWaylandWebOS.cpp` |
 | PLX, PLX-U, PLX-P, PLX-D, PLX-C | [GLinnik21/plx-native](https://github.com/GLinnik21/plx-native/tree/f8f6dbb75c783de7c790608653e212a14c2ec66c) at `f8f6dbb`: `docs/uri-mode.md`, `rust-modules/play-uri/src/uri_protocol.rs`, `docs/distribution.md`, `docs/compatibility.md`. Its author's set is an LG 49SM9000PLA on 4.5; other sets are its users' reports |
+| MPV | libmpv's public headers, [mpv v0.37.0](https://github.com/mpv-player/mpv/tree/v0.37.0/libmpv), `client.h` and `render.h` |
 | PLXN | [plxnative/plx-native](https://github.com/plxnative/plx-native/tree/8fc1b62) at `8fc1b62`: `src/video_plane.c`, `rust-modules/play-uri/src/acb_bind.rs`, `docs/uri-mode.md`, `docs/measurements/`. Its author's set is a W19H on 4.10.2 |
 | STR | [stremio-origin/webos](https://github.com/stremio-origin/webos/tree/051818e) at `051818e`: `src/platform/webos/video_webos.c`, tested on a 4.4 set |
 | NUVM | nuvio-native-legacy at `7cac4f2`, `src/main.c` |

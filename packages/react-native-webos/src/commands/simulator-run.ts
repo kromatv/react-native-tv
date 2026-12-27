@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { loadAppProject, type AppProject } from '../app/app-project.ts';
 import { claimWebOSDir } from '../app/webos-dir.ts';
 import { entryPath, type CommandContext } from '../cli/command.ts';
@@ -14,7 +14,8 @@ import { devServerBundleStep } from '../package/dev-server-bundle.ts';
 import { simulatorCommandLine, type SimulatorInstance } from '../simulator/instance.ts';
 import { launchParams } from '../simulator/launch-params.ts';
 import { screenSize } from '../simulator/screen-size.ts';
-import { ensureVm, hostAddress, startApp, type VmPreparation } from '../simulator/simulator.ts';
+import { ensureMachine, hostAddress, type MachinePreparation } from '../simulator/machine.ts';
+import { startApp } from '../simulator/simulator.ts';
 import { ensureIcuData } from '../runtime/icu-data.ts';
 import { buildSimulatorRuntime } from '../simulator/simulator-runtime.ts';
 import { stageApp, type SimulatorBundle } from '../simulator/stage-app.ts';
@@ -34,10 +35,11 @@ export interface SimulatorRunFlags {
   readonly level?: string;
 }
 
-const PREPARATION_SUMMARY: Readonly<Record<VmPreparation, string>> = {
-  created: 'created and provisioned',
-  started: 'started',
-  running: 'running',
+const PREPARATION_SUMMARY: Readonly<Record<MachinePreparation, string>> = {
+  here: 'this computer',
+  created: 'VM created and provisioned',
+  started: 'VM started',
+  running: 'VM running',
 };
 
 /** An app, and the key of the simulator runtime built for its native libraries. */
@@ -46,7 +48,7 @@ export interface PreparedApp {
   readonly runtime: string;
 }
 
-/** Opens the app and makes the VM and the simulator runtime ready for it. */
+/** Opens the app and makes the simulator and its runtime ready for it. */
 export async function prepareSimulator(
   reporter: Reporter,
   flags: SimulatorRunFlags,
@@ -58,8 +60,8 @@ export async function prepareSimulator(
   reporter.field('App', `${app.config.packageId} ${app.config.version}${location}`);
   if (flags.bundle === undefined) await appSetupSteps(reporter, app);
   await reporter.step(
-    'Simulator VM',
-    (task) => ensureVm(task, app),
+    'Simulator',
+    (task) => ensureMachine(task, app),
     (preparation) => PREPARATION_SUMMARY[preparation],
   );
   const runtime = await reporter.step(
@@ -68,13 +70,13 @@ export async function prepareSimulator(
       buildSimulatorRuntime(task, app, () =>
         reporter.note('Another simulator build is running: waiting for it to finish.'),
       ),
-    (key) => (key === '' ? 'aarch64 Linux' : `aarch64 Linux, ${key}`),
+    (key) => `${process.arch} Linux, ${key}`,
   );
   return { app, runtime };
 }
 
 function givenBytecode(path: string): SimulatorBundle {
-  if (existsSync(path)) return { bytecode: path };
+  if (existsSync(path)) return { bytecode: path, assetsDir: join(dirname(path), 'assets') };
   throw new FixableError(
     `The bytecode ${path} does not exist`,
     'Pass --bundle the .hbc that `rn-webos bundle` wrote, or leave it out to bundle the app.',
