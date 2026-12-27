@@ -8,14 +8,15 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <vector>
 
 namespace rnwebos {
 
 /// Cuts what arrives in pieces into lines. A line past 4096 bytes is dropped.
 class LineSplitter final {
  public:
-  /// Calls `onLine` with every line `bytes` ends, without its newline.
-  void add(std::string_view bytes, const std::function<void(std::string line)> &onLine);
+  /// The lines `bytes` ends, without their newlines.
+  std::vector<std::string> add(std::string_view bytes);
 
  private:
   std::string pending_;
@@ -38,7 +39,7 @@ class SimulatorChannel final {
 
  private:
   SimulatorChannel(std::intptr_t descriptor, OnLine onLine);
-  void run();
+  void run() const;
 
   const std::intptr_t descriptor_;
   const OnLine onLine_;

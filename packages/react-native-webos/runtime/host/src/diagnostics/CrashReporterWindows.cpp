@@ -20,7 +20,7 @@ namespace {
 constexpr int kMaxFrames = 48;
 
 std::atomic<int> &reportSocket() {
-  static constinit std::atomic<int> socket{-1};
+  static constinit std::atomic socket{-1};
   return socket;
 }
 

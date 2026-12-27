@@ -28,16 +28,18 @@ SimulatorChannel::~SimulatorChannel() {
   thread_.join();
 }
 
-void SimulatorChannel::run() {
+void SimulatorChannel::run() const {
   LineSplitter lines;
   std::array<char, 1024> buffer{};
-  const int fifo = static_cast<int>(descriptor_);
+  const auto fifo = static_cast<int>(descriptor_);
+  std::array<pollfd, 2> fds{
+      {{.fd = fifo, .events = POLLIN, .revents = 0}, {.fd = waker_.descriptor(), .events = POLLIN, .revents = 0}}};
   const auto stop = thread_.get_stop_token();
   while (!stop.stop_requested()) {
-    std::array<pollfd, 2> fds{{{.fd = fifo, .events = POLLIN, .revents = 0}, {.fd = waker_.descriptor(), .events = POLLIN, .revents = 0}}};
     if (poll(fds.data(), fds.size(), -1) < 0 || (fds[0].revents & POLLIN) == 0) continue;
     const auto count = read(fifo, buffer.data(), buffer.size());
-    if (count > 0) lines.add({buffer.data(), static_cast<std::size_t>(count)}, onLine_);
+    if (count <= 0) continue;
+    for (auto &line : lines.add({buffer.data(), static_cast<std::size_t>(count)})) onLine_(std::move(line));
   }
 }
 

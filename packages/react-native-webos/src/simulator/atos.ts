@@ -3,7 +3,7 @@ import { runSync } from '../exec.ts';
 import type { FrameResolver } from '../logs/native-crash.ts';
 
 const TIMEOUT_MS = 20_000;
-const LOAD_ADDRESS = 0x1_0000_0000n;
+const LOAD_ADDRESS = 2n ** 32n;
 
 function describe(line: string): string | null {
   const name = line.replace(/ \(in [^)]*\)/, '').trim();

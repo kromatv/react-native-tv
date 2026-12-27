@@ -7,6 +7,7 @@
 #include <GLES2/gl2.h>
 
 #include <array>
+#include <bit>
 #include <format>
 
 namespace rnwebos {
@@ -20,9 +21,9 @@ HostWindowError eglError(const char *what) {
 /// Mesa's display without a screen on Linux; elsewhere ANGLE's own display is one.
 EGLDisplay displayWithoutScreen() {
 #if defined(EGL_PLATFORM_SURFACELESS_MESA) && defined(__linux__)
-  const auto getPlatformDisplay =
-      reinterpret_cast<PFNEGLGETPLATFORMDISPLAYEXTPROC>(eglGetProcAddress("eglGetPlatformDisplayEXT"));
-  if (getPlatformDisplay != nullptr) {
+  if (const auto getPlatformDisplay =
+          std::bit_cast<PFNEGLGETPLATFORMDISPLAYEXTPROC>(eglGetProcAddress("eglGetPlatformDisplayEXT"));
+      getPlatformDisplay != nullptr) {
     return getPlatformDisplay(EGL_PLATFORM_SURFACELESS_MESA, EGL_DEFAULT_DISPLAY, nullptr);
   }
 #endif
@@ -50,8 +51,7 @@ OffscreenGl::OffscreenGl(PixelSize size) : display_(displayWithoutScreen()) {
       EGL_SURFACE_TYPE, EGL_PBUFFER_BIT, EGL_RENDERABLE_TYPE, EGL_OPENGL_ES2_BIT, EGL_RED_SIZE,   8,       EGL_GREEN_SIZE, 8,
       EGL_BLUE_SIZE,    8,               EGL_ALPHA_SIZE,      8,                  EGL_NONE};
   EGLConfig config = nullptr;
-  EGLint count = 0;
-  if (eglChooseConfig(display_, kConfig.data(), &config, 1, &count) == EGL_FALSE || count == 0) {
+  if (EGLint count = 0; eglChooseConfig(display_, kConfig.data(), &config, 1, &count) == EGL_FALSE || count == 0) {
     throw eglError("No OpenGL ES configuration draws without a display");
   }
   const std::array<EGLint, 5> surfaceSize{EGL_WIDTH, size.width, EGL_HEIGHT, size.height, EGL_NONE};

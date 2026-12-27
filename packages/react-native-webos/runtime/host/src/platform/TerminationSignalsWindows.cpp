@@ -15,7 +15,7 @@ std::function<void()> &terminate() {
 }
 
 BOOL WINAPI onConsoleEvent(DWORD) {
-  static std::atomic<bool> asked{false};
+  static std::atomic asked{false};
   if (asked.exchange(true)) return FALSE;
   terminate()();
   return TRUE;
@@ -23,7 +23,9 @@ BOOL WINAPI onConsoleEvent(DWORD) {
 
 } // namespace
 
-void blockTerminationSignals() {}
+void blockTerminationSignals() {
+  // Windows runs the handler on a thread of its own.
+}
 
 void watchTerminationSignals(std::function<void()> onTerminate) {
   terminate() = std::move(onTerminate);

@@ -180,10 +180,12 @@ void runCommand(const SimulatorControl::Host &host, std::string_view line) {
 std::unique_ptr<SimulatorControl> SimulatorControl::open(Host host) {
   const char *path = std::getenv("RN_WEBOS_SIMULATOR_CONTROL");
   if (path == nullptr || *path == '\0') return nullptr;
-  auto channel = SimulatorChannel::open(path, [host = std::make_shared<const Host>(std::move(host))](std::string line) {
+  auto onLine = [host = std::make_shared<const Host>(std::move(host))](std::string line) {
     runOnMainThread([host, line = std::move(line)] { runCommand(*host, line); });
-  });
-  if (channel != nullptr) return std::unique_ptr<SimulatorControl>(new SimulatorControl(std::move(channel)));
+  };
+  if (auto channel = SimulatorChannel::open(path, std::move(onLine)); channel != nullptr) {
+    return std::unique_ptr<SimulatorControl>(new SimulatorControl(std::move(channel)));
+  }
   log(LogLevel::Warning, std::string("Cannot make the simulator's control channel ") + path);
   return nullptr;
 }

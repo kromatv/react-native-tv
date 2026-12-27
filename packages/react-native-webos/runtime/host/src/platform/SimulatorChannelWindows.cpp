@@ -41,7 +41,7 @@ SimulatorChannel::~SimulatorChannel() {
   thread_.join();
 }
 
-void SimulatorChannel::run() {
+void SimulatorChannel::run() const {
   const auto pipe = std::bit_cast<HANDLE>(descriptor_);
   const HANDLE stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
   const std::stop_callback onStop(thread_.get_stop_token(), [stop] { SetEvent(stop); });
@@ -53,7 +53,7 @@ void SimulatorChannel::run() {
     while (ReadFile(pipe, buffer.data(), buffer.size(), nullptr, &overlapped) != 0 || GetLastError() == ERROR_IO_PENDING) {
       const auto count = finished(pipe, overlapped, stop);
       if (!count.has_value()) break;
-      lines.add({buffer.data(), *count}, onLine_);
+      for (auto &line : lines.add({buffer.data(), *count})) onLine_(std::move(line));
     }
     DisconnectNamedPipe(pipe);
   }

@@ -159,7 +159,9 @@ async function simulatorBundle(
   const devServer = flags['dev-server'];
   const outDir = instanceFiles(instance.name).bundle;
   if (devServer !== undefined) {
-    return devServerBundleStep(reporter, app, outDir, devServer, async () => THIS_COMPUTER);
+    return devServerBundleStep(reporter, app, outDir, devServer, () =>
+      Promise.resolve(THIS_COMPUTER),
+    );
   }
   if (flags.bundle !== undefined) return givenBytecode(resolve(context.cwd, flags.bundle));
   return bundleStep(reporter, app, outDir);
