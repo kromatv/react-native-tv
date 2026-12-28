@@ -636,7 +636,7 @@ as `--out` saves them (times in milliseconds):
 | `mountAvg`, `mountMax` | Diff and mount time on the main loop, per commit |
 | `mountLatencyMax` | The longest wait between a commit ending and the main loop mounting it |
 | `heapUsedMb`, `heapSizeMb`, `gcs` | Hermes's `getHeapInfo`: allocated bytes, heap size, collections so far |
-| `pssMb`, `swapMb`, `memorySource` | The process's PSS and proportional swap from `/proc/self/smaps_rollup` (`memorySource: "smaps_rollup"`), or its RSS and swap from `/proc/self/status` on a kernel without that file (`"status"`, shared pages counted in full). `mem` on each line is their sum, red past the FHD budget |
+| `pssMb`, `swapMb`, `memorySource` | The process's PSS and proportional swap from `/proc/self/smaps_rollup` (`memorySource: "smaps_rollup"`), or its RSS and swap from `/proc/self/status` on a kernel without that file (`"status"`, shared pages counted in full). In the simulator on a Mac it is the footprint Activity Monitor shows (`"phys_footprint"`), on Windows the working set Task Manager shows (`"working_set"`). `mem` on each line is their sum, red past the FHD budget |
 | `cpu` | The process's CPU time, in percent of one core |
 
 ### `rn-webos simulator`
