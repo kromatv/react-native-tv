@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-alpha.10](https://github.com/kromatv/react-native-tv/compare/react-native-webos-v0.1.0-alpha.9...react-native-webos-v0.1.0-alpha.10) (2026-12-28)
+
+
+### Bug fixes
+
+* **webos:** print what simulator perf measures on a Mac and on Windows ([#84](https://github.com/kromatv/react-native-tv/issues/84)) ([1c9f60a](https://github.com/kromatv/react-native-tv/commit/1c9f60adcc89e6f0156ac97fbdb109e7dd5dd9e2))
+
 ## [0.1.0-alpha.9](https://github.com/kromatv/react-native-tv/compare/react-native-webos-v0.1.0-alpha.8...react-native-webos-v0.1.0-alpha.9) (2026-12-28)
 
 
