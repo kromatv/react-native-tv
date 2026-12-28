@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.0-alpha.13](https://github.com/kromatv/react-native-tv/compare/react-native-tizen-v0.1.0-alpha.12...react-native-tizen-v0.1.0-alpha.13) (2026-12-28)
+
+
+### Bug fixes
+
+* **tizen:** align texts on their baseline and call onTextLayout ([#86](https://github.com/kromatv/react-native-tv/issues/86)) ([791a888](https://github.com/kromatv/react-native-tv/commit/791a88871a5cb3fcc75cdc183684d68bcf895e25))
+* **tizen:** print what simulator perf measures on a Mac and on Windows ([#83](https://github.com/kromatv/react-native-tv/issues/83)) ([b901341](https://github.com/kromatv/react-native-tv/commit/b90134133d150611e34ed0560699e897f39e178f))
+
 ## [0.1.0-alpha.12](https://github.com/kromatv/react-native-tv/compare/react-native-tizen-v0.1.0-alpha.11...react-native-tizen-v0.1.0-alpha.12) (2026-12-28)
 
 
