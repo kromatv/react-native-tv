@@ -16,7 +16,7 @@ endif()
 list(FILTER _host_sources EXCLUDE REGEX "/src/main\\.cpp$")
 if(NOT RN_WEBOS_SIMULATOR)
   list(FILTER _host_sources EXCLUDE REGEX
-    "/(ReactHostSimulator|platform/(OffscreenGl|Simulator[A-Za-z]*|ThreadHold[A-Za-z]*|TvSpeed)|modules/video/Mpv[A-Za-z]*)\\.cpp$")
+    "/(platform/(OffscreenGl|Simulator[A-Za-z]*|ThreadHold[A-Za-z]*|TvSpeed)|modules/video/Mpv[A-Za-z]*)\\.cpp$")
 endif()
 # <Name>Windows.cpp is <Name>.cpp on Windows.
 set(_windows_sources ${_host_sources})
