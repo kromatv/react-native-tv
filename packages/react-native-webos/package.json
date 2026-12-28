@@ -93,11 +93,11 @@
     "eslint-plugin-sonarjs": "4.2.3",
     "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
-    "react-native": "npm:react-native-tvos@0.88.0-0",
+    "react-native": "npm:react-native-tvos@0.88.2-0",
     "typescript": "^7.1.2",
     "vitest": "5.1.2"
   },
   "peerDependencies": {
-    "react-native": ">=0.88.0-0"
+    "react-native": ">=0.88.0-0 || >=0.88.1-0 || >=0.88.2-0"
   }
 }

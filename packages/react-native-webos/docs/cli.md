@@ -224,7 +224,7 @@ Sets an Expo app up for webOS. Running it again changes nothing.
   For any other, a JSON one, `package.json`'s `metro` key or a config at the
   workspace root above the app, it prints the two lines to add.
 - **React Native.** It points the app's `react-native` dependency at
-  `npm:react-native-tvos@0.88.0-0`, unless it names a react-native-tvos
+  `npm:react-native-tvos@0.88.2-0`, unless it names a react-native-tvos
   already, and overrides every other `react-native` in the tree with it, where
   the package manager of the nearest lockfile reads overrides: `overrides` in
   `package.json` for npm and Bun, `resolutions` for Yarn, `pnpm.overrides` for

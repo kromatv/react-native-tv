@@ -15,7 +15,7 @@ vi.mock('../exec.ts', async (importOriginal) => ({
   runSync: vi.fn(() => '12.16.1\n'),
 }));
 
-const TVOS = 'npm:react-native-tvos@0.88.0-0';
+const TVOS = 'npm:react-native-tvos@0.88.2-0';
 
 let dir = '';
 let output: ReturnType<typeof captureProcessOutput>;

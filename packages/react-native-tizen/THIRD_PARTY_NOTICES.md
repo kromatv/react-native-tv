@@ -12,8 +12,8 @@ ICU's data, and the JavaScript bundle carries the FormatJS polyfills.
 
 | Component | Version | Licence | Copyright |
 |---|---|---|---|
-| React Native (react-native-tvos): ReactCommon, Yoga, JSI, and the JavaScript in the bundle | the app's, 0.88.0-0 tested | MIT | Meta Platforms, Inc. and affiliates |
-| Hermes | 260318099.0.4 | MIT | Meta Platforms, Inc. and affiliates |
+| React Native (react-native-tvos): ReactCommon, Yoga, JSI, and the JavaScript in the bundle | the app's, 0.88.2-0 tested | MIT | Meta Platforms, Inc. and affiliates |
+| Hermes | 260318099.0.5 | MIT | Meta Platforms, Inc. and affiliates |
 | Hermes's llvh, a fork of LLVM's support library | as in Hermes | Apache-2.0 WITH LLVM-exception; older parts under the University of Illinois/NCSA licence | the LLVM Project contributors |
 | Hermes's dtoa | as in Hermes | dtoa licence (below) | Lucent Technologies, David M. Gay |
 | Hermes's dragonbox | as in Hermes | Apache-2.0 WITH LLVM-exception or BSL-1.0, used under BSL-1.0 | Junekey Jeon |
@@ -72,7 +72,7 @@ The source of each is where `runtime/efl/dependencies.json`,
 | Expat | 2.8.5 | MIT |
 | zlib | 1.4 | Zlib |
 | SDL | 3.4.14 | Zlib |
-| On Windows, curl | 8.23.0 | curl |
+| On Windows, curl | 8.24.0 | curl |
 | On Windows, zlib, for curl | 1.3.2 | Zlib |
 
 On Windows it also holds what the compiler links in, whose licence texts are at
