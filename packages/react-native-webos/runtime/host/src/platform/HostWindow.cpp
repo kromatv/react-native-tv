@@ -2,7 +2,6 @@
 
 #include "../logging/Log.h"
 #include "AcbLibrary.h"
-#include "SimulatorScreen.h"
 
 #include "include/core/SkColorSpace.h"
 #include "include/gpu/ganesh/GrBackendSurface.h"
@@ -19,6 +18,10 @@
 #include <chrono>
 #include <cstddef>
 #include <format>
+
+#if RN_WEBOS_SIMULATOR
+#include "SimulatorScreen.h"
+#endif
 
 namespace rnwebos {
 

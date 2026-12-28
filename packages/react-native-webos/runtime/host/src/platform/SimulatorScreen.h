@@ -2,10 +2,8 @@
 
 #include "../views/PixelGeometry.h"
 #include "OffscreenGl.h"
+#include "SimulatedDisplay.h"
 
-#include "include/core/SkSurface.h"
-
-#include <SDL3/SDL_events.h>
 #include <SDL3/SDL_render.h>
 #include <SDL3/SDL_video.h>
 
@@ -17,31 +15,21 @@ namespace rnwebos {
 /// The screen of a simulated TV: an OpenGL ES context that needs no display,
 /// and the SDL window its events come in on, which nobody sees until `show`
 /// opens one on this computer. Main thread only.
-class SimulatorScreen final {
+class SimulatorScreen final : public SimulatedDisplay {
  public:
   /// The size `RN_WEBOS_SIMULATOR_SCREEN` names, such as `1280x720`, else `fallback`.
   static PixelSize sizeOr(PixelSize fallback);
 
   /// Throws HostWindowError when the context or the window cannot be made.
   SimulatorScreen(std::string title, PixelSize size);
-  ~SimulatorScreen();
+  ~SimulatorScreen() override;
 
-  SimulatorScreen(const SimulatorScreen &) = delete;
-  SimulatorScreen &operator=(const SimulatorScreen &) = delete;
-
-  /// The window SDL's events and text input belong to; another one after `show` and `hide`.
-  SDL_Window *sdlWindow() const;
-
-  /// Waits until the GPU has drawn `frame`, and shows it in the window that is open.
-  void present(SkSurface &frame);
-
-  /// Opens the window on this computer's display. False when it has none.
-  bool show();
-  void hide();
-  bool isShown() const;
-
-  /// `event` with the pointer's place in the open window turned into the screen's pixels.
-  SDL_Event inScreenPixels(SDL_Event event) const;
+  SDL_Window *sdlWindow() const override;
+  void present(SkSurface &frame) override;
+  bool show() override;
+  void hide() override;
+  bool isShown() const override;
+  SDL_Event inScreenPixels(SDL_Event event) const override;
 
  private:
   struct WindowDeleter {
