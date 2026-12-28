@@ -11,6 +11,17 @@ describe('perfSampleOf', () => {
     );
   });
 
+  it.each(['smaps_rollup', 'status', 'phys_footprint', 'working_set'] as const)(
+    'reads the memory a computer or a TV counts as %s',
+    (memorySource) => {
+      const sample = idleSample({ pssMb: 385, swapMb: 0, memorySource });
+
+      expect(perfSampleOf({ level: 'debug', message: `perf ${JSON.stringify(sample)}` })).toEqual(
+        sample,
+      );
+    },
+  );
+
   it('leaves an ordinary log line alone', () => {
     expect(perfSampleOf({ level: 'info', message: 'Running "main"' })).toBeNull();
   });

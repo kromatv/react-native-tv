@@ -37,6 +37,15 @@ describe('formatMemoryPeak', () => {
     expect(fromStatus[1]).toContain('RSS and swap, which count shared pages in full');
     expect(formatMemoryPeak([idleSample()], plain)).toEqual([]);
   });
+
+  it.each([
+    ['phys_footprint', 'the footprint Activity Monitor shows on this Mac'],
+    ['working_set', 'the working set Task Manager shows on this computer'],
+  ] as const)('says what a computer counts in place of PSS: %s', (memorySource, counted) => {
+    expect(formatMemoryPeak([idleSample({ pssMb: 385, memorySource })], plain)[1]).toContain(
+      counted,
+    );
+  });
 });
 
 describe('the pss + swap row', () => {

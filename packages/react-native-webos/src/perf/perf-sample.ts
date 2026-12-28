@@ -6,6 +6,8 @@ const PREFIX = 'perf ';
 const count = z.number().int().nonnegative();
 const millis = z.number().nonnegative();
 
+const memorySourceSchema = z.enum(['smaps_rollup', 'status', 'phys_footprint', 'working_set']);
+
 const mountCostSchema = z.object({ name: z.string().max(128), ms: millis, mutations: count });
 
 const perfSampleSchema = z.object({
@@ -35,7 +37,7 @@ const perfSampleSchema = z.object({
   gcs: count,
   pssMb: millis.optional(),
   swapMb: millis.optional(),
-  memorySource: z.enum(['smaps_rollup', 'status']).optional(),
+  memorySource: memorySourceSchema.optional(),
   cpu: millis,
 });
 
@@ -44,6 +46,9 @@ const perfSampleSchema = z.object({
  * `PerfMonitor` logs it. Times are milliseconds, `cpu` percent of one core.
  */
 export type PerfSample = z.infer<typeof perfSampleSchema>;
+
+/** Where a sample's memory was read: two files of `/proc`, or the count a Mac or Windows keeps. */
+export type MemorySource = z.infer<typeof memorySourceSchema>;
 
 /** What mounting one kind of component cost the main loop in a sample. */
 export type MountCost = z.infer<typeof mountCostSchema>;
