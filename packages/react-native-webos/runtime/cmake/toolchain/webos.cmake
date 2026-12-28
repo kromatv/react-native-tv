@@ -71,11 +71,12 @@ endif()
 set(WEBOS_ABI_FLAGS
   "--gcc-install-dir=${WEBOS_GCC_INSTALL_DIR}" -mcpu=cortex-a9 -mfpu=neon-fp16 -mfloat-abi=softfp
   ${_webos_instruction_set})
-# runtime/compat/include declares what glibc 2.12.2's headers lack.
+# runtime/compat/include declares what glibc 2.12.2's headers lack, but for
+# MADV_HUGEPAGE: a constant alone, given here as the SDK's kernel headers do.
 get_filename_component(WEBOS_COMPAT_DIR "${CMAKE_CURRENT_LIST_DIR}/../../compat" ABSOLUTE)
 set(_webos_compile_flags
   ${WEBOS_ABI_FLAGS} -fPIC -ffunction-sections -fdata-sections "-isystem${WEBOS_COMPAT_DIR}/include"
-  -D_LARGEFILE_SOURCE -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64)
+  -D_LARGEFILE_SOURCE -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64 -DMADV_HUGEPAGE=14)
 list(JOIN _webos_compile_flags " " _webos_compile_flags)
 set(CMAKE_C_FLAGS_INIT "${_webos_compile_flags}")
 set(CMAKE_CXX_FLAGS_INIT "${_webos_compile_flags}")
