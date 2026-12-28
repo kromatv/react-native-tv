@@ -1,100 +1,76 @@
-import { EventEmitter } from 'node:events';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PassThrough } from 'node:stream';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeApp } from '../app/app.fixtures.ts';
-import { CommandError } from '../exec.ts';
-import { guestIsHere, guestSpawn } from './guest.ts';
 import { simulatorInstance } from './instance.ts';
+import { instanceFiles } from './paths.ts';
+import { stagedRuntime } from './runtimes.ts';
+import { fakeSimulator, type FakeSimulator } from './simulator.fixtures.ts';
 import { stageApp } from './stage-app.ts';
 
-const archived: string[][] = [];
-let tarExit = 0;
-
-vi.mock('./guest.ts', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('./guest.ts')>()),
-  guestIsHere: vi.fn(() => false),
-  guestSpawn: vi.fn(async () => undefined),
-}));
 vi.mock('../package/app-config-file.ts', () => ({ writeAppConfig: vi.fn() }));
-vi.mock('node:child_process', () => ({
-  spawn: vi.fn((program: string, args: string[]) => {
-    archived.push([program, ...args]);
-    const child = Object.assign(new EventEmitter(), { stdout: new PassThrough() });
-    setImmediate(() => {
-      child.stdout.end();
-      child.emit('close', tarExit);
-    });
-    return child;
-  }),
-}));
 
-let root: string;
+const KEY = 'aaaaaaaaaaaa';
+
+let simulator: FakeSimulator;
 
 function file(name: string): string {
-  const path = join(root, name);
+  const path = join(simulator.home, name);
   writeFileSync(path, name);
   return path;
 }
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'rn-tizen-stage-'));
-  archived.length = 0;
-  tarExit = 0;
+  simulator = fakeSimulator();
 });
 
-afterEach(() => {
-  rmSync(root, { recursive: true, force: true });
-  vi.clearAllMocks();
+afterEach(async () => {
+  await simulator.remove();
+  vi.unstubAllEnvs();
 });
 
 describe('stageApp', () => {
-  it('streams the res directory to the guest stage script for the runtime key', async () => {
-    mkdirSync(join(root, 'assets'));
-    const instance = simulatorInstance('ts');
+  it("lays the app out as a TV package's res directory, in the place of the one before", async () => {
+    const { instance, home } = simulator;
+    const files = instanceFiles(instance.name);
+    writeFileSync(join(files.app, 'from-before'), '');
+    mkdirSync(join(home, 'assets'));
+    file('assets/logo.png');
+    const runtime = { key: KEY, icuData: file('icudt77l.dat') };
 
     await stageApp(
       instance,
-      fakeApp(root),
-      { bytecode: file('index.hbc'), assetsDir: join(root, 'assets') },
-      { host: '192.168.5.2', port: instance.logPort },
-      { key: '0123456789ab', icuData: file('icudt77l.dat') },
-    );
-
-    expect(archived[0]?.[0]).toBe('/usr/bin/tar');
-    expect(guestSpawn).toHaveBeenCalledWith(
-      ['bash', expect.stringMatching(/guest\/stage\.sh$/)],
-      expect.objectContaining({
-        env: expect.objectContaining({ RN_TIZEN_SIMULATOR_RUNTIME: '0123456789ab' }),
-      }),
-    );
-  });
-
-  it("archives with Linux's own tar where there is no VM", async () => {
-    vi.mocked(guestIsHere).mockReturnValueOnce(true);
-    const runtime = { key: '', icuData: file('icudt77l.dat') };
-
-    await stageApp(
-      simulatorInstance('ts'),
-      fakeApp(root),
-      { bytecode: file('index.hbc') },
-      null,
+      fakeApp(home),
+      { bytecode: file('index.hbc'), assetsDir: join(home, 'assets') },
+      { host: '127.0.0.1', port: instance.logPort },
       runtime,
     );
 
-    expect(archived[0]?.slice(0, 4)).toEqual(['tar', '-c', '-h', '-C']);
+    expect(readdirSync(files.app, { recursive: true }).sort()).toEqual([
+      'assets',
+      'assets/logo.png',
+      'icudt77l.dat',
+      'index.tizen.hbc',
+      'react-native-tizen.json',
+    ]);
+    expect(readFileSync(join(files.app, 'react-native-tizen.json'), 'utf8')).toContain(
+      `${instance.logPort}`,
+    );
+    expect(stagedRuntime(files)).toBe(KEY);
   });
 
-  it('fails as a command error when tar does', async () => {
-    tarExit = 1;
+  it('stages in a new instance an app without assets', async () => {
+    const instance = simulatorInstance('new');
+    const runtime = { key: KEY, icuData: file('icudt77l.dat') };
 
-    await expect(
-      stageApp(simulatorInstance('ts'), fakeApp(root), { bytecode: file('index.hbc') }, null, {
-        key: '',
-        icuData: file('icudt77l.dat'),
-      }),
-    ).rejects.toBeInstanceOf(CommandError);
+    await stageApp(
+      instance,
+      fakeApp(simulator.home),
+      { bytecode: file('index.hbc'), assetsDir: join(simulator.home, 'missing') },
+      { host: '127.0.0.1', port: 41000 },
+      runtime,
+    );
+
+    expect(existsSync(join(instanceFiles('new').app, 'assets'))).toBe(false);
   });
 });

@@ -4,7 +4,11 @@
 extern "C" {
 #endif
 
+#if defined(_WIN32)
+#define RN_TIZEN_EXPORT __declspec(dllexport)
+#else
 #define RN_TIZEN_EXPORT __attribute__((visibility("default")))
+#endif
 
 /// A running React Native app: its JavaScript runtime, its renderer and its window.
 typedef struct rn_tizen_host rn_tizen_host;
@@ -24,6 +28,10 @@ RN_TIZEN_EXPORT void rn_tizen_host_pause(rn_tizen_host *host);
 
 /// The app came back; `AppState` turns `active`.
 RN_TIZEN_EXPORT void rn_tizen_host_resume(rn_tizen_host *host);
+
+/// Whether the app shows something yet, 0 or 1: its first views, or the error
+/// it stopped on. The window is empty until then.
+RN_TIZEN_EXPORT int rn_tizen_host_shows_content(const rn_tizen_host *host);
 
 /// The URI of the app control that launched the app, which `Linking.getInitialURL`
 /// answers. Call it for the first app control only, and only when it has a URI.

@@ -11,6 +11,9 @@ export const TOOLCHAIN_FILE = fromPackage('../runtime/cmake/toolchain/tizen.cmak
 /** Sources of the native runtime and its helpers. */
 export const RUNTIME_DIR = fromPackage('../runtime');
 
+/** What stands in for a TV on this computer: the launcher and the TV's API. */
+export const SIMULATOR_DIR = fromPackage('../simulator');
+
 /** The pinned C++ dependencies, read by CMake and by `rn-tizen`. */
 export const DEPENDENCIES_FILE = fromPackage('../runtime/dependencies.json');
 

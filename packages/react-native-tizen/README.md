@@ -89,9 +89,9 @@ For an Expo app, Tizen is one more platform. The same project and the same
 - **No Tizen Studio tools at run time.** `rn-tizen` speaks sdb to the TV, signs
   `.tpk` and `.wgt` packages in TypeScript and finds TVs on the network in about
   five seconds. The same code is a Node API.
-- **A simulator.** The same runtime, built for Linux, runs on a Linux computer
-  or in a VM on an Apple silicon Mac, with video, screenshots, remote keys and
-  native backtraces.
+- **A simulator.** The same runtime, built for macOS, Linux or Windows, runs as a
+  program of your computer, with no virtual machine: headless or in a window,
+  with video, screenshots, remote keys and native backtraces.
 
 ## Quick start
 
@@ -205,7 +205,7 @@ last, or on the only TV in Developer mode on your network: a development build
 that loads its JavaScript from the dev server you are running, with Fast
 Refresh, `r` to reload, `j` for React Native DevTools, and its logs in this
 terminal. Press **shift+t** to pick another TV or
-[the simulator](simulator/README.md) from a list. It needs no setup and works
+[the simulator](docs/simulator.md) from a list. It needs no setup and works
 the same with npm, pnpm, Yarn and Bun (`bunx expo start`).
 
 The first run builds the native runtime, which takes a few minutes; later runs
@@ -481,7 +481,7 @@ Known gaps:
 **Getting started**
 
 - [Quick start](#quick-start), above
-- [The simulator](simulator/README.md): a virtual TV on Linux or an Apple silicon Mac
+- [The simulator](docs/simulator.md): a virtual TV on macOS, Linux or Windows
 - [Tizen versions](docs/tizen-versions.md): which Samsung TVs a package
   reaches, and why the floor is 6.0
 - [Benchmarks](docs/benchmarks.md): the method and the raw results

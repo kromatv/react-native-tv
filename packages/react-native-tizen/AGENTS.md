@@ -11,13 +11,13 @@ bun run typecheck
 bun run test
 bun run check        # oxlint and oxfmt; bun run check:fix rewrites
 bun run build        # dist/, the compiled JavaScript npm ships
-bun run test:runtime # the host's C++ tests (runtime/host/src/**/*.test.cpp and runtime/host/expo/**/*.test.cpp), on Linux or in the simulator's VM
-find simulator -name '*.sh' -print0 | xargs -0 shellcheck -x
+bun run test:runtime # the host's C++ tests (runtime/host/src/**/*.test.cpp and runtime/host/expo/**/*.test.cpp)
 ```
 
-CI runs the other five on Linux and macOS. On aarch64 Linux it compiles the
+CI runs the other four on Linux and macOS. On aarch64 Linux it compiles the
 runtime and the simulator's launcher (`bun scripts/compile-simulator-runtime.ts`)
-and runs `test:runtime`. That proves the C++ compiles and its tests pass: a
+and runs `test:runtime`; on Apple silicon it compiles the runtime and runs the
+example on the simulator. That proves the C++ compiles and its tests pass: a
 change in `runtime/` or `shell/` is still checked in the simulator or on a TV,
 and the pull request says which.
 

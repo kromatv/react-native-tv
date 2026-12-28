@@ -8,6 +8,7 @@
 #include <Ecore.h>
 #include <hermes/hermes.h>
 #include <jsi/jsi.h>
+#include <unistd.h>
 
 #include <chrono>
 #include <cstdlib>

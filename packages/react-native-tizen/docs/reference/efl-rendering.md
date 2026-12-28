@@ -190,6 +190,7 @@ Style and markup tags (`efl:src/lib/evas/canvas/evas_object_textblock.c`, the
 | first and last line | whatever the line size, the first line is pushed down to the font's maximum ascent and the last padded to its maximum descent, so a one-line paragraph with a small `linerelsize` keeps its natural height in `size_formatted_get` | src | `#L4895-L4905`, `#L4766-L4793`, `#L3931-L3975` |
 | font metrics | an Evas text object's ascent and descent are the `font_ascent_get` and `font_descent_get` a textblock line takes for the same format; `Family:weight=bold:slant=italic` names the face the way `font_weight` and `font_style` do | src | `efl:src/lib/evas/canvas/evas_object_text.c#L2273-L2287`, textblock `#L4012-L4013`, `efl:src/lib/evas/canvas/evas_font_dir.c#L597-L640` |
 | variable fonts | Evas opens every face at index 0 and sets no variation axis, so a variable font draws its default instance; a bold wanted from a face whose OS/2 weight is below 600 is emboldened at run time, which widens it | src | `efl:src/lib/evas/common/evas_font_load.c#L237`, `#L528-L545` |
+| fonts in a collection | A `.ttc` holds several faces and Evas opens only the first, whichever face fontconfig matched. macOS keeps each family's weights in one, so the simulator's build of EFL opens the matched face (`runtime/efl/efl.patch`) | src | `efl:src/lib/evas/canvas/evas_font_dir.c#L295-L304`, `efl:src/lib/evas/common/evas_font_load.c#L237` |
 | static instances | The Tizen 9 rootstrap ships HarfBuzz 8.2.2 with `libharfbuzz-subset.so.0` and its headers; `hb_subset_input_keep_everything`, `hb_subset_input_pin_axis_location` and `hb_subset_input_pin_axis_to_default` are declared outside `HB_EXPERIMENTAL_API`. HarfBuzz is not Tizen native API, so it is loaded with `dlopen` | doc | `rs:usr/lib/libharfbuzz-subset.so.0.60822.0`, `rs:usr/include/harfbuzz/hb-subset.h:145`, `:168-176` |
 | instance weight | Pinning `wght` sets the instance's `OS/2.usWeightClass` to the pinned value, so fontconfig matches it as that weight and Evas does not embolden it | src | `hb:src/hb-ot-os2-table.hh#L249-L255` |
 | fonts by path | A `font` value that starts with `/` is loaded from that file, without fontconfig; Evas then asks fontconfig for the fallbacks of that face (`FcFreeTypeQueryFace`, `FcFontSort`), so missing glyphs still come from other fonts | src | `efl:src/lib/evas/canvas/evas_font_dir.c#L72-L80`, `#L791-L793`, `#L966-L991` |
@@ -560,8 +561,7 @@ What was built, and why:
 
 On the 2024 Samsung The Frame (LS03D), Tizen 9.0:
 
-1. The log says "Evas filters resolved from libefl.so.1", not "Evas filters
-   unavailable".
+1. The log says "Evas filters resolved", not "Evas filters unavailable".
 2. `rn-tizen run --entry src/screens/rendering2/main.ts` from the example,
    key 1: a screenshot through `rn-tizen` shows the four panels blurred and
    rounded as in the simulator, on `wayland_egl`.

@@ -1,93 +1,60 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, realpathSync, writeFileSync } from 'node:fs';
+import { mkdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { loadAppProject } from '../src/app/app-project.ts';
 import { cacheDir } from '../src/cache-dir.ts';
 import { Reporter } from '../src/cli/reporter.ts';
-import { FixableError } from '../src/errors.ts';
 import { PACKAGE_ROOT, RUNTIME_DIR } from '../src/package-paths.ts';
 import { ensureCodegen } from '../src/runtime/build-runtime.ts';
-import { sourcesKey } from '../src/runtime/cmake.ts';
-import { ninjaProgress } from '../src/runtime/ninja-progress.ts';
-import { guestRun } from '../src/simulator/guest.ts';
+import { buildCMakeProject, sourcesKey } from '../src/runtime/cmake.ts';
+import { ensureHermesHostCompilers } from '../src/runtime/hermes-host.ts';
+import { buildsDir, runtimeLibraryIn } from '../src/simulator/paths.ts';
+import { ccacheEnvironment, simulatorDefinitions } from '../src/simulator/simulator-build.ts';
 import type { Task } from '../src/task.ts';
 import { pathInside } from './path-inside.ts';
 import { lcovToSonar } from './sonar-coverage.ts';
 
 const TESTS = 'rn-tizen-host-tests';
-const RUNTIME_LIBRARY = 'react-native-tizen';
-const RUNTIME_LIBRARY_FILE = 'libreact-native-tizen.so';
+const RUNTIME = 'react-native-tizen';
 
 interface TestBuild {
   readonly dir: string;
-  readonly hermesCompilers: string;
-  readonly codegen: string;
-  readonly reactNativeDir: string;
-  readonly expoModulesCoreDir: string;
-  readonly expoModulesJsiDir: string;
+  readonly definitions: Readonly<Record<string, string>>;
   readonly coverage: boolean;
 }
 
-function definitions(build: TestBuild): string[] {
-  return [
-    '-DRN_TIZEN_SIMULATOR=ON',
-    '-DRN_TIZEN_TESTS=ON',
-    `-DRN_TIZEN_COVERAGE=${build.coverage ? 'ON' : 'OFF'}`,
-    '-DCMAKE_BUILD_TYPE=RelWithDebInfo',
-    '-DCMAKE_C_COMPILER=clang',
-    '-DCMAKE_CXX_COMPILER=clang++',
-    '-DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld',
-    '-DCMAKE_SHARED_LINKER_FLAGS=-fuse-ld=lld',
-    `-DRN_TIZEN_CACHE_DIR=${cacheDir()}`,
-    `-DREACT_NATIVE_DIR=${build.reactNativeDir}`,
-    `-DRN_TIZEN_CODEGEN_DIR=${build.codegen}`,
-    `-DRN_TIZEN_HERMES_HOST_COMPILERS=${build.hermesCompilers}`,
-    `-DEXPO_MODULES_CORE_DIR=${build.expoModulesCoreDir}`,
-    `-DEXPO_MODULES_JSI_DIR=${build.expoModulesJsiDir}`,
-  ];
-}
-
-async function requireHermesCompilers(task: Task, build: TestBuild): Promise<void> {
-  const script = 'test -f "$1" && echo yes || true';
-  const present = await guestRun(task, ['bash', '-c', script, 'env', build.hermesCompilers]);
-  if (present.trim() === 'yes') return;
-  throw new FixableError(
-    'Hermes has no compiler for the simulator yet',
-    'rn-tizen simulator build',
-  );
-}
-
 async function compileTests(task: Task, build: TestBuild): Promise<void> {
-  task.progress('configuring');
-  const configure = ['cmake', '-S', RUNTIME_DIR, '-B', build.dir, '-G', 'Ninja'];
-  await guestRun(task, [...configure, ...definitions(build)]);
-  const targets = build.coverage ? [TESTS, RUNTIME_LIBRARY] : [TESTS];
-  const compile = ['cmake', '--build', build.dir, '--target', ...targets];
-  const ccache = { CCACHE_BASEDIR: build.dir, CCACHE_NOHASHDIR: '1' };
-  await guestRun(task, compile, ccache, (line) => {
-    const progress = ninjaProgress(line);
-    if (progress !== null) task.progress(progress);
+  await buildCMakeProject(task, {
+    source: RUNTIME_DIR,
+    build: build.dir,
+    definitions: {
+      ...build.definitions,
+      RN_TIZEN_TESTS: 'ON',
+      RN_TIZEN_COVERAGE: build.coverage ? 'ON' : 'OFF',
+    },
+    targets: build.coverage ? [TESTS, RUNTIME] : [TESTS],
+    env: ccacheEnvironment(build.dir),
   });
 }
 
 async function runTests(task: Task, build: TestBuild, profile: string): Promise<string> {
   task.progress('running');
-  await guestRun(task, ['rm', '-f', profile]);
+  rmSync(profile, { force: true });
   const ctest = ['ctest', '--test-dir', build.dir, '--output-on-failure', '--verbose'];
-  return guestRun(task, ctest, { LLVM_PROFILE_FILE: profile });
+  return task.run(ctest, { env: { ...process.env, LLVM_PROFILE_FILE: profile } });
 }
 
 async function exportCoverage(task: Task, build: TestBuild, profile: string): Promise<string> {
   const profdata = join(build.dir, 'tests.profdata');
-  await guestRun(task, ['llvm-profdata', 'merge', '-sparse', profile, '-o', profdata]);
-  return guestRun(task, [
+  await task.run(['llvm-profdata', 'merge', '-sparse', profile, '-o', profdata]);
+  return task.run([
     'llvm-cov',
     'export',
     '-format=lcov',
     `-instr-profile=${profdata}`,
     join(build.dir, 'host', TESTS),
-    `-object=${join(build.dir, 'host', RUNTIME_LIBRARY_FILE)}`,
+    `-object=${runtimeLibraryIn(build.dir)}`,
   ]);
 }
 
@@ -101,30 +68,22 @@ const { values, positionals } = parseArgs({
 });
 const app = loadAppProject(resolve(positionals[0] ?? 'example'));
 const reporter = new Reporter({ verbose: process.env.CI === 'true' });
-const { reactNative, expoModulesCore, expoModulesJsi } = app.packages;
+const { reactNative } = app.packages;
 const runtimeName = `${reactNative.name}-${reactNative.version}-simulator-${sourcesKey(RUNTIME_DIR, reactNative.dir)}`;
 const codegen = join(cacheDir(), 'runtime', runtimeName, 'codegen');
 const worktree = createHash('sha256').update(realpathSync(PACKAGE_ROOT)).digest('hex').slice(0, 12);
 
-const buildRoot = await reporter.step('Codegen', async (task) => {
+const hermes = await reporter.step('Codegen', async (task) => {
   await ensureCodegen(reactNative, codegen);
-  const script = 'source "$1/guest/env.sh" && echo "$BUILD_DIR"';
-  const output = await guestRun(task, [
-    'bash',
-    '-c',
-    script,
-    'env',
-    join(PACKAGE_ROOT, 'simulator'),
-  ]);
-  return output.trim();
+  return ensureHermesHostCompilers(task);
 });
 const build: TestBuild = {
-  dir: join(buildRoot, 'host-tests', worktree),
-  hermesCompilers: join(buildRoot, 'hermes-host', 'ImportHostCompilers.cmake'),
-  codegen,
-  reactNativeDir: realpathSync(reactNative.dir),
-  expoModulesCoreDir: realpathSync(expoModulesCore.dir),
-  expoModulesJsiDir: realpathSync(expoModulesJsi.dir),
+  dir: join(buildsDir(), 'host-tests', worktree),
+  definitions: simulatorDefinitions({
+    packages: app.packages,
+    codegen,
+    hermesCompilers: hermes.importFile,
+  }),
   coverage: values.coverage !== undefined,
 };
 const report =
@@ -134,7 +93,6 @@ const profile = join(build.dir, 'tests.profraw');
 await reporter.step(
   'Host tests',
   async (task) => {
-    await requireHermesCompilers(task, build);
     await compileTests(task, build);
     return runTests(task, build, profile);
   },

@@ -8,13 +8,16 @@ const PREBUILT_DIR: Readonly<Record<string, string>> = {
   'darwin arm64': 'osx-bin',
   'darwin x64': 'osx-bin',
   'linux x64': 'linux64-bin',
+  'win32 arm64': 'win64-bin',
+  'win32 x64': 'win64-bin',
 };
 
 function prebuiltHermesc(reactNative: ResolvedPackage): string | null {
   const dir = PREBUILT_DIR[`${process.platform} ${process.arch}`];
   const compiler = findPackage(reactNative.dir, 'hermes-compiler');
   if (dir === undefined || compiler === null) return null;
-  const hermesc = join(compiler.dir, 'hermesc', dir, 'hermesc');
+  const program = process.platform === 'win32' ? 'hermesc.exe' : 'hermesc';
+  const hermesc = join(compiler.dir, 'hermesc', dir, program);
   return existsSync(hermesc) ? hermesc : null;
 }
 

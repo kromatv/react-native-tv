@@ -1,8 +1,7 @@
 #include "ThreadTimerRegistry.h"
 
+#include "../threading/ThreadName.h"
 #include "TimerQueue.h"
-
-#include <pthread.h>
 
 #include <algorithm>
 #include <condition_variable>
@@ -120,7 +119,7 @@ void ThreadTimerRegistry::schedule(uint32_t timerID, double delayMS, bool recurr
 }
 
 void ThreadTimerRegistry::run() {
-  pthread_setname_np(pthread_self(), "rn-timers");
+  nameThisThread("rn-timers");
   auto &state = *state_;
   std::unique_lock lock(state.mutex);
   while (!state.quitting) {

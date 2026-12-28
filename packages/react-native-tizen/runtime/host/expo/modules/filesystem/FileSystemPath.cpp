@@ -26,7 +26,7 @@ std::string percentEncoded(const std::string &path) {
 }
 
 std::string normalized(const fs::path &path) {
-  auto text = path.lexically_normal().string();
+  auto text = path.lexically_normal().generic_string();
   while (text.size() > 1 && text.back() == '/') text.pop_back();
   return text;
 }
@@ -98,7 +98,7 @@ std::optional<double> modificationTime(const std::string &path) {
   std::error_code error;
   const auto time = fs::last_write_time(path, error);
   if (error) return std::nullopt;
-  const auto system = std::chrono::clock_cast<std::chrono::system_clock>(time);
+  const auto system = std::chrono::file_clock::to_sys(time);
   return static_cast<double>(
       std::chrono::duration_cast<std::chrono::milliseconds>(system.time_since_epoch()).count());
 }

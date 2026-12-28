@@ -44,6 +44,12 @@ bool bindAll(void *core, void *subset, HarfBuzzSubset &api) {
   return std::ranges::all_of(bound, std::identity{});
 }
 
+// The simulator's EFL holds HarfBuzz and its subsetter, two libraries on a TV.
+std::optional<HarfBuzzSubset> linkedHarfBuzzSubset() {
+  HarfBuzzSubset api{};
+  return bindAll(RTLD_DEFAULT, RTLD_DEFAULT, api) ? std::optional(api) : std::nullopt;
+}
+
 } // namespace
 
 std::optional<HarfBuzzSubset> loadHarfBuzzSubset(const char *coreLibrary, const char *subsetLibrary) {
@@ -55,7 +61,10 @@ std::optional<HarfBuzzSubset> loadHarfBuzzSubset(const char *coreLibrary, const 
 }
 
 const HarfBuzzSubset *harfBuzzSubset() {
-  static const auto resolved = loadHarfBuzzSubset("libharfbuzz.so.0", "libharfbuzz-subset.so.0");
+  static const auto resolved = [] {
+    const auto linked = linkedHarfBuzzSubset();
+    return linked.has_value() ? linked : loadHarfBuzzSubset("libharfbuzz.so.0", "libharfbuzz-subset.so.0");
+  }();
   return resolved.has_value() ? &*resolved : nullptr;
 }
 

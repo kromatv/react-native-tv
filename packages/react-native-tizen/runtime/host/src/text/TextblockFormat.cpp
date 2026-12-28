@@ -109,9 +109,9 @@ std::string shadowFormat(const TextAttributes &attributes, Float opacity, Float 
     if (radius < 0.5f) return {};
     return " style=soft_outline outline_color=" + hex;
   }
-  const bool far = std::max(std::abs(dx), std::abs(dy)) >= 2;
+  const bool distant = std::max(std::abs(dx), std::abs(dy)) >= 2;
   const bool soft = radius >= 1;
-  std::string effect = far ? "far_" : "";
+  std::string effect = distant ? "far_" : "";
   effect += soft ? "soft_shadow" : "shadow";
   std::string direction;
   if (dy != 0) direction = dy > 0 ? "bottom" : "top";
@@ -144,7 +144,7 @@ std::string fontName(const TextAttributes &attributes) {
   if (const auto spacing = attributes.letterSpacing; !std::isnan(spacing) && spacing != 0) {
     const int weight = attributes.fontWeight ? static_cast<int>(*attributes.fontWeight) : 400;
     if (const auto tracked = trackedAppFont(familyOf(attributes), weight, isItalic(attributes), spacing / fontSizeOf(attributes))) {
-      return tracked->string();
+      return tracked->generic_string();
     }
   }
   return familyOf(attributes);
