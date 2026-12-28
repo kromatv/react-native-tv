@@ -1,5 +1,12 @@
 import type { Paint } from '../paint.ts';
-import type { PerfSample } from './perf-sample.ts';
+import type { MemorySource, PerfSample } from './perf-sample.ts';
+
+const COUNTED: Record<MemorySource, string> = {
+  smaps_rollup: 'PSS and swap',
+  status: 'RSS and swap, which count shared pages in full',
+  phys_footprint: 'the footprint Activity Monitor shows on this Mac',
+  working_set: 'the working set Task Manager shows on this computer',
+};
 
 /** Samsung's memory budget for an app: 380 MB on a UHD model, 300 MB on FHD, counting PSS, swap, GPU and GEM memory. */
 export const MEMORY_BUDGET_MB = { uhd: 380, fhd: 300 } as const;
@@ -28,9 +35,7 @@ export function formatMemoryBudget(samples: readonly PerfSample[], paint: Paint)
       ? `${room.toFixed(1)} MB under ${budget} MB`
       : `${(-room).toFixed(1)} MB over ${budget} MB`;
   };
-  const counted = readings.some((reading) => reading.source === 'status')
-    ? 'RSS and swap, which count shared pages in full'
-    : 'PSS and swap';
+  const counted = COUNTED[readings[0]?.source ?? 'smaps_rollup'];
   const line = `memory peak ${peak.toFixed(1)} MB: ${against(MEMORY_BUDGET_MB.uhd)}, the UHD budget; ${against(MEMORY_BUDGET_MB.fhd)}, the FHD one`;
   const over = peak > MEMORY_BUDGET_MB.fhd;
   return [
