@@ -69,7 +69,7 @@ void rn_tizen_host_resume(rn_tizen_host *host) {
   if (host != nullptr) host->host->resume();
 }
 
-int rn_tizen_host_shows_content(rn_tizen_host *host) {
+int rn_tizen_host_shows_content(const rn_tizen_host *host) {
   return host != nullptr && host->host->showsContent() ? 1 : 0;
 }
 

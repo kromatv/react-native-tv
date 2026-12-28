@@ -8,6 +8,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <format>
 #include <memory>
 #include <string>
 
@@ -63,7 +64,7 @@ void useFrameRate() {
 
 int main(int argc, char **argv) {
   if (argc != 2 && argc != 3) {
-    std::fprintf(stderr, "usage: %s <resource-dir> [<control-channel>]\n", argv[0]);
+    std::fputs(std::format("usage: {} <resource-dir> [<control-channel>]\n", argv[0]).c_str(), stderr);
     return 2;
   }
   App app{.resourceDirectory = argv[1], .controlPath = argc == 3 ? argv[2] : "", .control = nullptr};

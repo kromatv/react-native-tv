@@ -46,8 +46,8 @@ void openUrl(rn_tizen_host *host, const std::string &url, bool fromTile) {
 }
 
 void runVoice(rn_tizen_host *host, const std::string &json) {
-  const HostText state(rn_tizen_host_voice_state(host), rn_tizen_string_free);
-  const HostText context(rn_tizen_host_voice_context(host), rn_tizen_string_free);
+  const HostText state(rn_tizen_host_voice_state(host), &rn_tizen_string_free);
+  const HostText context(rn_tizen_host_voice_context(host), &rn_tizen_string_free);
   const bool handled = rn_tizen_host_voice_command(host, json.c_str()) != 0;
   logInfo(std::format(
       "Voice (simulator stub): app state {}, content context {}, {} {}",

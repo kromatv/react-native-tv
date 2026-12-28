@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <string>
 #include <system_error>
 #include <vector>
 
@@ -31,14 +32,15 @@ bool writePng(std::vector<std::uint32_t> &pixels, SimulatorSize size, const std:
 
 } // namespace
 
-void saveScreenshot(const std::string &path) {
+void saveScreenshot(const std::filesystem::path &path) {
   const auto size = simulatorScreenSize();
   std::vector<std::uint32_t> pixels(static_cast<std::size_t>(size.width) * static_cast<std::size_t>(size.height));
   simulatorScreenDraw(pixels.data(), size.width);
-  const auto unfinished = path + kUnfinished;
+  auto unfinished = path;
+  unfinished += kUnfinished;
   std::error_code failed;
-  if (writePng(pixels, size, unfinished)) std::filesystem::rename(unfinished, path, failed);
-  if (failed || !std::filesystem::exists(path)) logWarning("Cannot write the screenshot " + path);
+  if (writePng(pixels, size, unfinished.string())) std::filesystem::rename(unfinished, path, failed);
+  if (failed || !std::filesystem::exists(path)) logWarning("Cannot write the screenshot " + path.string());
 }
 
 } // namespace rntizen::simulator

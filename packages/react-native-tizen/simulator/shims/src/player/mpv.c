@@ -29,11 +29,11 @@ static int isWithoutPlayer(void) {
 }
 
 static void *openLibrary(void) {
-  void *library = NULL;
-  for (size_t i = 0; library == NULL && i < sizeof kLibraries / sizeof kLibraries[0]; ++i) {
-    library = dlopen(kLibraries[i], RTLD_NOW | RTLD_LOCAL);
+  for (size_t i = 0; i < sizeof kLibraries / sizeof kLibraries[0]; ++i) {
+    void *library = dlopen(kLibraries[i], RTLD_NOW | RTLD_LOCAL);
+    if (library != NULL) return library;
   }
-  return library;
+  return NULL;
 }
 
 static void load(void) {

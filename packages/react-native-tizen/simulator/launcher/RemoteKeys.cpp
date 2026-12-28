@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <cctype>
+#include <cstddef>
 #include <memory>
 #include <utility>
 #include <vector>
@@ -67,13 +68,16 @@ unsigned int codeOf(const std::string &keysym) {
   return static_cast<unsigned int>(index) + 1;
 }
 
+// A byte of a UTF-8 character after its first.
+bool continuesCharacter(char letter) {
+  return (std::byte(letter) & std::byte{0xc0}) == std::byte{0x80};
+}
+
 std::string textOf(const std::string &keysym) {
   if (keysym == "space") return " ";
   if (keysym == "BackSpace") return "\b";
   if (keysym == "Return") return "\r";
-  const bool isOneCharacter = !keysym.empty() && std::ranges::all_of(keysym.substr(1), [](unsigned char byte) {
-    return (byte & 0xc0U) == 0x80U;
-  });
+  const bool isOneCharacter = !keysym.empty() && std::ranges::all_of(keysym.substr(1), continuesCharacter);
   return isOneCharacter ? keysym : "";
 }
 
@@ -83,17 +87,17 @@ Ecore_Window appWindow() {
 }
 
 void freeEvent(void *key, void *) {
-  delete static_cast<KeyEvent *>(key);
+  const std::unique_ptr<KeyEvent> sent(static_cast<KeyEvent *>(key));
 }
 
 Eina_Bool repeatKey(void *data) {
-  const auto *key = static_cast<HeldKey *>(data);
+  std::unique_ptr<HeldKey> key(static_cast<HeldKey *>(data));
   if (ecore_time_get() < key->releasedAt) {
     sendKey(key->keysym, true);
+    static_cast<void>(key.release());
     return ECORE_CALLBACK_RENEW;
   }
   sendKey(key->keysym, false);
-  delete key;
   return ECORE_CALLBACK_CANCEL;
 }
 
@@ -134,14 +138,15 @@ void sendKey(const std::string &keysym, bool down) {
 void pressKey(const std::string &keysym, milliseconds length) {
   sendKey(keysym, true);
   const auto step = std::min(length, kRepeatEvery);
-  ecore_timer_add(seconds(step), repeatKey, new HeldKey{.keysym = keysym, .releasedAt = ecore_time_get() + seconds(length)});
+  auto key = std::make_unique<HeldKey>(HeldKey{.keysym = keysym, .releasedAt = ecore_time_get() + seconds(length)});
+  ecore_timer_add(seconds(step), repeatKey, key.release());
 }
 
 void typeText(std::string_view text) {
   std::size_t start = 0;
   while (start < text.size()) {
     std::size_t end = start + 1;
-    while (end < text.size() && (static_cast<unsigned char>(text[end]) & 0xc0U) == 0x80U) ++end;
+    while (end < text.size() && continuesCharacter(text[end])) ++end;
     const std::string character(text.substr(start, end - start));
     const std::string keysym = character == " " ? "space" : character;
     sendKey(keysym, true);

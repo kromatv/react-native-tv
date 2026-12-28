@@ -31,7 +31,7 @@ RN_TIZEN_EXPORT void rn_tizen_host_resume(rn_tizen_host *host);
 
 /// Whether the app shows something yet, 0 or 1: its first views, or the error
 /// it stopped on. The window is empty until then.
-RN_TIZEN_EXPORT int rn_tizen_host_shows_content(rn_tizen_host *host);
+RN_TIZEN_EXPORT int rn_tizen_host_shows_content(const rn_tizen_host *host);
 
 /// The URI of the app control that launched the app, which `Linking.getInitialURL`
 /// answers. Call it for the first app control only, and only when it has a URI.
