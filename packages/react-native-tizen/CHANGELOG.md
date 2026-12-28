@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.0-alpha.12](https://github.com/kromatv/react-native-tv/compare/react-native-tizen-v0.1.0-alpha.11...react-native-tizen-v0.1.0-alpha.12) (2026-12-28)
+
+
+### Features
+
+* **tizen:** run the simulator on macOS and Windows without a virtual machine ([#76](https://github.com/kromatv/react-native-tv/issues/76)) ([17b2e2a](https://github.com/kromatv/react-native-tv/commit/17b2e2abeea4362ecd32ac105ea2d0560b480093))
+
+
+### Documentation
+
+* **readme:** open the page with a picture of a Samsung TV ([#79](https://github.com/kromatv/react-native-tv/issues/79)) ([35f47d5](https://github.com/kromatv/react-native-tv/commit/35f47d59de0aa3211f455f86df8d3b311777e799))
+
 ## [0.1.0-alpha.11](https://github.com/kromatv/react-native-tv/compare/react-native-tizen-v0.1.0-alpha.10...react-native-tizen-v0.1.0-alpha.11) (2026-12-27)
 
 
