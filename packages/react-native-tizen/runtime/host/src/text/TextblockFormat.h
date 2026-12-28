@@ -1,5 +1,7 @@
 #pragma once
 
+#include "FontMetrics.h"
+
 #include <react/renderer/attributedstring/ParagraphAttributes.h>
 #include <react/renderer/attributedstring/TextAttributes.h>
 
@@ -26,6 +28,10 @@ struct FragmentFormat {
 /// Main thread only: a line height below the font's own reads the font's
 /// metrics.
 FragmentFormat fragmentFormat(const facebook::react::TextAttributes &attributes, facebook::react::Float scale);
+
+/// The metrics of the font a run with `attributes` is drawn in, whatever its
+/// line height. Main thread only.
+FontMetrics runFontMetrics(const facebook::react::TextAttributes &attributes, facebook::react::Float scale);
 
 /// The paragraph's default format: the fallback font, then wrapping and, for a
 /// single line, the ellipsis from `ellipsizeMode`, and the alignment. More

@@ -4,6 +4,7 @@
 #include <react/renderer/attributedstring/ParagraphAttributes.h>
 #include <react/renderer/core/LayoutConstraints.h>
 #include <react/renderer/graphics/Size.h>
+#include <react/renderer/textlayoutmanager/TextMeasureCache.h>
 
 namespace facebook::react {
 
@@ -22,6 +23,16 @@ class TextMeasurer {
       const ParagraphAttributes &paragraphAttributes,
       Size maximumSize,
       Float pointScaleFactor) const = 0;
+
+  /// The lines of the paragraph laid out `size.width` points wide, for
+  /// `onTextLayout` and baseline alignment. React Native gives no scale here;
+  /// a measurer that knows no lines gives none, and the baseline is then 0.
+  virtual LinesMeasurements measureLines(
+      const AttributedString & /*attributedString*/,
+      const ParagraphAttributes & /*paragraphAttributes*/,
+      Size /*size*/) const {
+    return {};
+  }
 };
 
 } // namespace facebook::react
