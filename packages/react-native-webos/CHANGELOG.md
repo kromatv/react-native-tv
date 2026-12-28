@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.1.0-alpha.9](https://github.com/kromatv/react-native-tv/compare/react-native-webos-v0.1.0-alpha.8...react-native-webos-v0.1.0-alpha.9) (2026-12-28)
+
+
+### Features
+
+* **webos:** run the simulator on Linux without a VM, with real video and at a TV's speed ([#62](https://github.com/kromatv/react-native-tv/issues/62)) ([40a7ec0](https://github.com/kromatv/react-native-tv/commit/40a7ec0fc9cf20e813c68e27d76b2d9b44f3876e))
+* **webos:** run the simulator on macOS and Windows without a virtual machine ([#68](https://github.com/kromatv/react-native-tv/issues/68)) ([93a4163](https://github.com/kromatv/react-native-tv/commit/93a41637db8ea10205b10b2a4c933c07858f88c9))
+
+
+### Bug fixes
+
+* **webos:** build for a TV again, without the simulator's own files ([#67](https://github.com/kromatv/react-native-tv/issues/67)) ([7b9dc32](https://github.com/kromatv/react-native-tv/commit/7b9dc327db9a00fd5dab52ae18d4286b3d77c39b))
+* **webos:** link the runtime for a TV again, and compile it for one in CI ([#82](https://github.com/kromatv/react-native-tv/issues/82)) ([2169d4e](https://github.com/kromatv/react-native-tv/commit/2169d4ea055125d54594bc02e6995873ece275a6))
+
+
+### Documentation
+
+* **readme:** open the page with a picture of an LG TV ([#80](https://github.com/kromatv/react-native-tv/issues/80)) ([b0ed23b](https://github.com/kromatv/react-native-tv/commit/b0ed23b312ca105b3bce04e720b79c890a17f788))
+
 ## [0.1.0-alpha.8](https://github.com/kromatv/react-native-tv/compare/react-native-webos-v0.1.0-alpha.7...react-native-webos-v0.1.0-alpha.8) (2026-12-14)
 
 
