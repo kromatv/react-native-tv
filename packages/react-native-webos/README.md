@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kromatv/react-native-tv/main/packages/react-native-webos/docs/assets/wordmark-dark.svg">
-    <img alt="react-native-webos" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/packages/react-native-webos/docs/assets/wordmark-light.svg" width="480">
-  </picture>
+  <img alt="react-native-webos" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/packages/react-native-webos/docs/assets/wordmark.svg" width="488">
 </p>
 
 <p align="center">
@@ -10,21 +7,26 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@kromatv/react-native-webos"><img alt="npm" src="https://img.shields.io/npm/v/@kromatv/react-native-webos?label=npm"></a>
+  <a href="https://www.npmjs.com/package/@kromatv/react-native-webos"><img alt="npm" src="https://img.shields.io/npm/v/@kromatv/react-native-webos?label=npm&color=ff5212"></a>
   <a href="https://github.com/kromatv/react-native-tv/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/kromatv/react-native-tv/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://sonarcloud.io/summary/new_code?id=kromatv_react-native-webos"><img alt="Quality gate" src="https://sonarcloud.io/api/project_badges/measure?project=kromatv_react-native-webos&metric=alert_status"></a>
   <a href="https://sonarcloud.io/component_measures?id=kromatv_react-native-webos&metric=coverage"><img alt="Coverage" src="https://sonarcloud.io/api/project_badges/measure?project=kromatv_react-native-webos&metric=coverage"></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-6fa08b"></a>
   <br>
-  <img alt="React Native 0.88 (react-native-tvos)" src="https://img.shields.io/badge/React%20Native-0.88%20(react--native--tvos)-61dafb">
-  <img alt="Expo SDK 58" src="https://img.shields.io/badge/Expo%20SDK-58-000020">
-  <img alt="webOS TV 4 and later, run on webOS 24 and 25" src="https://img.shields.io/badge/webOS%20TV-4%20and%20later%2C%20run%20on%2024%20and%2025-a50034">
+  <img alt="React Native 0.88 (react-native-tvos)" src="https://img.shields.io/badge/React%20Native-0.88%20(react--native--tvos)-2b4c8c">
+  <img alt="Expo SDK 58" src="https://img.shields.io/badge/Expo%20SDK-58-2b4c8c">
+  <img alt="webOS TV 4 and later, run on webOS 24 and 25" src="https://img.shields.io/badge/webOS%20TV-4%20and%20later%2C%20run%20on%2024%20and%2025-2b4c8c">
 </p>
 
 <p align="center">
-  <img alt="The example app in the simulator: the title React Native, native on an LG TV, and three cards for Hermes, Fabric and Expo" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/packages/react-native-webos/docs/assets/screenshot-home.png" width="720">
-  <br>
-  <sub>The example app in the simulator, captured with <code>rn-webos simulator screenshot</code>.</sub>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kromatv/react-native-tv/main/packages/react-native-webos/docs/assets/hero-night.webp">
+    <img alt="An LG TV shows an app. A dotted line runs from a remote to the TV, where a pointer hovers over a tile" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/packages/react-native-webos/docs/assets/hero-day.webp" width="100%">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://kroma.tv"><img alt="Made and maintained by KROMA" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/docs/readme/made-by.svg" height="19"></a>
 </p>
 
 > **An alpha, run on two LG TVs.** The example and one production app ran on
@@ -40,6 +42,13 @@ LG TV today through react-native-web, which renders it to the DOM in the TV's
 browser engine. That is a second renderer, with its own layout, input
 and performance, to build and test for.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kromatv/react-native-tv/main/docs/readme/stack-night.webp">
+    <img alt="An app taken apart, layer after layer: your app, Hermes with its bytecode, React Native as a woven fabric, a host drawn by EFL or Skia, and the TV that shows the app" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/docs/readme/stack-day.webp" width="100%">
+  </picture>
+</p>
+
 react-native-webos runs the app the way Android and iOS run it. The package
 holds one native executable, `react-native-webos`: Hermes, React Native's C++
 core (Fabric, TurboModules, Yoga) and a host that draws with Skia on OpenGL ES.
@@ -53,6 +62,12 @@ It is the sibling of
 [react-native-tizen](https://github.com/kromatv/react-native-tv/tree/main/packages/react-native-tizen), which does
 the same for Samsung TVs, and shares its CLI design, its React Native and Expo
 integration and its simulator.
+
+<p align="center">
+  <img alt="The example app in the simulator: the title React Native, native on an LG TV, and three cards for Hermes, Fabric and Expo" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/packages/react-native-webos/docs/assets/screenshot-home.png" width="720">
+  <br>
+  <sub>The example app in the simulator, captured with <code>rn-webos simulator screenshot</code>.</sub>
+</p>
 
 ## Features
 
