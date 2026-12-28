@@ -25,7 +25,7 @@ constexpr const char *kProgramSet = "efl_gfx_filter_program_set";
 // The simulator links an EFL that is one library. The computer may have another
 // under a TV's name for it, whose filters do not know this one's objects.
 FilterApi resolve() {
-  void *library = RTLD_DEFAULT;
+  auto *library = RTLD_DEFAULT;
   if (dlsym(library, kProgramSet) == nullptr) {
     library = dlopen(kLibrary, RTLD_LAZY | RTLD_LOCAL | RTLD_NOLOAD);
     if (library == nullptr) library = dlopen(kLibrary, RTLD_LAZY | RTLD_LOCAL);

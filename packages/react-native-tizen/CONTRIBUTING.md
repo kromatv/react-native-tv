@@ -90,6 +90,13 @@ ahead of time.
    bun run test:runtime
    ```
 
+   A TV runs 32-bit code on system libraries older than a computer's, so CI
+   compiles the runtime for a TV too:
+
+   ```sh
+   bun src/cli/main.ts build-runtime --release --project example
+   ```
+
 3. Try it in the simulator, a virtual TV that runs the same runtime on your
    computer. The first run compiles React Native, which takes minutes; later runs
    rebuild only what changed.
