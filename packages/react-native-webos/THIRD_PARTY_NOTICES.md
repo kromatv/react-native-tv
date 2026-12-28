@@ -27,8 +27,8 @@ is ICU's data, and the JavaScript bundle carries the FormatJS polyfills.
 | Boost (headers) | 1.84.0 | BSL-1.0 | the Boost authors |
 | ICU, its code and `icudt78l.dat` | 78.3 | Unicode-3.0, with the third-party terms in ICU's licence | Unicode, Inc. and others |
 | FormatJS: `@formatjs/intl-numberformat`, `intl-pluralrules`, `intl-relativetimeformat` and their locale data | 10.0.2, 7.0.2, 13.0.1 | MIT | FormatJS |
-| libcurl | 8.23.0 | curl | Daniel Stenberg and many contributors |
-| Mbed TLS, with Project Everest's Curve25519 code | 3.6.7 | Apache-2.0 or GPL-2.0-or-later, used under Apache-2.0 | The Mbed TLS Contributors; INRIA and Microsoft Corporation |
+| libcurl | 8.24.0 | curl | Daniel Stenberg and many contributors |
+| Mbed TLS, with Project Everest's Curve25519 code | 3.6.8 | Apache-2.0 or GPL-2.0-or-later, used under Apache-2.0 | The Mbed TLS Contributors; INRIA and Microsoft Corporation |
 | Skia, with SkParagraph and SkShaper | m157 (`fef60e46`) | BSD-3-Clause | Google Inc. |
 | FreeType | `264b5fbf` | FreeType License or GPL-2.0-or-later, used under the FreeType License | David Turner, Robert Wilhelm and Werner Lemberg |
 | HarfBuzz | 13.1.0 | Old MIT | Google, Inc. and the others its notice names |
@@ -41,7 +41,7 @@ is ICU's data, and the JavaScript bundle carries the FormatJS polyfills.
 | SDL, webosbrew's fork | 3.4.16-webos.5 | Zlib | Sam Lantinga |
 | Wayland's protocol, as the client code SDL's build generates from it | 1.15.0 | MIT | Kristian Høgsberg, Intel Corporation, Benjamin Franzke and Collabora, Ltd. |
 | GCC's libstdc++ and libatomic | GCC 16.2.0 | GPL-3.0-or-later WITH GCC-exception-3.1 | the Free Software Foundation |
-| Mozilla's CA certificates, as `res/cacert.pem`, extracted by curl (<https://curl.se/docs/caextract.html>) | 2026-11-05 | MPL-2.0 | Mozilla and the certificate authorities |
+| Mozilla's CA certificates, as `res/cacert.pem`, extracted by curl (<https://curl.se/docs/caextract.html>) | 2026-12-03 | MPL-2.0 | Mozilla and the certificate authorities |
 
 The GCC Runtime Library Exception lets a program ship these two libraries
 without their terms; they are listed so the package says what it holds.

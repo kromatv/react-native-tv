@@ -179,11 +179,11 @@ libstdc++ file versions map to GCC releases per [gcc-abi].
 | A script for rooted LG B9 and C9 TVs edits `/etc/ca-certificates.conf`, overlays `/etc/ssl` and `/usr/share/ca-certificates`, and runs `update-ca-certificates`: the Debian ca-certificates layout. No source opened shows the bundle file itself, so `/etc/ssl/certs/ca-certificates.crt` is a guess from that layout. | D, I | [tf318] |
 | The jail maps `/bin`, `/lib` and `/usr/lib` "among them", read only. Whether it maps `/etc/ssl` is not documented. | D | [brew-vocab] |
 | `libmbedtls` is on the 11.2.0 image only. | D | [fw] |
-| curl publishes Mozilla's root certificates as one PEM file per extraction date, `https://curl.se/ca/cacert-<date>.pem`, with its digest at the same address plus `.sha256`. The file "is only a converted version of the original one and thus it is licensed under the same license as the Mozilla source file: MPL 2.0". `cacert-2026-11-05.pem` is 200,116 bytes, 118 certificates, sha256 `427c064216761a1e72a8b30f0d954d08cb6e4435a82091fb865afd20c8497285` (downloaded; equals the published digest). | D | [curl-ca] |
-| curl 8.23.0 (2026-10-14) builds with "mbedTLS 3.2.0 or greater"; Mbed TLS 3.6.7 (2026-07-07) is the newest release of its 3.6 long-time support branch. `curl-8.23.0.tar.xz` is sha256 `8dadd7d2536a314f982ad05a651b713f426bf7d02cc2c76cffb9796f2218e6c5` (the copy on curl.se hashes the same) and `mbedtls-3.6.7.tar.bz2` `a7e8bcbec0e6f761b4af24f25677626b35f762f68eef79c08677a363212d11f6` (equals the release's `sha256sum.txt`). | D | [curl] `CMakeLists.txt` L875-L879; [mbedtls] `BRANCHES.md`; the two projects' GitHub releases, downloaded 2026-11-11 |
+| curl publishes Mozilla's root certificates as one PEM file per extraction date, `https://curl.se/ca/cacert-<date>.pem`, with its digest at the same address plus `.sha256`. The file "is only a converted version of the original one and thus it is licensed under the same license as the Mozilla source file: MPL 2.0". `cacert-2026-12-03.pem` is 189,475 bytes, 113 certificates, sha256 `e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12` (downloaded; equals the published digest). | D | [curl-ca] |
+| curl 8.24.0 (2026-12-09) builds with "mbedTLS 3.2.0 or greater"; Mbed TLS 3.6.8 (2026-11-16) is the newest release of its 3.6 long-time support branch, maintained until March 2027. `curl-8.24.0.tar.xz` is sha256 `fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174` (the copy on curl.se hashes the same) and `mbedtls-3.6.8.tar.bz2` `bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b` (equals the release's `sha256sum.txt`). | D | [curl] `CMakeLists.txt` L921-L925; [mbedtls] `BRANCHES.md`; the two projects' GitHub releases, downloaded 2026-12-28 |
 | "mbedTLS can be used safely in a multi-threaded environment provided that mbedTLS is compiled with MBEDTLS_THREADING_C enabled." Its default configuration leaves that off, and has the server side, DTLS and a key store in files on. | D | [curl] `docs/libcurl/libcurl-thread.md`; [mbedtls] `include/mbedtls/mbedtls_config.h` |
-| Mbed TLS takes entropy from the `getrandom` system call only when `SYS_getrandom` is defined, and reads `/dev/urandom` when it is not, or when the call answers `ENOSYS`. `MBEDTLS_ENTROPY_HARDWARE_ALT` adds a source the application defines, `mbedtls_hardware_poll`, and `MBEDTLS_NO_PLATFORM_ENTROPY` removes the built-in one. curl seeds its generator from that and turns prediction resistance on: "Entropy is gathered before each mbedtls_ctr_drbg_random() call". | D | [mbedtls] `library/entropy_poll.c` L81-L95, L150-L185, `include/mbedtls/mbedtls_config.h` L531-L543, L1201-L1223; [curl] `lib/vtls/mbedtls.c` L1594-L1625 |
-| curl's CMake looks for a CA bundle on the build machine unless it cross-compiles; `CURL_CA_BUNDLE=none` turns that off and a path becomes the compiled-in default. With Mbed TLS as the only backend, HTTP and HTTPS as the only protocols and zlib, it reports the features `AsynchDNS HTTPS-proxy IPv6 Largefile libz SSL threadsafe`. | D, B | [curl] `CMakeLists.txt` L1408-L1470; configure log |
+| Mbed TLS takes entropy from the `getrandom` system call only when `SYS_getrandom` is defined, and reads `/dev/urandom` when it is not, or when the call answers `ENOSYS`. `MBEDTLS_ENTROPY_HARDWARE_ALT` adds a source the application defines, `mbedtls_hardware_poll`, and `MBEDTLS_NO_PLATFORM_ENTROPY` removes the built-in one. curl seeds its generator from that and turns prediction resistance on: "Entropy is gathered before each mbedtls_ctr_drbg_random() call". | D | [mbedtls] `library/entropy_poll.c` L83-L102, L158-L193, `include/mbedtls/mbedtls_config.h` L531-L543, L1211-L1234; [curl] `lib/vtls/mbedtls.c` L1601-L1632 |
+| curl's CMake looks for a CA bundle on the build machine unless it cross-compiles; `CURL_CA_BUNDLE=none` turns that off and a path becomes the compiled-in default. With Mbed TLS as the only backend, HTTP and HTTPS as the only protocols and zlib, it reports the features `AsynchDNS HTTPS-proxy IPv6 Largefile libz SSL threadsafe`. | D, B | [curl] `CMakeLists.txt` L1458-L1520; configure log |
 
 ## 8. Debugging and logs in Developer Mode
 
@@ -202,8 +202,8 @@ libstdc++ file versions map to GCC releases per [gcc-abi].
 ## 9. The runtime, built for a TV
 
 The whole runtime (Hermes, folly, React Native 0.88, ICU 78.3, Skia m157 with
-the libraries it bundles, SDL 3.4.16-webos.5, curl 8.23.0, Mbed TLS 3.6.7 and
-the host) cross-compiled from macOS with the flags of "What this means".
+the libraries it bundles, SDL 3.4.16-webos.5, curl 8.24.0, Mbed TLS 3.6.8 and
+the host) cross-compiled from macOS and Linux with the flags of "What this means".
 
 ### What the sources ask beyond glibc 2.12.2
 
@@ -439,8 +439,8 @@ with `ares-novacom --forward`.
 
 [nt]: https://github.com/webosbrew/native-toolchain/blob/730dbd680cc319935655b1b04c2d80fcb62fdb22/README.md
 [linux-syscalls]: https://github.com/torvalds/linux/blob/v6.12/arch/arm/tools/syscall.tbl
-[mbedtls]: https://github.com/Mbed-TLS/mbedtls/tree/mbedtls-3.6.7
-[curl]: https://github.com/curl/curl/tree/curl-8_23_0
+[mbedtls]: https://github.com/Mbed-TLS/mbedtls/tree/mbedtls-3.6.8
+[curl]: https://github.com/curl/curl/tree/curl-8_24_0
 [wayland]: https://gitlab.freedesktop.org/wayland/wayland/-/blob/1.20.0/src/scanner.c
 [sdl3]: https://github.com/webosbrew/SDL-webOS/tree/release-3.4.16-webos.5
 [curl-ca]: https://curl.se/docs/caextract.html
