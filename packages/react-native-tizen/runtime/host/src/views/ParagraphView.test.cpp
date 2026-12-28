@@ -5,6 +5,7 @@
 
 #include <doctest/doctest.h>
 
+#include <cmath>
 #include <cstdint>
 #include <limits>
 #include <memory>
@@ -78,6 +79,14 @@ std::vector<std::uint32_t> pictureOf(const AttributedString &string, Size box) {
   return pixels;
 }
 
+int inkBottom(const std::vector<std::uint32_t> &picture) {
+  int bottom = -1;
+  for (int index = 0; index < kScreen * kScreen; ++index) {
+    if ((picture[index] & 0xFF) > 128) bottom = index / kScreen;
+  }
+  return bottom + 1;
+}
+
 } // namespace
 
 TEST_CASE("a paragraph draws every line in the box it was measured for") {
@@ -114,6 +123,22 @@ TEST_CASE("a shadow leaves an aligned paragraph's text where it is") {
     const auto shadowed = withBlackShadow(plain, {.width = 1, .height = 1});
 
     CHECK(pictureOf(shadowed, kRoom) == pictureOf(plain, kRoom));
+  }
+}
+
+TEST_CASE("the baseline a paragraph aligns on is where its letters stand") {
+  for (const Float fontSize : {Float{16}, Float{20}, Float{33}, Float{48}}) {
+    for (const auto lineHeight : {kNaturalLine, fontSize * 0.8F, fontSize * 2}) {
+      CAPTURE(fontSize);
+      CAPTURE(lineHeight);
+      auto string = whiteText("HHH", lineHeight);
+      string.getFragments().front().textAttributes.fontSize = fontSize;
+
+      const auto lines = EvasTextMeasurer().measureLines(string, {}, kRoom);
+
+      REQUIRE(lines.size() == 1);
+      CHECK(std::abs(lines[0].ascender - (inkBottom(pictureOf(string, measured(string))) - kMargin)) <= 1);
+    }
   }
 }
 

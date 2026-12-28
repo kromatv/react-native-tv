@@ -31,9 +31,17 @@ class TextLayoutManager {
       const TextLayoutContext &layoutContext,
       const LayoutConstraints &layoutConstraints) const;
 
+  /// Declaring this is what makes `onTextLayout` and baseline alignment work
+  /// (docs/reference/react-native-platform-contract.md, Text layout).
+  LinesMeasurements measureLines(
+      const AttributedStringBox &attributedStringBox,
+      const ParagraphAttributes &paragraphAttributes,
+      const Size &size) const;
+
  private:
   std::shared_ptr<const ContextContainer> contextContainer_;
   TextMeasureCache textMeasureCache_{kSimpleThreadSafeCacheSizeCap};
+  LineMeasureCache lineMeasureCache_{kSimpleThreadSafeCacheSizeCap};
   std::shared_ptr<const TextMeasurer> measurer_;
 };
 

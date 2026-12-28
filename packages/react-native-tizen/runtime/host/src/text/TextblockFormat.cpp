@@ -1,7 +1,6 @@
 #include "TextblockFormat.h"
 
 #include "AppFonts.h"
-#include "FontMetrics.h"
 
 #include <algorithm>
 #include <cmath>
@@ -157,8 +156,7 @@ struct TightLine {
 
 std::optional<TightLine> tightLine(const TextAttributes &attributes, Float scale) {
   if (std::isnan(attributes.lineHeight) || attributes.lineHeight <= 0) return std::nullopt;
-  const auto font = fontMetrics(
-      familyOf(attributes), weightName(attributes.fontWeight), isItalic(attributes), pixelCount(fontSizeOf(attributes), scale));
+  const auto font = runFontMetrics(attributes, scale);
   const auto natural = font.ascent + font.descent;
   const auto lineHeight = pixelCount(attributes.lineHeight, scale);
   if (natural <= 0 || lineHeight >= natural) return std::nullopt;
@@ -173,6 +171,11 @@ std::optional<TightLine> tightLine(const TextAttributes &attributes, Float scale
 }
 
 } // namespace
+
+FontMetrics runFontMetrics(const TextAttributes &attributes, Float scale) {
+  return fontMetrics(
+      familyOf(attributes), weightName(attributes.fontWeight), isItalic(attributes), pixelCount(fontSizeOf(attributes), scale));
+}
 
 FragmentFormat fragmentFormat(const TextAttributes &attributes, Float scale) {
   const auto opacity = std::isnan(attributes.opacity) ? Float{1} : attributes.opacity;

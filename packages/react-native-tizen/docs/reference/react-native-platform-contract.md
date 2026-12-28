@@ -170,6 +170,18 @@ hook in the core, throttled per view. doc: `Scheduler.cpp:155-157`,
 | Paragraph | Attributed string and paragraph attributes. | None. | doc: `RC/renderer/components/text/ParagraphShadowNode.h` |
 | ScrollView | `contentOffset`, content bounding rect. | The live `contentOffset` after every scroll, through `state->updateState`. The core uses it for `getContentOriginOffset`, so `measure` inside a ScrollView is only right if the host writes it. | doc: `RC/renderer/components/scrollview/ScrollViewState.h:26-56`, `ScrollViewShadowNode.cpp:61-79`, `RN/React/Fabric/Mounting/ComponentViews/ScrollView/RCTScrollViewComponentView.mm:684-705` |
 
+### Text layout
+
+| Fact | Source |
+|------|--------|
+| Baseline alignment and `onTextLayout` need `measureLines(attributedStringBox, paragraphAttributes, size)` on the `TextLayoutManager`; the baseline is the first line's `ascender`. Without it the core logs "Baseline alignment is not supported by the current platform" and answers 0, the text's top. | doc: `RC/renderer/textlayoutmanager/TextLayoutManagerExtended.h:58-66`, `RC/renderer/components/text/ParagraphShadowNode.cpp:276-297`, `RC/renderer/textlayoutmanager/TextMeasureCache.h:33-39` |
+
+The host's `TextLayoutManager` declares it (`host/text/ParagraphLines.cpp`): a
+line's `ascender` is its baseline's distance under its own top, so Yoga aligns
+on the first line's real baseline. `measureLines` gets no pixel scale from the
+core; the host's measurer keeps the surface's. `capHeight` and `xHeight` are 0,
+since Evas gives neither.
+
 ### Commands
 
 | Component | Commands (JS `supportedCommands`) | Source |
@@ -529,7 +541,7 @@ What `rn-tizen` relies on to build a library's native code
 | 2 | Dev loop | Fixed: `rn-tizen run --dev-server` writes `bundleUrl`, and the development runtime serves DevSettings, LogBox and DevLoadingView, calls `HMRClient.setup('tizen', ...)` and keeps the `/message` socket; verified in simulator and on the TV ([react-native-dev-tooling.md](react-native-dev-tooling.md)). | Section 1 Dev server. |
 | 3 | `reportMount` | No IntersectionObserver, MutationObserver or event timing. | Section 2 Scheduler delegate. |
 | 3 | WebSocketModule; then Blob and FileReader | HMR and app sockets; Blob changes `fetch` (section 3). Fixed: the host serves all three, so the `setUpXHR` override that hid `WebSocket` is gone; verified in simulator (section 3, WebSocket and Blob). | Section 3. |
-| 3 | `onTextLayout` | `TextLayoutManager` has no `measureLines`. | Section 2 Events. |
+| 3 | `onTextLayout` and baseline alignment | `TextLayoutManager` had no `measureLines`. Fixed: `host/text/ParagraphLines.cpp`; verified in simulator. `capHeight` and `xHeight` stay 0. | Section 2 Text layout. |
 | 3 | Legacy UIManager constants binding | The OSS Stable flags turn on `useNativeViewConfigsInBridgelessMode`, but the binding iOS and Android install with it is missing, so `UIManager.getViewManagerConfig` raises a soft error (`RN/Libraries/ReactNative/BridgelessUIManager.js:168-173`). Install it or turn the flag off. | Section 1 Runtime setup. |
 
 ### Bugs and contract violations in the current host

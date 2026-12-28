@@ -2,6 +2,7 @@
 
 #include "../threading/MainThread.h"
 #include "LineSpan.h"
+#include "ParagraphLines.h"
 #include "TextblockMarkup.h"
 
 #include <algorithm>
@@ -101,8 +102,9 @@ Measurement layOut(
 
 } // namespace
 
-EvasTextMeasurer::EvasTextMeasurer()
-    : canvas_(ecore_evas_buffer_new(1, 1)),
+EvasTextMeasurer::EvasTextMeasurer(facebook::react::Float pointScale)
+    : pointScale_(pointScale),
+      canvas_(ecore_evas_buffer_new(1, 1)),
       textblock_(evas_object_textblock_add(ecore_evas_get(canvas_))),
       style_(evas_textblock_style_new()) {
   evas_object_textblock_style_set(textblock_, style_);
@@ -135,6 +137,26 @@ facebook::react::Size EvasTextMeasurer::measure(
   });
   if (measured.unwrappedWidth.has_value()) unwrapped_.remember(key, *measured.unwrappedWidth, measured.size);
   return measured.size;
+}
+
+facebook::react::LinesMeasurements EvasTextMeasurer::measureLines(
+    const facebook::react::AttributedString &attributedString,
+    const facebook::react::ParagraphAttributes &paragraphAttributes,
+    facebook::react::Size size) const {
+  facebook::react::LinesMeasurements lines;
+  runOnMainThreadSoon([&] {
+    const auto content = textblockContent(withoutShadows(attributedString), paragraphAttributes, pointScale_);
+    evas_textblock_style_set(style_, content.style.c_str());
+    evas_object_textblock_text_markup_set(textblock_, content.markup.c_str());
+    evas_object_resize(textblock_, widthLimit(std::ceil(size.width * pointScale_)), 0);
+    const ParagraphText text{
+        .attributedString = attributedString,
+        .maxLines = paragraphAttributes.maximumNumberOfLines,
+        .tightLineShift = content.tightLineShift,
+    };
+    lines = paragraphLines(textblock_, text, pointScale_);
+  });
+  return lines;
 }
 
 } // namespace rntizen

@@ -2,6 +2,7 @@
 
 #include "HostWindow.h"
 #include "input/KeyboardEvents.h"
+#include "mounting/LogicalScreen.h"
 #include "tv/ScreenSize.h"
 #include "views/ModalHostView.h"
 
@@ -32,7 +33,7 @@ void ReactHost::createWindow() {
       keyboardEvents(windowSize(device_), [this](const std::string &eventName, folly::dynamic payload) {
         emitDeviceEvent(eventName, std::move(payload));
       }));
-  textMeasurer_ = std::make_shared<EvasTextMeasurer>();
+  textMeasurer_ = std::make_shared<EvasTextMeasurer>(pointScaleFactor(windowSize(device_)));
   overlays_.errorScreen = std::make_unique<ErrorScreen>(evas_object_evas_get(window_));
   overlays_.alertDialog = std::make_unique<AlertDialog>(evas_object_evas_get(window_));
 }
