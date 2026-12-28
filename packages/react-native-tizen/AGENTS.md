@@ -17,9 +17,10 @@ bun run test:runtime # the host's C++ tests (runtime/host/src/**/*.test.cpp and 
 CI runs the other four on Linux and macOS. On aarch64 Linux it compiles the
 runtime and the simulator's launcher (`bun scripts/compile-simulator-runtime.ts`)
 and runs `test:runtime`; on Apple silicon it compiles the runtime and runs the
-example on the simulator. That proves the C++ compiles and its tests pass: a
-change in `runtime/` or `shell/` is still checked in the simulator or on a TV,
-and the pull request says which.
+example on the simulator; on x86-64 Linux it compiles the runtime for a TV
+(`rn-tizen build-runtime --release`). That proves the C++ compiles and its tests
+pass: a change in `runtime/` or `shell/` is still checked in the simulator or on
+a TV, and the pull request says which.
 
 ## Writing
 
