@@ -214,7 +214,7 @@ the host) cross-compiled from macOS with the flags of "What this means".
 | The SDK's polyfill for it asks the TV's own glibc first (`dlsym(RTLD_NEXT, "getauxval")`), then reads `/proc/self/auxv`, and aborts when neither works. | D | [polyfills] `src/2.16/getauxval.c` |
 | The kernel headers number system calls up to 379 (`finit_module`), so `SYS_getrandom` is not defined. On ARM `getrandom` is 384 and `memfd_create` 385; `sendmmsg`, 374, is in the headers. | Xo, D | `usr/include/asm/unistd.h`, `bits/syscall.h`; [linux-syscalls] |
 | `std::random_device` is constructed by Hermes for every runtime (`GCBase.cpp`, `Runtime.cpp`), by React Native (`react/utils/Uuid.cpp`) and by the host (WebSocket keys, multipart boundaries, blob ids). The one in the SDK's `libstdc++.a` is `random.o`: it defines `_M_init` (two overloads), `_M_fini`, `_M_getval` and `_M_getentropy`, and calls `open64`, `read` and `ioctl`. `cow-string-inst.o` of the same archive calls `_M_init(const char*, size_t)`: a replacement that leaves that overload out brings `random.o` back, and the link fails on duplicate symbols. | B, Xo | linker map; `llvm-nm` on `libstdc++.a`; `ld.lld --why-extract` |
-| So `runtime/compat` holds: `sendmmsg` (2.14), `getauxval` (2.16), `getrandom` and `getentropy` (2.25, for Mbed TLS's entropy source, section 7), the members of `std::random_device` over `getrandom`, and `MADV_HUGEPAGE`. Nothing else of section 2's list is called: the link, `--no-undefined` against glibc 2.12.2, passes. | B | `runtime/compat/` |
+| So `runtime/compat` holds: `sendmmsg` (2.14), `getauxval` (2.16), `getrandom` and `getentropy` (2.25, for Mbed TLS's entropy source, section 7), and the members of `std::random_device` over `getrandom`. The toolchain file defines `MADV_HUGEPAGE`. Nothing else of section 2's list is called: the link, `--no-undefined` against glibc 2.12.2, passes. | B | `runtime/compat/` |
 
 ### Linking
 
@@ -332,7 +332,7 @@ NDK cannot be mirrored under its licence.
 --gcc-install-dir=<sdk>/lib/gcc/arm-webos-linux-gnueabi/16.2.0
 -mcpu=cortex-a9 -mfpu=neon-fp16 -mfloat-abi=softfp -mthumb -fPIC
 -isystem <package>/runtime/compat/include
--D_LARGEFILE_SOURCE -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64
+-D_LARGEFILE_SOURCE -D_LARGEFILE64_SOURCE -D_FILE_OFFSET_BITS=64 -DMADV_HUGEPAGE=14
 ```
 
 plus `-ffunction-sections -fdata-sections`. Thumb-2 is what Skia's GN build
