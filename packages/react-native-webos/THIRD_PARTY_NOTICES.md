@@ -12,8 +12,8 @@ is ICU's data, and the JavaScript bundle carries the FormatJS polyfills.
 
 | Component | Version | Licence | Copyright |
 |---|---|---|---|
-| React Native (react-native-tvos): ReactCommon, Yoga, JSI, and the JavaScript in the bundle | the app's, 0.88.0-0 tested | MIT | Meta Platforms, Inc. and affiliates |
-| Hermes | 260318099.0.4 | MIT | Meta Platforms, Inc. and affiliates |
+| React Native (react-native-tvos): ReactCommon, Yoga, JSI, and the JavaScript in the bundle | the app's, 0.88.2-0 tested | MIT | Meta Platforms, Inc. and affiliates |
+| Hermes | 260318099.0.5 | MIT | Meta Platforms, Inc. and affiliates |
 | Hermes's llvh, a fork of LLVM's support library | as in Hermes | Apache-2.0 WITH LLVM-exception; older parts under the University of Illinois/NCSA licence | the LLVM Project contributors |
 | Hermes's dtoa | as in Hermes | dtoa licence (below) | Lucent Technologies, David M. Gay |
 | Hermes's dragonbox | as in Hermes | Apache-2.0 WITH LLVM-exception or BSL-1.0, used under BSL-1.0 | Junekey Jeon |

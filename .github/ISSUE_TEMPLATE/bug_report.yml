@@ -57,7 +57,7 @@ body:
     attributes:
       label: Versions
       description: The packages from this repository, react-native, expo, and your OS.
-      placeholder: "@kromatv/react-native-tizen 0.1.0, react-native-tvos 0.88.0-0, expo 58.0.16, macOS 26.1"
+      placeholder: "@kromatv/react-native-tizen 0.1.0, react-native-tvos 0.88.2-0, expo 58.0.16, macOS 26.1"
     validations:
       required: true
 

@@ -7,7 +7,7 @@ import { pnpmMajor, setUpReactNative } from './set-up-react-native.ts';
 
 vi.mock('../exec.ts', () => ({ runSync: vi.fn() }));
 
-const TVOS = 'npm:react-native-tvos@0.88.0-0';
+const TVOS = 'npm:react-native-tvos@0.88.2-0';
 const dirs: string[] = [];
 
 afterEach(() => {

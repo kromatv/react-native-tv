@@ -129,7 +129,7 @@ TV fork of React Native this package is built and tested against. It brings
 ```json
 {
   "dependencies": {
-    "react-native": "npm:react-native-tvos@0.88.0-0"
+    "react-native": "npm:react-native-tvos@0.88.2-0"
   },
   "overrides": {
     "react-native": "$react-native"
@@ -140,7 +140,7 @@ TV fork of React Native this package is built and tested against. It brings
 The override keeps a single React Native in the app. react-native-tvos's own
 list package asks for `react-native` 0.88.0, so without it npm installs stock
 React Native beside the fork, and the app stops on the TV with `"main" has not
-been registered`. With Yarn or pnpm, put `npm:react-native-tvos@0.88.0-0` under
+been registered`. With Yarn or pnpm, put `npm:react-native-tvos@0.88.2-0` under
 `resolutions` or `pnpm.overrides` instead.
 
 Then install, add the package and set the app up:

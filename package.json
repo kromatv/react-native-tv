@@ -12,6 +12,6 @@
     "build": "bun run --sequential --filter './packages/*' build"
   },
   "overrides": {
-    "react-native": "npm:react-native-tvos@0.88.0-0"
+    "react-native": "npm:react-native-tvos@0.88.2-0"
   }
 }

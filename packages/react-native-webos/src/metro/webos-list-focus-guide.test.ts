@@ -40,14 +40,21 @@ function transform(source: string, filename: string): string {
 }
 
 describe('webosListFocusGuidePlugin', () => {
-  it("gives react-native-tvos's list wrapper the list's flex", () => {
+  it("gives the list wrapper of react-native-tvos before 0.88.2 the list's flex", () => {
+    const source = 'const a = <TVFocusGuideView {...trapFocusHorizontal} trapFocusUp />;';
+
+    expect(transform(source, `/app/node_modules/@react-native-tvos/${LIST_FILE}`)).toBe(
+      `const a = <TVFocusGuideView {...trapFocusHorizontal} trapFocusUp style={require(${JSON.stringify(LIST_FOCUS_GUIDE_STYLE_MODULE)}).listFocusGuideStyle(this.props.style)} />;`,
+    );
+  });
+
+  it('leaves the wrapper of the installed react-native-tvos the style it has', () => {
     const code = transform(readFileSync(virtualizedList, 'utf8'), virtualizedList);
 
     expect(virtualizedList.replaceAll('\\', '/').endsWith(LIST_FILE)).toBe(true);
-    expect(code).toContain(
-      `style={require(${JSON.stringify(LIST_FOCUS_GUIDE_STYLE_MODULE)}).listFocusGuideStyle(this.props.style)}`,
-    );
     expect(code.match(/<TVFocusGuideView\b/g)).toHaveLength(1);
+    expect(code).toContain('style={tvFocusGuideStyle(this.props.style)}');
+    expect(code).not.toContain(LIST_FOCUS_GUIDE_STYLE_MODULE);
   });
 
   it('keeps a style the wrapper already has', () => {

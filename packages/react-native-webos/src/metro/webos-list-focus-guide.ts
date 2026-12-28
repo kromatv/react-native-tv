@@ -88,9 +88,10 @@ function styleAttribute(types: ListFocusGuideApi['types']): AstNode {
 
 /**
  * For a webOS bundle: gives the `TVFocusGuideView` react-native-tvos wraps a
- * list in the flex its ScrollView takes, from `listFocusGuideStyle`. The
- * wrapper has no flex and a 1 px minimum size on every TV platform, so a list
- * sized only by `flex: 1` collapsed to 1 px.
+ * list in the flex its ScrollView takes, from `listFocusGuideStyle`.
+ * Before 0.88.2-0 the wrapper has no flex and a 1 px minimum size on every TV
+ * platform, so a list sized only by `flex: 1` collapsed to 1 px; since then it
+ * has that style, and the plugin leaves it alone.
  */
 export function webosListFocusGuidePlugin({ types }: ListFocusGuideApi): ListFocusGuidePlugin {
   return {

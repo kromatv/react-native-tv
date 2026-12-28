@@ -137,7 +137,7 @@ how they load the app's Metro config. Checked on 2026-11-03 and 2026-11-04.
   as the fix when its platforms lack `tizen`. So an app whose config plugin
   gives Expo a Metro config with `tizen` builds without a `withTV` call of its
   own.
-- `rn-tizen init` points `react-native` at `npm:react-native-tvos@0.88.0-0`,
+- `rn-tizen init` points `react-native` at `npm:react-native-tvos@0.88.2-0`,
   the release this repository builds against, unless the app names a
   react-native-tvos already. An exact version, because Bun refuses the
   `-stable` tag and a range can pick a release candidate; Expo accepts it, as

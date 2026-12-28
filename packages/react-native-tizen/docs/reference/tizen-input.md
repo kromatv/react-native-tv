@@ -208,7 +208,7 @@ Tizen's repeat timer also builds a repeat's `keyname` from the modified symbol
 
 ## 11. What react-native-tvos expects
 
-Read from react-native-tvos 0.88.0-0, the version this repository pins ([rntvos]).
+Read from react-native-tvos 0.88.0-0 ([rntvos]).
 
 | | Android TV | tvOS |
 |---|------------|------|
