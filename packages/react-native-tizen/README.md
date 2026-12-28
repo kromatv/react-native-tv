@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kromatv/react-native-tv/main/packages/react-native-tizen/docs/assets/wordmark-dark.svg">
-    <img alt="react-native-tizen" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/packages/react-native-tizen/docs/assets/wordmark-light.svg" width="480">
-  </picture>
+  <img alt="react-native-tizen" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/packages/react-native-tizen/docs/assets/wordmark.svg" width="456">
 </p>
 
 <p align="center">
@@ -10,21 +7,26 @@
 </p>
 
 <p align="center">
-  <a href="https://www.npmjs.com/package/@kromatv/react-native-tizen"><img alt="npm" src="https://img.shields.io/npm/v/@kromatv/react-native-tizen?label=npm"></a>
+  <a href="https://www.npmjs.com/package/@kromatv/react-native-tizen"><img alt="npm" src="https://img.shields.io/npm/v/@kromatv/react-native-tizen?label=npm&color=ff5212"></a>
   <a href="https://github.com/kromatv/react-native-tv/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/kromatv/react-native-tv/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://sonarcloud.io/summary/new_code?id=kromatv_react-native-tizen"><img alt="Quality gate" src="https://sonarcloud.io/api/project_badges/measure?project=kromatv_react-native-tizen&metric=alert_status"></a>
   <a href="https://sonarcloud.io/component_measures?id=kromatv_react-native-tizen&metric=coverage"><img alt="Coverage" src="https://sonarcloud.io/api/project_badges/measure?project=kromatv_react-native-tizen&metric=coverage"></a>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-6fa08b"></a>
   <br>
-  <img alt="React Native 0.88 (react-native-tvos)" src="https://img.shields.io/badge/React%20Native-0.88%20(react--native--tvos)-61dafb">
-  <img alt="Expo SDK 58" src="https://img.shields.io/badge/Expo%20SDK-58-000020">
-  <img alt="Tizen TV 6.0 to 10.0, verified on 9.0" src="https://img.shields.io/badge/Tizen%20TV-6.0%20to%2010.0%2C%20verified%20on%209.0-1428a0">
+  <img alt="React Native 0.88 (react-native-tvos)" src="https://img.shields.io/badge/React%20Native-0.88%20(react--native--tvos)-2b4c8c">
+  <img alt="Expo SDK 58" src="https://img.shields.io/badge/Expo%20SDK-58-2b4c8c">
+  <img alt="Tizen TV 6.0 to 10.0, verified on 9.0" src="https://img.shields.io/badge/Tizen%20TV-6.0%20to%2010.0%2C%20verified%20on%209.0-2b4c8c">
 </p>
 
 <p align="center">
-  <img alt="The example app on a Samsung TV: the title React Native, native on a Samsung TV, and three cards for Hermes, Fabric and Expo" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/packages/react-native-tizen/docs/assets/screenshot-home.png" width="720">
-  <br>
-  <sub>The example app on a Samsung The Frame (2024), Tizen 9.0, captured by the app itself with <code>rn-tizen screenshot</code>, which never includes video.</sub>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kromatv/react-native-tv/main/packages/react-native-tizen/docs/assets/hero-night.webp">
+    <img alt="A Samsung TV in a wooden frame shows an app. Beside it stand a remote and the wave of a voice" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/packages/react-native-tizen/docs/assets/hero-day.webp" width="100%">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://kroma.tv"><img alt="Made and maintained by KROMA" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/docs/readme/made-by.svg" height="19"></a>
 </p>
 
 ## Why
@@ -34,6 +36,13 @@ Native app reaches a Samsung TV today as a web app: react-native-web renders
 it to the DOM, in the TV's browser engine. That is a second renderer, with its
 own layout, input and performance, to build and test for.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/kromatv/react-native-tv/main/docs/readme/stack-night.webp">
+    <img alt="An app taken apart, layer after layer: your app, Hermes with its bytecode, React Native as a woven fabric, a host drawn by EFL or Skia, and the TV that shows the app" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/docs/readme/stack-day.webp" width="100%">
+  </picture>
+</p>
+
 react-native-tizen runs the app the way Android and iOS run it. A small .NET
 app, which the store accepts, loads `libreact-native-tizen.so`. That library
 holds Hermes, React Native's C++ core (Fabric, TurboModules, Yoga) and a Tizen
@@ -42,6 +51,12 @@ as Hermes bytecode. There is no browser and no WebView in the process.
 
 For an Expo app, Tizen is one more platform. The same project and the same
 `app.json` build for it, and `Platform.OS` is `'tizen'`.
+
+<p align="center">
+  <img alt="The example app on a Samsung TV: the title React Native, native on a Samsung TV, and three cards for Hermes, Fabric and Expo" src="https://raw.githubusercontent.com/kromatv/react-native-tv/main/packages/react-native-tizen/docs/assets/screenshot-home.png" width="720">
+  <br>
+  <sub>The example app on a Samsung The Frame (2024), Tizen 9.0, captured by the app itself with <code>rn-tizen screenshot</code>, which never includes video.</sub>
+</p>
 
 ## Features
 
