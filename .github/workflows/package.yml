@@ -31,6 +31,10 @@ on:
         description: Compile the native runtime on a Mac too, and run the example app there.
         type: boolean
         default: false
+      tv:
+        description: Compile the native runtime for a TV, as an app's package has it.
+        type: boolean
+        default: false
       packed:
         description: Run the package's check:packed script.
         type: boolean
@@ -269,6 +273,74 @@ jobs:
             ${{ github.workspace }}/.ccache
             ~/.cache/${{ inputs.package }}
           key: ${{ steps.native-cache.outputs.cache-primary-key }}
+
+  tv:
+    name: Native runtime (TV, 32-bit Arm)
+    if: inputs.native && inputs.tv
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 1G
+    defaults:
+      run:
+        working-directory: packages/${{ inputs.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+      - run: bun install --frozen-lockfile
+        working-directory: .
+      - name: Install the build tools
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends clang lld llvm cmake ninja-build ccache
+          clang --version
+      # Two packages of Tizen Studio, which is never installed: the rootstrap
+      # the build links against and the GCC runtime it links in.
+      - name: Fetch the Tizen rootstrap and GCC runtime
+        if: inputs.package == 'react-native-tizen'
+        env:
+          TIZEN_PACKAGES: >-
+            https://download.tizen.org/sdk/extensions/Tizen_IoT_Headed/binary/iot-headed-6.0-rs-device.core_0.0.78_ubuntu-64.zip=8cd90f988c43a6a83be24aef8e8853a5cd7153685e2e783268b46c9522cb01d8
+            https://download.tizen.org/sdk/tizenstudio/official/binary/cross-arm-gcc-14.2_0.2.16_ubuntu-64.zip=12c3aab23ff45d03d1b8b36d05cd4970d2ff7210b1940194320ce5e33e924bbd
+        run: |
+          sdk="$RUNNER_TEMP/tizen-sdk"
+          mkdir -p "$sdk"
+          for entry in $TIZEN_PACKAGES; do
+            zip="$RUNNER_TEMP/package.zip"
+            curl -fsS --proto =https --retry 3 -o "$zip" "${entry%=*}"
+            echo "${entry##*=}  $zip" | sha256sum -c -
+            unzip -q -o "$zip" 'data/*' -d "$sdk"
+            rm "$zip"
+          done
+          touch "$sdk/data/sdk.version"
+          echo "TIZEN_SDK_DIR=$sdk/data" >> "$GITHUB_ENV"
+      - id: tv-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .ccache
+            ~/.cache/${{ inputs.package }}/downloads
+          key: tv-${{ inputs.package }}-${{ github.sha }}
+          restore-keys: tv-${{ inputs.package }}-
+      - run: ccache --zero-stats
+      - name: Compile the runtime for a TV
+        run: bun src/cli/main.ts build-runtime --release --project example
+      - run: ccache --show-stats
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .ccache
+            ~/.cache/${{ inputs.package }}/downloads
+          key: ${{ steps.tv-cache.outputs.cache-primary-key }}
 
   sonar:
     name: SonarCloud

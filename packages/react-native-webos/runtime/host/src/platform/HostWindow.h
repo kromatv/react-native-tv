@@ -2,6 +2,7 @@
 
 #include "../render/ShaderCache.h"
 #include "../views/PixelGeometry.h"
+#include "SimulatedDisplay.h"
 
 #include "include/core/SkBitmap.h"
 #include "include/core/SkCanvas.h"
@@ -17,8 +18,6 @@
 #include <string>
 
 namespace rnwebos {
-
-class SimulatorScreen;
 
 /// The window, its OpenGL ES context or its Skia surface could not be made, which the message names.
 class HostWindowError final : public std::runtime_error {
@@ -80,7 +79,7 @@ class HostWindow final {
 
   SDL_Window *window_{nullptr};
   SDL_GLContext context_{nullptr};
-  std::unique_ptr<SimulatorScreen> simulator_;
+  std::unique_ptr<SimulatedDisplay> simulator_;
   std::unique_ptr<ShaderCache> shaderCache_;
   sk_sp<GrDirectContext> gpu_;
   sk_sp<SkSurface> surface_;
