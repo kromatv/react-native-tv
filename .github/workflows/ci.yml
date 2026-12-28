@@ -49,6 +49,7 @@ jobs:
     uses: ./.github/workflows/package.yml
     with:
       package: react-native-tizen
+      tv: true
       native: ${{ needs.changes.outputs.react-native-tizen-native == 'true' }}
       native-apt-packages: >-
         clang lld llvm libclang-rt-dev cmake ninja-build pkg-config ccache python3
@@ -80,6 +81,7 @@ jobs:
     uses: ./.github/workflows/package.yml
     with:
       package: react-native-webos
+      tv: true
       native: ${{ needs.changes.outputs.react-native-webos-native == 'true' }}
       native-apt-packages: >-
         clang lld llvm libclang-rt-dev cmake ninja-build generate-ninja pkg-config ccache python3
