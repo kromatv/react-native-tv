@@ -37,6 +37,25 @@ TEST_CASE("cover fills the box with the middle of the image and leaves the overf
   CHECK(tall.source == SkRect::MakeLTRB(0, 175, 100, 225));
 }
 
+TEST_CASE("a picture stands where it is told in the room it leaves") {
+  const ImagePosition foot{.x = {.share = 0}, .y = {.share = 1}};
+
+  const auto tall = placeImage(ImageFit::Contain, kBox, {100, 400}, 1, foot);
+  const auto wide = placeImage(ImageFit::Contain, kBox, {400, 100}, 1, foot);
+
+  CHECK(tall.destination == SkRect::MakeXYWH(10, 20, 25, 100));
+  CHECK(wide.destination == SkRect::MakeXYWH(10, 70, 200, 50));
+}
+
+TEST_CASE("cover keeps the point it is told of the image in sight") {
+  const ImagePosition upper{.x = {}, .y = {.share = 0.25}};
+
+  const auto placed = placeImage(ImageFit::Cover, kBox, {100, 400}, 1, upper);
+
+  CHECK(placed.destination == SkRect::MakeXYWH(10, 20, 200, 100));
+  CHECK(placed.source == SkRect::MakeLTRB(0, 87.5f, 100, 137.5f));
+}
+
 TEST_CASE("center keeps a small image at its natural size and scales a large one down to fit") {
   const auto small = placeImage(ImageFit::Center, kBox, {40, 20}, 2);
   const auto large = placeImage(ImageFit::Center, kBox, {400, 400}, 2);

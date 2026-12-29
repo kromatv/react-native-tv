@@ -44,6 +44,12 @@ ImageFit ImageContent::fit() const {
   return fit_;
 }
 
+void ImageContent::setPosition(const ImagePosition &position) {
+  if (position == position_) return;
+  position_ = position;
+  place();
+}
+
 void ImageContent::setTint(std::optional<SkColor4f> color) {
   paint_.setColorFilter(color ? SkColorFilters::Blend(*color, nullptr, SkBlendMode::kSrcIn) : nullptr);
 }
@@ -58,7 +64,7 @@ void ImageContent::layout(const PixelRect &box, float naturalScale) {
 void ImageContent::place() {
   paint_.setShader(nullptr);
   if (!image_) return;
-  placement_ = placeImage(fit_, box_, size_, naturalScale_);
+  placement_ = placeImage(fit_, box_, size_, naturalScale_, position_);
   const auto scaleX = static_cast<float>(image_->width()) / static_cast<float>(size_.width);
   const auto scaleY = static_cast<float>(image_->height()) / static_cast<float>(size_.height);
   source_ = SkRect::MakeLTRB(

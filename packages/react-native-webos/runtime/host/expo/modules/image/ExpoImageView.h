@@ -22,6 +22,7 @@ class ExpoImageView final : public ExpoView {
 
   void setSource(const folly::dynamic &value);
   void setContentFit(const folly::dynamic &value);
+  void setContentPosition(const folly::dynamic &value);
   void setTransition(const folly::dynamic &value);
 
  private:

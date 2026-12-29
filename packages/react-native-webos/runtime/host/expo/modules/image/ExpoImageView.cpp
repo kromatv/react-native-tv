@@ -1,5 +1,6 @@
 #include "ExpoImageView.h"
 
+#include "ContentPosition.h"
 #include "ImageCache.h"
 
 #include "../../WorkQueue.h"
@@ -72,6 +73,11 @@ void ExpoImageView::setSource(const folly::dynamic &value) {
 
 void ExpoImageView::setContentFit(const folly::dynamic &value) {
   content_.setFit(fitOf(value.isString() ? value.getString() : "cover"));
+  invalidate();
+}
+
+void ExpoImageView::setContentPosition(const folly::dynamic &value) {
+  content_.setPosition(contentPositionFrom(value));
   invalidate();
 }
 
@@ -216,6 +222,7 @@ void ExpoImageView::stopFade() {
 RN_WEBOS_EXPO_VIEW(ViewDefinition<ExpoImageView>("ExpoImage")
                        .prop("source", &ExpoImageView::setSource)
                        .prop("contentFit", &ExpoImageView::setContentFit)
+                       .prop("contentPosition", &ExpoImageView::setContentPosition)
                        .prop("transition", &ExpoImageView::setTransition)
                        .events({"onLoadStart", "onProgress", "onLoad", "onError", "onDisplay"}));
 
