@@ -42,7 +42,7 @@ export function addIntlService(name: IntlService, load: () => void): void {
  */
 export function addNumberLocaleString(prototype: object): void {
   put(prototype, 'toLocaleString', function toLocaleString(this: unknown, ...args: unknown[]) {
-    void Intl.NumberFormat;
+    Reflect.get(Intl, 'NumberFormat');
     return Reflect.apply(Reflect.get(prototype, 'toLocaleString'), this, args);
   });
 }
