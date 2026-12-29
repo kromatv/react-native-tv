@@ -10,6 +10,7 @@ TEST_CASE("a picture stands in the middle of its view until it is told where") {
   CHECK(contentPositionFrom(nullptr) == ImagePosition{});
   CHECK(contentPositionFrom(dynamic::object("top", "50%")("left", "50%")) == ImagePosition{});
   CHECK(contentPositionFrom(dynamic::object("top", "center")("left", "wide%")) == ImagePosition{});
+  CHECK(contentPositionFrom(dynamic::object("top", nullptr)) == ImagePosition{});
   CHECK(ImagePosition{}.x.offset(300, 2) == doctest::Approx(150));
 }
 

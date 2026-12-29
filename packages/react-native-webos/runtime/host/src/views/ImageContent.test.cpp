@@ -64,6 +64,19 @@ TEST_CASE("stretch fills the box with the whole image and nothing outside it") {
   CHECK(painted.frame.pixel(70, 61) == SK_ColorBLACK);
 }
 
+TEST_CASE("an image moves in its box to where it is told, and stays there told twice") {
+  const ImagePosition end{.x = {.share = 1}, .y = {}};
+  auto content = contentOf(ImageFit::Contain, halves(20, 20), {20, 20});
+  content.setPosition(end);
+  content.setPosition(end);
+
+  const Painted painted(content);
+
+  CHECK(painted.frame.pixel(65, 35) == SK_ColorBLACK);
+  CHECK(nearColor(painted.frame.pixel(75, 35), SK_ColorRED));
+  CHECK(nearColor(painted.frame.pixel(115, 35), SK_ColorBLUE));
+}
+
 TEST_CASE("contain leaves the box's sides bare and cover cuts the image's") {
   const Painted contained(contentOf(ImageFit::Contain, halves(20, 20), {20, 20}));
   const Painted covering(contentOf(ImageFit::Cover, halves(400, 50), {400, 50}));
