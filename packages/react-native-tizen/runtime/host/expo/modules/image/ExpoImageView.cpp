@@ -80,6 +80,11 @@ void ExpoImageView::setContentFit(const folly::dynamic &value) {
   fit();
 }
 
+void ExpoImageView::setContentPosition(const folly::dynamic &value) {
+  contentPosition_ = contentPositionFrom(value);
+  fit();
+}
+
 void ExpoImageView::setTransition(const folly::dynamic &value) {
   double milliseconds = 0;
   if (value.isNumber()) {
@@ -193,9 +198,15 @@ Evas_Coord_Size ExpoImageView::fittedSize() const {
 void ExpoImageView::fit() {
   const auto &box = canvasRect();
   const auto size = fittedSize();
+  const auto offset = [scale = pointScale()](const EdgeDistance &distance, Evas_Coord room) {
+    return static_cast<Evas_Coord>(std::lround(distance.offset(room, scale)));
+  };
   setGeometry(
       image_,
-      {.x = box.x + (box.width - size.w) / 2, .y = box.y + (box.height - size.h) / 2, .width = size.w, .height = size.h});
+      {.x = box.x + offset(contentPosition_.x, box.width - size.w),
+       .y = box.y + offset(contentPosition_.y, box.height - size.h),
+       .width = size.w,
+       .height = size.h});
 }
 
 void ExpoImageView::fadeIn() {
@@ -222,6 +233,7 @@ Eina_Bool ExpoImageView::fadeStep(void *data, double position) {
 RN_TIZEN_EXPO_VIEW(ViewDefinition<ExpoImageView>("ExpoImage")
                        .prop("source", &ExpoImageView::setSource)
                        .prop("contentFit", &ExpoImageView::setContentFit)
+                       .prop("contentPosition", &ExpoImageView::setContentPosition)
                        .prop("transition", &ExpoImageView::setTransition)
                        .events({"onLoadStart", "onProgress", "onLoad", "onError", "onDisplay"}));
 

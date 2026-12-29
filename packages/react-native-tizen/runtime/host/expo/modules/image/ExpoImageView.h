@@ -1,5 +1,7 @@
 #pragma once
 
+#include "ContentPosition.h"
+
 #include "../../views/ExpoView.h"
 
 #include <Ecore.h>
@@ -12,7 +14,7 @@ namespace rntizen::expo {
 /// expo-image's `Image` view: the first source, downloaded through the disk
 /// cache off the main thread, decoded by Evas's preload thread while hidden
 /// (at about the drawn size when the image is twice it or more), then fitted
-/// by `contentFit` and shown.
+/// by `contentFit`, placed by `contentPosition` and shown.
 class ExpoImageView final : public ExpoView {
  public:
   ExpoImageView(Evas *evas, facebook::react::Tag tag);
@@ -20,6 +22,7 @@ class ExpoImageView final : public ExpoView {
 
   void setSource(const folly::dynamic &value);
   void setContentFit(const folly::dynamic &value);
+  void setContentPosition(const folly::dynamic &value);
   void setTransition(const folly::dynamic &value);
 
  protected:
@@ -42,6 +45,7 @@ class ExpoImageView final : public ExpoView {
   std::string uri_;
   std::string cacheKey_;
   std::string contentFit_{"cover"};
+  ContentPosition contentPosition_;
   std::string cacheType_;
   int imageWidth_{0};
   int imageHeight_{0};
