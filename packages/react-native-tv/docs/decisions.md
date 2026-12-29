@@ -12,7 +12,9 @@ TVs then listed four packages to get one setup.
 
 The code still names no platform. A package is a TV platform when its
 `package.json` has `reactNativeTvPlatform`
-([platform-packages.md](platform-packages.md)). The platforms of an app are
+([platform-packages.md](platform-packages.md)), and it may name several, under
+`also`: the LG package's runtime is a Linux program, and is the `linux` platform
+of a Steam Deck too. The platforms of an app are
 its own dependencies that declare one, and the dependencies of this package
 that do. Which platforms come with the package is a line in its `package.json`
 and nothing else.

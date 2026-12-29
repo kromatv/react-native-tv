@@ -32,6 +32,7 @@ one reaches is still found:
 | `metro` | yes | A subpath of the package's `exports`, starting with `./`. Its module exports `withTvPlatform`, a function that takes a Metro config and returns it with the platform added. `withTV` requires it, so it loads synchronously: CommonJS, or an ES module without top-level `await` |
 | `platform` | for `run` | The name the platform has in Metro and in `Platform.OS`: lowercase letters and digits, starting with a letter. It names the command, `run:<platform>` |
 | `cli` | for `run` | A command of the package's `bin`. `run:<platform> [options]` starts its script with Node as `<script> run [options]`, on the terminal of the caller, and exits with its code. `rn-tv <platform> [arguments]` starts it as `<script> [arguments]` |
+| `also` | no | More platforms of the same package, each an object with the fields above and, when its settings have a config plugin of their own, `plugin`: a subpath of `exports` such as `./linux/plugin`, listed in `expo.plugins` as `<package>/linux/plugin`. `@kromatv/react-native-webos` names `linux` this way, for a Steam Deck. An earlier version of this package ignores the field, and the app then lists the plugin and wraps its Metro config itself |
 
 The package must list `./package.json` in its `exports`, or it is not found,
 and `./app.plugin.js`, which Expo is given as a file when the app cannot reach
@@ -69,7 +70,8 @@ itself is imported from its own package.
 ## Settings
 
 A platform package reads its settings from its own entry in `expo.plugins`, by
-its package name, in the config as Expo evaluates it. `@kromatv/react-native-tv`
+its package name, or that of the `plugin` it names, in the config as Expo
+evaluates it. `@kromatv/react-native-tv`
 adds that entry from its own: the shared fields, then the block named after the
 platform.
 

@@ -22,14 +22,19 @@ export interface TvPluginEntries {
 }
 
 /**
- * What Expo resolves `name`'s config plugin from: the name when the app at
- * `manifests[0]` reaches the package, else the file of its `app.plugin.js`.
+ * What Expo resolves the config plugin of the package `name` from: `plugin`
+ * when the app at `manifests[0]` reaches the package, else the plugin's file.
  */
-function pluginReference(manifests: readonly string[], name: string): string | null {
+function pluginReference(
+  manifests: readonly string[],
+  name: string,
+  plugin: string = name,
+): string | null {
   const found = resolvedFrom(manifests, `${name}/package.json`);
   if (found === null) return null;
-  if (found.from === manifests[0]) return name;
-  return resolvedFrom([found.from], `${name}/app.plugin.js`)?.file ?? null;
+  if (found.from === manifests[0]) return plugin;
+  const file = plugin === name ? `${name}/app.plugin.js` : plugin;
+  return resolvedFrom([found.from], file)?.file ?? null;
 }
 
 function tvosEntry(
@@ -50,19 +55,19 @@ function tvosEntry(
 }
 
 function platformEntry(
-  { name, platform }: TvPlatformPackage & { readonly platform: string },
+  { plugin, platform }: TvPlatformPackage & { readonly platform: string },
   props: TvProps,
   listed: ReadonlySet<string>,
 ): PluginEntry | null {
   const block = props.blocks.get(platform);
-  if (listed.has(name)) {
+  if (listed.has(plugin)) {
     if (block === undefined) return null;
     throw new TvPropsError(
-      `"${platform}" and the app's own ${name} entry both configure ${platform}: keep one`,
+      `"${platform}" and the app's own ${plugin} entry both configure ${platform}: keep one`,
     );
   }
   if (block === undefined && props.shared.package === undefined) return null;
-  return [name, { ...props.shared, ...block }];
+  return [plugin, { ...props.shared, ...block }];
 }
 
 /**
@@ -87,18 +92,20 @@ export function tvPluginEntries(
     const platforms = [...known].sort((first, second) => first.localeCompare(second)).join(', ');
     throw new TvPropsError(`"${key}" is no TV platform this app depends on. It has ${platforms}`);
   }
-  const platforms = named.flatMap((entry) => {
-    const listedEntry = platformEntry(entry, props, listed);
-    return listedEntry === null ? [] : [listedEntry];
+  const chosen = named.flatMap((platform) => {
+    const entry = platformEntry(platform, props, listed);
+    return entry === null ? [] : [{ platform, entry }];
   });
+  const platforms = chosen.map(({ entry }) => entry);
   const tvosReference = pluginReference(manifests, TVOS_PLUGIN);
   const tvos = tvosEntry(tvosReference !== null, props, listed);
   return {
     platforms,
     tvos,
     applied: [
-      ...platforms.map(
-        ([name, entryProps]) => [pluginReference(manifests, name) ?? name, entryProps] as const,
+      ...chosen.map(
+        ({ platform: { name, plugin }, entry }) =>
+          [pluginReference(manifests, name, plugin) ?? plugin, entry[1]] as const,
       ),
       ...(tvos === null || tvosReference === null ? [] : [[tvosReference, tvos[1]] as const]),
     ],

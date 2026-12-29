@@ -27,8 +27,15 @@ describe('tvPlatformPackages', () => {
 
     const from = join(app.root, 'package.json');
     expect(tvPlatformPackages(app.root)).toEqual([
-      { name: '@scope/tv-a', metro: '@scope/tv-a/metro', from, platform: null, cli: null },
-      { name: 'tv-b', metro: 'tv-b/metro', from, platform: null, cli: null },
+      {
+        name: '@scope/tv-a',
+        plugin: '@scope/tv-a',
+        metro: '@scope/tv-a/metro',
+        from,
+        platform: null,
+        cli: null,
+      },
+      { name: 'tv-b', plugin: 'tv-b', metro: 'tv-b/metro', from, platform: null, cli: null },
     ]);
   });
 
@@ -40,6 +47,7 @@ describe('tvPlatformPackages', () => {
     expect(tvPlatformPackages(app.root)).toEqual([
       {
         name: 'tizen',
+        plugin: 'tizen',
         metro: 'tizen/metro',
         from: join(tvPackage, 'package.json'),
         platform: 'tizen',
@@ -66,10 +74,52 @@ describe('tvPlatformPackages', () => {
     expect(tvPlatformPackages(app.root)).toEqual([
       {
         name: 'webos',
+        plugin: 'webos',
         metro: 'webos/metro',
         from: join(app.root, 'package.json'),
         platform: 'webos',
         cli: join(realpathSync(app.root), 'node_modules/webos/cli.js'),
+      },
+    ]);
+  });
+
+  it('finds every platform of a package that holds more than one', () => {
+    app.dependOn('tv');
+    app.write('node_modules/tv/package.json', {
+      name: 'tv',
+      bin: { 'rn-webos': './webos.js', 'rn-linux': './linux.js' },
+      reactNativeTvPlatform: {
+        metro: './metro',
+        platform: 'webos',
+        cli: 'rn-webos',
+        also: [
+          {
+            metro: './linux/metro',
+            platform: 'linux',
+            cli: 'rn-linux',
+            plugin: './linux/plugin',
+          },
+        ],
+      },
+    });
+    const packageDir = join(realpathSync(app.root), 'node_modules/tv');
+
+    expect(tvPlatformPackages(app.root)).toEqual([
+      {
+        name: 'tv',
+        plugin: 'tv',
+        metro: 'tv/metro',
+        from: join(app.root, 'package.json'),
+        platform: 'webos',
+        cli: join(packageDir, 'webos.js'),
+      },
+      {
+        name: 'tv',
+        plugin: 'tv/linux/plugin',
+        metro: 'tv/linux/metro',
+        from: join(app.root, 'package.json'),
+        platform: 'linux',
+        cli: join(packageDir, 'linux.js'),
       },
     ]);
   });
