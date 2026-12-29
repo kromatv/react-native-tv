@@ -370,10 +370,10 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends \
-            clang lld llvm cmake ninja-build meson nasm pkg-config ccache git python3 python3-jinja2 xz-utils squashfs-tools \
+            clang lld llvm cmake ninja-build make patch meson nasm pkg-config ccache git python3 python3-jinja2 xz-utils bzip2 squashfs-tools \
             libegl-dev libgles-dev zlib1g-dev libicu-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev \
             libxfixes-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libudev-dev \
-            libdbus-1-dev hwdata libva-dev libdrm-dev libgbm-dev libpulse-dev \
+            libdbus-1-dev hwdata libva-dev libdrm-dev libgbm-dev libpulse-dev libvulkan-dev \
             xvfb libgl1-mesa-dri libegl-mesa0 imagemagick
           clang --version
       - id: linux-cache

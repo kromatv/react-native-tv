@@ -11,6 +11,9 @@ const LINUX_PACKAGES = [
   'libudev-dev',
   'libdbus-1-dev',
   // libmpv, and the driver and sound server it talks to.
+  'make',
+  'patch',
+  'bzip2',
   'meson',
   'nasm',
   'python3-jinja2',
@@ -19,6 +22,8 @@ const LINUX_PACKAGES = [
   'libdrm-dev',
   'libgbm-dev',
   'libpulse-dev',
+  // libplacebo includes its header with Vulkan off too.
+  'libvulkan-dev',
   'squashfs-tools',
 ];
 
