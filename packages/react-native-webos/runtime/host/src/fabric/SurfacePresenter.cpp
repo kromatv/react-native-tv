@@ -29,6 +29,14 @@ facebook::react::SchedulerToolbox makeToolbox(const SurfacePresenter::Dependenci
   return toolbox;
 }
 
+void layOut(const facebook::react::SurfaceHandler &surface, facebook::react::Size windowSize) {
+  using namespace facebook::react;
+  const auto screen = logicalScreenSize(windowSize);
+  surface.constraintLayout(
+      LayoutConstraints{.minimumSize = screen, .maximumSize = screen, .layoutDirection = LayoutDirection::LeftToRight},
+      LayoutContext{.pointScaleFactor = pointScaleFactor(windowSize), .fontSizeMultiplier = 1});
+}
+
 } // namespace
 
 SurfacePresenter::SurfacePresenter(Scene &scene, Dependencies dependencies)
@@ -61,12 +69,7 @@ std::unique_ptr<facebook::react::SurfaceHandler> SurfacePresenter::runSurface(
   auto surface = std::make_unique<SurfaceHandler>(appKey, surfaceId);
   surface->setContextContainer(contextContainer_);
   surface->setProps(folly::dynamic::object());
-  surface->constraintLayout(
-      LayoutConstraints{
-          .minimumSize = kLogicalScreenSize,
-          .maximumSize = kLogicalScreenSize,
-          .layoutDirection = LayoutDirection::LeftToRight},
-      LayoutContext{.pointScaleFactor = pointScaleFactor(size), .fontSizeMultiplier = 1});
+  layOut(*surface, size);
   scheduler_->registerSurface(*surface);
   surface->start();
   return surface;
@@ -95,6 +98,11 @@ void SurfacePresenter::stopOverlaySurface(const std::string &appKey) {
   mountsInline_ = false;
   scheduler_->unregisterSurface(*surface);
   mountingManager_.stopSurface(surface->getSurfaceId());
+}
+
+void SurfacePresenter::resize(facebook::react::Size size) {
+  if (surface_) layOut(*surface_, size);
+  for (const auto &[appKey, overlay] : overlays_) layOut(*overlay, size);
 }
 
 const facebook::react::SurfaceHandler *SurfacePresenter::surfaceWithId(facebook::react::SurfaceId surfaceId) const {

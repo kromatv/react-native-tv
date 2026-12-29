@@ -2,10 +2,10 @@
 #include "../ModuleDefinition.h"
 
 #include "logging/Log.h"
+#include "platform/ScreenHold.h"
 
 #include <SDL3/SDL.h>
 
-#include <format>
 #include <set>
 
 namespace rnwebos::expo {
@@ -23,9 +23,6 @@ class ExpoKeepAwakeModule final : public Module {
   }
 
  private:
-  // SDL's screen saver switch is the one the host answers the TV's screen
-  // saver requests from (platform/ScreenSaver.h). What SDL returns says only
-  // whether its video driver did something more, which webOS's does not.
   bool update(const std::string &tag, bool active) {
     if (active) {
       tags_.insert(tag);
@@ -37,11 +34,10 @@ class ExpoKeepAwakeModule final : public Module {
       return false;
     }
     if (tags_.empty()) {
-      SDL_EnableScreenSaver();
+      releaseScreen("expo-keep-awake");
     } else {
-      SDL_DisableScreenSaver();
+      holdScreen("expo-keep-awake");
     }
-    log(LogLevel::Debug, std::format("Keep awake {} ({} tags)", SDL_ScreenSaverEnabled() ? "off" : "on", tags_.size()));
     return true;
   }
 

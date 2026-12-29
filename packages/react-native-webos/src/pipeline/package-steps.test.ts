@@ -48,7 +48,7 @@ beforeEach(() => {
   out = capturedOutput();
   const assetsDir = join(root, 'assets');
   mkdirSync(assetsDir);
-  const bundle = { javascript: file('index.js'), bytecode: file('index.hbc'), assetsDir };
+  const bundle = { javascript: file('index.js'), bytecode: file('index.webos.hbc'), assetsDir };
   vi.mocked(bundleApp).mockResolvedValue(bundle);
   vi.mocked(ensureIcuData).mockResolvedValue(file('icudt78l.dat'));
   vi.mocked(ensureCaBundle).mockResolvedValue(file('cacert.pem'));

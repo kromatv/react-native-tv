@@ -37,8 +37,8 @@ class FabricSurface final : public facebook::react::SchedulerDelegate {
     evaluate("globalThis.RN$stopSurface = function () {};");
     surface_.setProps(folly::dynamic::object());
     surface_.constraintLayout(
-        {.minimumSize = kLogicalScreenSize,
-         .maximumSize = kLogicalScreenSize,
+        {.minimumSize = kDesignScreenSize,
+         .maximumSize = kDesignScreenSize,
          .layoutDirection = facebook::react::LayoutDirection::LeftToRight},
         {.pointScaleFactor = 1, .fontSizeMultiplier = 1});
     mountingManager_.startSurface(kSurfaceId, Scene::kSurfaceOrder);
@@ -141,7 +141,7 @@ class FabricSurface final : public facebook::react::SchedulerDelegate {
 
   const std::unique_ptr<const facebook::react::ComponentDescriptorProviderRegistry> providers_;
   const std::unique_ptr<facebook::hermes::HermesRuntime> runtime_{facebook::hermes::makeHermesRuntime()};
-  Scene scene_{PixelSize{static_cast<int>(kLogicalScreenSize.width), static_cast<int>(kLogicalScreenSize.height)}};
+  Scene scene_{PixelSize{static_cast<int>(kDesignScreenSize.width), static_cast<int>(kDesignScreenSize.height)}};
   MountingManager mountingManager_;
   const std::shared_ptr<facebook::react::RuntimeScheduler> runtimeScheduler_;
   const std::shared_ptr<const facebook::react::ContextContainer> contextContainer_;

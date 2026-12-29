@@ -82,7 +82,10 @@ ClassDefinition<VideoPlayer> videoPlayerClass(const std::weak_ptr<Context> &cont
       .property("isExternalPlaybackActive", [](const VideoPlayer &) { return false; })
       .property("targetOffsetFromLive", stored("targetOffsetFromLive", 0), store("targetOffsetFromLive"))
       .property("preservesPitch", stored("preservesPitch", true), store("preservesPitch"))
-      .property("keepScreenOnWhilePlaying", stored("keepScreenOnWhilePlaying", true), store("keepScreenOnWhilePlaying"))
+      .property(
+          "keepScreenOnWhilePlaying",
+          stored("keepScreenOnWhilePlaying", true),
+          [](VideoPlayer &player, bool keep) { player.setKeepScreenOn(keep); })
       .property("showNowPlayingNotification", stored("showNowPlayingNotification", false), store("showNowPlayingNotification"))
       .property("staysActiveInBackground", stored("staysActiveInBackground", false), store("staysActiveInBackground"))
       .property("allowsExternalPlayback", stored("allowsExternalPlayback", false), store("allowsExternalPlayback"))

@@ -270,6 +270,11 @@ void VideoPlayer::store(const std::string &name, const folly::dynamic &value) {
   snapshot_.stored[name] = value;
 }
 
+void VideoPlayer::setKeepScreenOn(bool keep) {
+  store("keepScreenOnWhilePlaying", keep);
+  command([keep](MediaPlayer &media) { media.setKeepScreenOn(keep); });
+}
+
 const std::shared_ptr<MediaPlayer> &VideoPlayer::mediaPlayer() const {
   return player_;
 }

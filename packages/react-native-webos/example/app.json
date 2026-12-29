@@ -16,6 +16,14 @@
         }
       ],
       [
+        "../dist/linux/plugin.js",
+        {
+          "package": "org.rnwebos.example",
+          "title": "RN Linux Example",
+          "locales": ["en", "fr"]
+        }
+      ],
+      [
         "expo-video",
         {
           "supportsBackgroundPlayback": true

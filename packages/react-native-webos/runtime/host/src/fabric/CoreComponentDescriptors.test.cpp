@@ -31,7 +31,7 @@ class PreparedTextFlags final : public facebook::react::ReactNativeFeatureFlagsD
 
 constexpr LayoutConstraints kTwiceTheScreen{
     .minimumSize = {.width = 0, .height = 0},
-    .maximumSize = {.width = 2 * kLogicalScreenSize.width, .height = 2 * kLogicalScreenSize.height}};
+    .maximumSize = {.width = 2 * kDesignScreenSize.width, .height = 2 * kDesignScreenSize.height}};
 
 } // namespace
 
@@ -84,7 +84,7 @@ TEST_CASE("a Modal lays out at the logical screen's size from its first layout")
 
   const auto size = laidOutSize(components.create("ModalHostView", folly::dynamic::object()), kTwiceTheScreen);
 
-  CHECK(size == kLogicalScreenSize);
+  CHECK(size == kDesignScreenSize);
 }
 
 TEST_CASE("a masked view lays out as a plain view") {

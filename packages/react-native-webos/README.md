@@ -318,6 +318,8 @@ package of the example is 9.3 MB.
 
 - [The `rn-webos` CLI](docs/cli.md): every command and option, the config
   plugin's props, `expo start`, where builds land
+- [Steam Deck and Linux computers](docs/linux.md): the same app as one file for
+  a Steam Deck, with `rn-linux`
 - [The simulator](docs/simulator.md): a virtual TV on macOS, Linux or Windows
 - [The `webos` Node API](docs/webos-api.md): find TVs, install and launch from
   your own tools

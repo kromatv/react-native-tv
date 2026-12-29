@@ -19,7 +19,7 @@
 #include <cstddef>
 #include <format>
 
-#if RN_WEBOS_SIMULATOR
+#if RN_WEBOS_SIMULATOR && !RN_WEBOS_LINUX
 #include "SimulatorScreen.h"
 #endif
 
@@ -43,9 +43,23 @@ std::size_t resourceCacheLimit(PixelSize size) {
   return static_cast<std::size_t>(size.width) * static_cast<std::size_t>(size.height) * 12 * 4;
 }
 
+HostWindow *&openWindowOfApp() {
+  static HostWindow *window = nullptr;
+  return window;
+}
+
 HostWindowError sdlError(const char *what) {
   return HostWindowError(std::format("{}: {}", what, SDL_GetError()));
 }
+
+#if RN_WEBOS_LINUX
+// With no window manager nobody makes the window full screen, so it is asked for at that size.
+PixelSize displaySizeOr(PixelSize size) {
+  SDL_Rect bounds;
+  if (!SDL_GetDisplayBounds(SDL_GetPrimaryDisplay(), &bounds)) return size;
+  return {.width = bounds.w, .height = bounds.h};
+}
+#endif
 
 const char *glString(unsigned int name) {
   const auto *text = glGetString(name);
@@ -56,13 +70,14 @@ const char *glString(unsigned int name) {
 
 HostWindow::HostWindow(const std::string &title, PixelSize size, const std::string &shaderCacheDirectory)
     : shaderCache_(std::make_unique<ShaderCache>(shaderCacheDirectory)), size_(size) {
-#if RN_WEBOS_SIMULATOR
+#if RN_WEBOS_SIMULATOR && !RN_WEBOS_LINUX
   size_ = SimulatorScreen::sizeOr(size);
   simulator_ = std::make_unique<SimulatorScreen>(title, size_);
 #else
   openWindow(title);
 #endif
   createSurface();
+  openWindowOfApp() = this;
   log(LogLevel::Info,
       std::format(
           "Rendering with Skia on {} ({}), SDL {} driver, {}x{} at {:.2f} Hz",
@@ -88,6 +103,10 @@ void HostWindow::openWindow(const std::string &title) {
   // (docs/reference/webos-window-input.md).
   SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN;
   if (acbApi() != nullptr) flags |= SDL_WINDOW_TRANSPARENT;
+#if RN_WEBOS_LINUX
+  flags |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
+  size_ = displaySizeOr(size_);
+#endif
   for (const int version : kContextVersions) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, version);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
@@ -100,10 +119,15 @@ void HostWindow::openWindow(const std::string &title) {
   }
   if (window_ == nullptr || context_ == nullptr) throw sdlError("Cannot open an OpenGL ES window");
   SDL_GL_SetSwapInterval(1);
+#if RN_WEBOS_LINUX
+  // A window manager makes the window full screen in its own time.
+  SDL_SyncWindow(window_);
+#endif
   SDL_GetWindowSizeInPixels(window_, &size_.width, &size_.height);
 }
 
 HostWindow::~HostWindow() {
+  openWindowOfApp() = nullptr;
   surface_.reset();
   if (gpu_) gpu_->abandonContext();
   gpu_.reset();
@@ -121,6 +145,10 @@ void HostWindow::createSurface() {
   options.fAvoidStencilBuffers = true;
   gpu_ = GrDirectContexts::MakeGL(GrGLInterfaces::MakeEGL(), options);
   if (!gpu_) throw HostWindowError("Skia cannot use the window's OpenGL ES context");
+  wrapFramebuffer();
+}
+
+void HostWindow::wrapFramebuffer() {
   gpu_->setResourceCacheLimit(resourceCacheLimit(size_));
   const GrGLFramebufferInfo framebuffer{.fFBOID = 0, .fFormat = kRgba8};
   const auto target = GrBackendRenderTargets::MakeGL(size_.width, size_.height, 0, 0, framebuffer);
@@ -129,8 +157,23 @@ void HostWindow::createSurface() {
   if (!surface_) throw HostWindowError("Skia cannot draw into the window's framebuffer");
 }
 
+HostWindow *HostWindow::current() {
+  return openWindowOfApp();
+}
+
 PixelSize HostWindow::size() const {
   return size_;
+}
+
+bool HostWindow::followDisplay() {
+  if (window_ == nullptr) return false;
+  PixelSize size;
+  SDL_GetWindowSizeInPixels(window_, &size.width, &size.height);
+  if (size == size_ || size.width <= 0 || size.height <= 0) return false;
+  size_ = size;
+  surface_.reset();
+  wrapFramebuffer();
+  return true;
 }
 
 SkCanvas &HostWindow::canvas() {
@@ -187,7 +230,28 @@ bool HostWindow::isSimulatorShown() const {
 }
 
 SDL_Event HostWindow::inSurfacePixels(const SDL_Event &event) const {
-  return simulator_ ? simulator_->inScreenPixels(event) : event;
+  if (simulator_) return simulator_->inScreenPixels(event);
+  const float density = SDL_GetWindowPixelDensity(window_);
+  if (density <= 0 || density == 1) return event;
+  SDL_Event scaled = event;
+  switch (event.type) {
+    case SDL_EVENT_MOUSE_MOTION:
+      scaled.motion.x *= density;
+      scaled.motion.y *= density;
+      break;
+    case SDL_EVENT_MOUSE_BUTTON_DOWN:
+    case SDL_EVENT_MOUSE_BUTTON_UP:
+      scaled.button.x *= density;
+      scaled.button.y *= density;
+      break;
+    case SDL_EVENT_MOUSE_WHEEL:
+      scaled.wheel.mouse_x *= density;
+      scaled.wheel.mouse_y *= density;
+      break;
+    default:
+      break;
+  }
+  return scaled;
 }
 
 float HostWindow::refreshRate() const {

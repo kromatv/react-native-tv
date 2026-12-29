@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import { getDefaultConfig } from 'expo/metro-config';
+import { withLinux } from '../src/linux/metro.ts';
 import { withTV } from '../src/metro/with-tv.ts';
 
 const workspaceRoot = resolve(import.meta.dirname, '..');
@@ -11,4 +12,4 @@ config.resolver.nodeModulesPaths = [
 ];
 config.resolver.unstable_enableSymlinks = true;
 
-export default withTV(config);
+export default withLinux(withTV(config));

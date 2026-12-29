@@ -6,7 +6,7 @@ import {
   MISSING_SETTINGS,
   PLUGIN_WHERE,
   WEBOS_PLUGIN,
-  webosPluginProps,
+  pluginProps,
   type PluginMatcher,
 } from './webos-settings.ts';
 
@@ -33,11 +33,13 @@ const titleSchema = z
   .min(1)
   .max(MAX_TITLE_LENGTH, `expected ${MAX_TITLE_LENGTH} characters or fewer`);
 
-const localeSchema = z
+/** A locale an app's `Intl` formats in. */
+export const localeSchema = z
   .string()
   .regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, 'expected a BCP 47 language tag such as fr or pt-BR');
 
-const pngPathSchema = z.string().regex(/\.png$/i, 'expected the path of a PNG');
+/** The path of a picture in the app. */
+export const pngPathSchema = z.string().regex(/\.png$/i, 'expected the path of a PNG');
 
 /** The webOS settings: the config plugin's props. */
 export const webosSettingsSchema = z
@@ -119,7 +121,7 @@ export function resolveWebOSConfig(
 ): WebOSAppConfig {
   const base = expoConfigSchema.safeParse(expo);
   if (!base.success) throw configError(formatIssues(base.error, 'expo'));
-  const props = webosPluginProps(base.data.plugins, isWebOSPlugin);
+  const props = pluginProps(base.data.plugins, isWebOSPlugin);
   if (props === undefined) throw configError(MISSING_SETTINGS);
   const webos = webosSettingsSchema.safeParse(props);
   if (!webos.success) throw configError(formatIssues(webos.error, PLUGIN_WHERE));

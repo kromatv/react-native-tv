@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { UPSTREAM_TRANSFORMER_ENV } from './webos-babel-transformer-env.ts';
 import { LIST_FOCUS_GUIDE_STYLE_MODULE } from './webos-list-focus-guide.ts';
+import { LINUX_PLATFORM, withRuntimePlatform } from './runtime-platform.ts';
 import { withWebOS, type MetroConfigLike } from './with-webos.ts';
 
 const projectRoot = fileURLToPath(new URL('../../example/', import.meta.url));
@@ -66,6 +67,48 @@ describe('withWebOS, resolving React Native for webos', () => {
     const resolved = resolve?.({ resolveRequest, originModulePath: '/app/index.js' }, 'x', 'ios');
 
     expect(resolved).toEqual({ type: 'sourceFile', filePath: original });
+  });
+});
+
+describe('withRuntimePlatform for Linux, beside withWebOS', () => {
+  const reactNativeDir = dirname(
+    createRequire(join(projectRoot, 'package.json')).resolve('react-native/package.json'),
+  );
+  const overrideFile = (path: string) =>
+    fileURLToPath(new URL(`../../react-native-overrides/Libraries/${path}`, import.meta.url));
+  const resolveRequest = (_context: unknown, name: string, _platform: string | null) =>
+    ({ type: 'sourceFile', filePath: join(reactNativeDir, 'Libraries', name) }) as const;
+  const app: MetroConfigLike = { projectRoot, resolver: { resolveRequest } };
+  const config = withRuntimePlatform(withWebOS(app), LINUX_PLATFORM);
+  const resolve = (name: string, platform: string) =>
+    config.resolver?.resolveRequest?.(
+      { resolveRequest, originModulePath: '/app/index.js' },
+      name,
+      platform,
+    );
+
+  it('adds both platforms to those Metro knows', () => {
+    expect(config.resolver?.platforms).toEqual(['ios', 'android', 'webos', 'linux']);
+  });
+
+  it('gives each platform its own Platform', () => {
+    const file = join('Utilities', 'Platform.android.js');
+
+    expect(resolve(file, 'linux')).toEqual({
+      type: 'sourceFile',
+      filePath: overrideFile('Utilities/Platform.linux.ts'),
+    });
+    expect(resolve(file, 'webos')).toEqual({
+      type: 'sourceFile',
+      filePath: overrideFile('Utilities/Platform.webos.ts'),
+    });
+  });
+
+  it('replaces for Linux what the runtime they share replaces', () => {
+    expect(resolve(join('Alert', 'Alert.js'), 'linux')).toEqual({
+      type: 'sourceFile',
+      filePath: overrideFile('Alert/Alert.webos.ts'),
+    });
   });
 });
 

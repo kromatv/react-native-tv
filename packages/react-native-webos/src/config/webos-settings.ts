@@ -13,7 +13,7 @@ const entrySchema = z.union([z.string(), z.tuple([z.string()]).rest(z.unknown())
 const pluginsSchema = z.array(z.unknown());
 
 /** The props given to this package's config plugin, or undefined when it has none or is not listed. */
-export function webosPluginProps(plugins: unknown, isWebOSPlugin: PluginMatcher): unknown {
+export function pluginProps(plugins: unknown, isWebOSPlugin: PluginMatcher): unknown {
   const entries = pluginsSchema.safeParse(plugins);
   if (!entries.success) return undefined;
   for (const entry of entries.data) {

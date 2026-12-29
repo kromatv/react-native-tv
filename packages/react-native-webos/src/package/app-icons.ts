@@ -15,16 +15,23 @@ const SPLASH_HEIGHT = 1080;
 const DEFAULT_ICON_COLOR = [38, 41, 48, 255] as const;
 const ICON_HINT =
   'Fix expo.icon, or the icon prop of the @kromatv/react-native-webos plugin, in app.json.';
+const APP_ICON = { what: 'app icon', hint: ICON_HINT };
 const SPLASH_HINT = 'Fix the splash prop of the @kromatv/react-native-webos plugin in app.json.';
 
-async function readPng<Value>(
-  app: AppProject,
+/** What a picture of an app is for, as an error about it says. */
+export interface PictureUse {
+  readonly what: string;
+  readonly hint: string;
+}
+
+/** Reads the PNG at `path` in the app at `root` with `read`; an error says which picture it is. */
+export async function readPng<Value>(
+  root: string,
   path: string,
-  what: string,
-  hint: string,
+  { what, hint }: PictureUse,
   read: (file: Buffer) => Value,
 ): Promise<Value> {
-  const file = resolve(app.root, path);
+  const file = resolve(root, path);
   if (!existsSync(file)) throw new FixableError(`The ${what} ${path} does not exist`, hint);
   try {
     return read(await readFile(file));
@@ -47,7 +54,7 @@ function plainIcon(): RgbaImage {
 export async function writeAppIcons(app: AppProject, dir: string): Promise<void> {
   const { icon } = app.config;
   const source =
-    icon === undefined ? plainIcon() : await readPng(app, icon, 'app icon', ICON_HINT, decodePng);
+    icon === undefined ? plainIcon() : await readPng(app.root, icon, APP_ICON, decodePng);
   await writeFile(join(dir, ICON_FILE), encodePng(fitImage(source, ICON_SIZE, ICON_SIZE)));
   await writeFile(
     join(dir, LARGE_ICON_FILE),
@@ -62,7 +69,12 @@ export async function writeAppIcons(app: AppProject, dir: string): Promise<void>
 export async function writeSplash(app: AppProject, dir: string): Promise<boolean> {
   const { splash } = app.config;
   if (splash === undefined) return false;
-  const size = await readPng(app, splash, 'splash image', SPLASH_HINT, pngSize);
+  const size = await readPng(
+    app.root,
+    splash,
+    { what: 'splash image', hint: SPLASH_HINT },
+    pngSize,
+  );
   if (size.width !== SPLASH_WIDTH || size.height !== SPLASH_HEIGHT) {
     throw new FixableError(
       `The splash image ${splash} is ${size.width}x${size.height}, and a webOS TV takes ${SPLASH_WIDTH}x${SPLASH_HEIGHT}`,

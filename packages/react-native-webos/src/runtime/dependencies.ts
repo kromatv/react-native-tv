@@ -10,12 +10,17 @@ const pinSchema = z.object({
 
 const dependenciesSchema = z.record(z.string(), pinSchema);
 
-type PinnedDependency = z.infer<typeof pinSchema>;
+/** One release of a dependency, and the digest of its archive. */
+export type PinnedDependency = z.infer<typeof pinSchema>;
+
+/** The pins `file` holds, by the name of what each pins. */
+export function pinsIn(file: string): Readonly<Record<string, PinnedDependency>> {
+  return dependenciesSchema.parse(JSON.parse(readFileSync(file, 'utf8')));
+}
 
 /** The pin for one dependency in `runtime/dependencies.json`, which CMake reads too. */
 export function pinnedDependency(name: string): PinnedDependency {
-  const pins = dependenciesSchema.parse(JSON.parse(readFileSync(DEPENDENCIES_FILE, 'utf8')));
-  const pin = pins[name];
+  const pin = pinsIn(DEPENDENCIES_FILE)[name];
   if (pin === undefined) throw new Error(`${DEPENDENCIES_FILE} pins no ${name}`);
   return pin;
 }

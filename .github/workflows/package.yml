@@ -35,6 +35,10 @@ on:
         description: Compile the native runtime for a TV, as an app's package has it.
         type: boolean
         default: false
+      linux:
+        description: Build the example app for a Linux computer, and start it.
+        type: boolean
+        default: false
       packed:
         description: Run the package's check:packed script.
         type: boolean
@@ -337,6 +341,75 @@ jobs:
             .ccache
             ~/.cache/${{ inputs.package }}/downloads
           key: ${{ steps.tv-cache.outputs.cache-primary-key }}
+
+  linux:
+    name: Linux app (x86-64)
+    if: inputs.native && inputs.linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 700M
+    defaults:
+      run:
+        working-directory: packages/${{ inputs.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+      - run: bun install --frozen-lockfile
+        working-directory: .
+      - run: bun run build
+      - name: Install the build tools
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            clang lld llvm cmake ninja-build make patch meson nasm pkg-config ccache git python3 python3-jinja2 xz-utils bzip2 squashfs-tools \
+            libegl-dev libgles-dev zlib1g-dev libicu-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev \
+            libxfixes-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libudev-dev \
+            libdbus-1-dev hwdata libva-dev libdrm-dev libgbm-dev libpulse-dev libvulkan-dev \
+            xvfb libgl1-mesa-dri libegl-mesa0 imagemagick
+          clang --version
+      - id: linux-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .ccache
+            ~/.cache/${{ inputs.package }}/downloads
+            ~/.cache/${{ inputs.package }}/mpv
+          key: linux-${{ inputs.package }}-${{ github.event.pull_request.number || 'main' }}-${{ github.sha }}
+          restore-keys: |
+            linux-${{ inputs.package }}-${{ github.event.pull_request.number || 'main' }}-
+            linux-${{ inputs.package }}-main-
+      - run: ccache --zero-stats
+      - name: Package the example
+        run: |
+          bun src/linux/main.ts package --project example
+          ls -l example/linux/release
+      - name: Start it, and look at its screen
+        run: scripts/check-linux-app.sh example/linux/release/*.AppImage "$RUNNER_TEMP/example.png"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-screenshot-${{ inputs.package }}
+          path: ${{ runner.temp }}/example.png
+          if-no-files-found: warn
+          retention-days: 7
+      - run: ccache --show-stats
+      - if: ${{ !cancelled() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .ccache
+            ~/.cache/${{ inputs.package }}/downloads
+            ~/.cache/${{ inputs.package }}/mpv
+          key: ${{ steps.linux-cache.outputs.cache-primary-key }}
 
   sonar:
     name: SonarCloud

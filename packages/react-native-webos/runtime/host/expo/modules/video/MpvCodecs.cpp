@@ -22,8 +22,12 @@ bool isRefused(std::string_view codec) {
   });
 }
 
-bool isDeepH264(std::string_view codec, std::string_view pixels) {
+bool isDeepH264([[maybe_unused]] std::string_view codec, [[maybe_unused]] std::string_view pixels) {
+#if RN_WEBOS_LINUX
+  return false;
+#else
   return codec == "h264" && pixels.find("p10") != std::string_view::npos;
+#endif
 }
 
 } // namespace

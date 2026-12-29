@@ -26,7 +26,7 @@ describe('the webOS Babel transformer', () => {
       options: { platform: 'webos' },
       plugins: [
         'metro-plugin',
-        webosPlatformSelectPlugin,
+        [webosPlatformSelectPlugin, { platform: 'webos' }],
         webosAndroidBranchPlugin,
         webosListFocusGuidePlugin,
       ],
@@ -40,13 +40,13 @@ describe('the webOS Babel transformer', () => {
   });
 
   it('extends the app transformer cache key', () => {
-    expect(transformer.getCacheKey()).toBe('upstream-key$rn-webos-transform-5$');
+    expect(transformer.getCacheKey()).toBe('upstream-key$rn-webos-transform-6$');
   });
 
   it('keys the cache by the locales a bundle carries Intl data for', () => {
     process.env[INTL_LOCALES_ENV] = 'en,fr';
 
-    expect(transformer.getCacheKey()).toBe('upstream-key$rn-webos-transform-5$en,fr');
+    expect(transformer.getCacheKey()).toBe('upstream-key$rn-webos-transform-6$en,fr');
 
     delete process.env[INTL_LOCALES_ENV];
   });

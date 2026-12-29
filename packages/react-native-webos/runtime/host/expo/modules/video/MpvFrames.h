@@ -1,8 +1,7 @@
 #pragma once
 
 #include "MpvLibrary.h"
-
-#include "views/PixelGeometry.h"
+#include "MpvPictures.h"
 
 #include "include/core/SkImage.h"
 #include "include/core/SkRefCnt.h"
@@ -20,21 +19,19 @@ namespace rnwebos::expo {
 /// since that takes milliseconds the main thread needs, and hands it over on
 /// the main thread. A frame the main thread had no time to take is replaced by
 /// the next one. Made, resized and destroyed on the main thread.
-class MpvFrames final {
+class MpvFrames final : public MpvPictures {
  public:
   using Handler = std::function<void(sk_sp<SkImage> picture)>;
 
   /// The frames of `player`, or null when libmpv refuses to draw them. It has
   /// to be destroyed before `player` is.
   static std::unique_ptr<MpvFrames> of(const mpv::Api &api, mpv::Handle *player, Handler handler);
-  ~MpvFrames();
+  ~MpvFrames() override;
 
   MpvFrames(const MpvFrames &) = delete;
   MpvFrames &operator=(const MpvFrames &) = delete;
 
-  /// The size of the pictures, and draws the current one again. Nothing is
-  /// drawn at an empty size, which is the first one and forgets that picture.
-  void setSize(PixelSize size);
+  void setSize(PixelSize size) override;
 
  private:
   MpvFrames(const mpv::Api &api, mpv::RenderContext *context, Handler handler);

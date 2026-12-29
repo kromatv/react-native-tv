@@ -3,6 +3,8 @@
 #include "PlayerBackends.h"
 #include "PlayerLog.h"
 
+#include "platform/ScreenHold.h"
+
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -206,9 +208,24 @@ void MediaPlayer::setPlaying(bool playing) {
   timeline_.position = position();
   timeline_.positionAt = Clock::now();
   playing_ = playing;
+  holdScreenWhilePlaying();
   reportProgress(false);
   if (auto observer = observer_.lock()) observer->playerPlayingChanged(playing);
   notifyFirstFrame();
+}
+
+void MediaPlayer::setKeepScreenOn(bool keep) {
+  settings_.keepScreenOn = keep;
+  holdScreenWhilePlaying();
+}
+
+void MediaPlayer::holdScreenWhilePlaying() const {
+  const auto reason = std::format("video {}", number_);
+  if (playing_ && settings_.keepScreenOn) {
+    holdScreen(reason);
+  } else {
+    releaseScreen(reason);
+  }
 }
 
 void MediaPlayer::release() {
@@ -219,6 +236,8 @@ void MediaPlayer::release() {
   backend_->unload();
   backend_->plane().hide();
   backend_.reset();
+  playing_ = false;
+  holdScreenWhilePlaying();
   PipelineClaims::shared().drop(*this);
   playerLog(number_, "released");
   notifyDisplayChange();

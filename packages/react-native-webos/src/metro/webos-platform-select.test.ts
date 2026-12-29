@@ -13,8 +13,8 @@ const select = (properties: object[], object = 'Platform') => ({
   arguments: [{ type: 'ObjectExpression', properties }],
 });
 
-function run(node: ReturnType<typeof select>) {
-  webosPlatformSelectPlugin({ types: { identifier } }).visitor.CallExpression({ node });
+function run(node: ReturnType<typeof select>, opts?: { platform: string }) {
+  webosPlatformSelectPlugin({ types: { identifier } }).visitor.CallExpression({ node }, { opts });
   return node.arguments[0]?.properties.map(
     (member) => (member as { key?: { name: string } }).key?.name,
   );
@@ -25,6 +25,19 @@ describe('webosPlatformSelectPlugin', () => {
     expect(
       run(select([property('ios', 1), property('android', 2), property('default', 3)])),
     ).toEqual(['ios', 'webos', 'default']);
+  });
+
+  it('turns the android entry into the one of the platform its options name', () => {
+    const linux = { platform: 'linux' };
+
+    expect(run(select([property('webos', 1), property('android', 2)]), linux)).toEqual([
+      'webos',
+      'linux',
+    ]);
+    expect(run(select([property('linux', 1), property('android', 2)]), linux)).toEqual([
+      'linux',
+      'android',
+    ]);
   });
 
   it('keeps a webos entry the app wrote', () => {

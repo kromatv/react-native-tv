@@ -13,6 +13,7 @@
 #include "modules/TurboModuleProvider.h"
 #include "modules/dialog/AlertDialog.h"
 #include "platform/AppRegistration.h"
+#include "platform/ComputerSession.h"
 #include "platform/HostWindow.h"
 #include "platform/LaunchParameters.h"
 #include "platform/ScreenSaver.h"
@@ -92,6 +93,7 @@ class ReactHost final {
   void loadBundle();
   void startSurface();
   void emitDeviceEvent(const std::string &eventName, folly::dynamic payload);
+  void followDisplay();
   void onRemoteEvent(const RemoteEvent &event);
   static void reportFatalError(const std::weak_ptr<ReactHost *> &weakHost, ErrorReport report);
   void showFatalError(const ErrorReport &report);
@@ -107,6 +109,11 @@ class ReactHost final {
     std::unique_ptr<KeyboardFocus> keyboardFocus;
     std::unique_ptr<RemotePresses> remotePresses;
     std::unique_ptr<PointerInput> pointerInput;
+#if RN_WEBOS_LINUX
+    std::unique_ptr<ComputerSession> computer;
+#endif
+
+    void releaseKeys() const;
   };
 
   struct Overlays {
