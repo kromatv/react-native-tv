@@ -4,12 +4,12 @@ import { fileURLToPath } from 'node:url';
 /** The module the webOS Babel transformer fills with a bundle's Intl polyfills and locale data. */
 export const INTL_LOCALE_DATA_MODULE = 'react-native-overrides/intl/locale-data.ts';
 
-/** The services FormatJS adds on top of Hermes' own Intl, each after those it needs. */
-export const INTL_POLYFILLS = [
-  '@formatjs/intl-pluralrules',
-  '@formatjs/intl-numberformat',
-  '@formatjs/intl-relativetimeformat',
-] as const;
+/** The services FormatJS adds on top of Hermes' own Intl, and the package of each. */
+export const INTL_POLYFILLS = {
+  PluralRules: '@formatjs/intl-pluralrules',
+  NumberFormat: '@formatjs/intl-numberformat',
+  RelativeTimeFormat: '@formatjs/intl-relativetimeformat',
+} as const;
 
 /** The default when an app names no locales. */
 export const DEFAULT_INTL_LOCALES = ['en'] as const;
@@ -45,23 +45,31 @@ function dataLocales(polyfill: string, locales: readonly string[]): string[] {
   return [...new Set(locales.map((locale) => intlDataLocale(polyfill, locale) ?? locale))];
 }
 
+function serviceSource([name, polyfill]: readonly [string, string], locales: string[]): string[] {
+  return [
+    `  addIntlService('${name}', () => {`,
+    `    require('${polyfill}/polyfill-force.js');`,
+    ...dataLocales(polyfill, locales).map(
+      (locale) => `    require('${polyfill}/locale-data/${locale}.js');`,
+    ),
+    '  });',
+  ];
+}
+
 /**
  * The source of {@link INTL_LOCALE_DATA_MODULE} for `locales`: each polyfill
- * and its data for every locale, then the device's locale as their default.
- * A runtime built without Intl skips it all. Empty for no locales.
+ * and its data for every locale, loaded the first time the app reads the
+ * service, with the device's locale as its default. A runtime built without
+ * Intl skips it all. Empty for no locales.
  */
 export function intlLocaleDataSource(locales: readonly string[]): string {
   if (locales.length === 0) return 'export {};\n';
-  const requires = INTL_POLYFILLS.flatMap((polyfill) => [
-    `  require('${polyfill}/polyfill-force.js');`,
-    ...dataLocales(polyfill, locales).map(
-      (locale) => `  require('${polyfill}/locale-data/${locale}.js');`,
-    ),
-  ]);
   return [
     "if (typeof Intl === 'object') {",
-    ...requires,
-    "  require('./prefer-device-locale').preferDeviceLocale();",
+    "  const { addIntlService, addNumberLocaleString } = require('./intl-service');",
+    ...Object.entries(INTL_POLYFILLS).flatMap((service) => serviceSource(service, [...locales])),
+    '  addNumberLocaleString(Number.prototype);',
+    "  if (typeof BigInt === 'function') addNumberLocaleString(BigInt.prototype);",
     '}',
     'export {};',
     '',
@@ -71,6 +79,8 @@ export function intlLocaleDataSource(locales: readonly string[]): string {
 /** The locales of `locales` some polyfill has no data for, theirs or their language's. */
 export function localesWithoutIntlData(locales: readonly string[]): string[] {
   return locales.filter((locale) =>
-    INTL_POLYFILLS.some((polyfill) => intlDataLocale(polyfill, locale) === undefined),
+    Object.values(INTL_POLYFILLS).some(
+      (polyfill) => intlDataLocale(polyfill, locale) === undefined,
+    ),
   );
 }
