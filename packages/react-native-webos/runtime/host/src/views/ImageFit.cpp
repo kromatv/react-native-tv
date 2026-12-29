@@ -39,9 +39,14 @@ float wholePixels(float length) {
   return std::max(1.0f, std::round(length));
 }
 
+float placed(const EdgeDistance &distance, float room, float naturalScale) {
+  return static_cast<float>(std::floor(distance.offset(room, naturalScale)));
+}
+
 } // namespace
 
-ImagePlacement placeImage(ImageFit fit, const PixelRect &box, PixelSize image, float naturalScale) {
+ImagePlacement placeImage(
+    ImageFit fit, const PixelRect &box, PixelSize image, float naturalScale, const ImagePosition &position) {
   const auto boxRect = SkRect::MakeXYWH(
       static_cast<float>(box.x), static_cast<float>(box.y), static_cast<float>(box.width), static_cast<float>(box.height));
   const auto whole = SkRect::MakeWH(static_cast<float>(image.width), static_cast<float>(image.height));
@@ -52,10 +57,10 @@ ImagePlacement placeImage(ImageFit fit, const PixelRect &box, PixelSize image, f
   const auto width = wholePixels(whole.width() * scale.x);
   const auto height = wholePixels(whole.height() * scale.y);
   if (fit == ImageFit::Repeat) return {.destination = boxRect, .source = whole, .tile = {width, height}};
-  // Centered on whole pixels, then cut to the box: what falls outside is not
+  // Placed on whole pixels, then cut to the box: what falls outside is not
   // painted, so a view needs no clip to keep a covering image inside.
-  const auto left = boxRect.left() + std::floor((boxRect.width() - width) / 2);
-  const auto top = boxRect.top() + std::floor((boxRect.height() - height) / 2);
+  const auto left = boxRect.left() + placed(position.x, boxRect.width() - width, naturalScale);
+  const auto top = boxRect.top() + placed(position.y, boxRect.height() - height, naturalScale);
   const auto drawn = SkRect::MakeXYWH(left, top, width, height);
   auto destination = drawn;
   if (!destination.intersect(boxRect)) return {.destination = SkRect::MakeEmpty(), .source = whole, .tile = {}};

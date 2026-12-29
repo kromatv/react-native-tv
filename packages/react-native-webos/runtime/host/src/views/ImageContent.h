@@ -27,6 +27,8 @@ class ImageContent final {
 
   void setFit(ImageFit fit);
   ImageFit fit() const;
+  /// Where the image stands in its box: centered until told.
+  void setPosition(const ImagePosition &position);
   /// Paints every pixel in `color`, keeping the image's alpha, or stops with no color.
   void setTint(std::optional<SkColor4f> color);
   /// The box the image is fitted in, in the view's pixels, and how many of
@@ -41,6 +43,7 @@ class ImageContent final {
   sk_sp<SkImage> image_;
   PixelSize size_;
   ImageFit fit_{ImageFit::Cover};
+  ImagePosition position_;
   PixelRect box_;
   float naturalScale_{1};
   ImagePlacement placement_{};
