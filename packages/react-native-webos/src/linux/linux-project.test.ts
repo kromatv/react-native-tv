@@ -1,13 +1,24 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { PACKAGE_ROOT } from '../package-paths.ts';
-import { resolveLinuxConfig } from './linux-project.ts';
+import { loadLinuxProject, resolveLinuxConfig } from './linux-project.ts';
 import { LINUX_PLUGIN } from './linux-settings.ts';
 import withReactNativeLinux from './plugin.ts';
 
 const settings = (linux: unknown, name = LINUX_PLUGIN) => ({
   name: 'Demo',
   plugins: ['expo-font', [name, linux]],
+});
+
+describe('loadLinuxProject', () => {
+  it('reads an Expo app and where its Linux app is built', () => {
+    const root = join(PACKAGE_ROOT, 'example');
+
+    const app = loadLinuxProject(root);
+
+    expect(app).toMatchObject({ root, linuxDir: join(root, 'linux') });
+    expect(app.config.packageId).not.toBe('');
+  });
 });
 
 describe('resolveLinuxConfig', () => {

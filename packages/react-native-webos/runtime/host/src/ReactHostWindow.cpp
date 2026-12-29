@@ -28,6 +28,12 @@ std::string windowTitle(const std::string &appKey) {
   return name != nullptr ? name : appKey;
 }
 
+void followRefreshRate(const HostWindow &window) {
+  if (const auto rate = window.refreshRate(); rate > 0) {
+    MainLoop::get().setFramePeriod(std::chrono::nanoseconds(static_cast<std::int64_t>(1e9 / rate)));
+  }
+}
+
 } // namespace
 
 void ReactHost::createWindow() {
@@ -37,7 +43,7 @@ void ReactHost::createWindow() {
   device_.screenWidth = size.width;
   device_.screenHeight = size.height;
   setCurrentLogicalScreen(sizeOf(device_));
-  followRefreshRate();
+  followRefreshRate(*window_);
   scene_ = std::make_unique<Scene>(*window_);
   input_.keyboardFocus = std::make_unique<KeyboardFocus>(*scene_);
   textMeasurer_ = std::make_shared<SkiaTextMeasurer>(pointScaleFactor(sizeOf(device_)));
@@ -45,14 +51,8 @@ void ReactHost::createWindow() {
   overlays_.alertDialog = std::make_unique<AlertDialog>(*scene_);
 }
 
-void ReactHost::followRefreshRate() const {
-  if (const auto rate = window_->refreshRate(); rate > 0) {
-    MainLoop::get().setFramePeriod(std::chrono::nanoseconds(static_cast<std::int64_t>(1e9 / rate)));
-  }
-}
-
 void ReactHost::followDisplay() {
-  followRefreshRate();
+  followRefreshRate(*window_);
   if (!window_->followDisplay()) return;
   const auto size = window_->size();
   log(LogLevel::Info, std::format("The window is now {}x{}", size.width, size.height));
@@ -81,44 +81,18 @@ void ReactHost::showSimulator(bool shown) {
   scene_->invalidate();
 }
 
-void ReactHost::openHandheldInput() {
+void ReactHost::Input::releaseKeys() const {
 #if RN_WEBOS_LINUX
-  input_.pointerInput->scrollByDragging();
-  input_.idleCursor = std::make_unique<IdleCursor>([this] { input_.pointerInput->pointerLeft(); });
-  input_.gamepadInput = std::make_unique<GamepadInput>([this](const SDL_KeyboardEvent &key) {
-    if (key.down) {
-      input_.remotePresses->keyDown(key);
-    } else {
-      input_.remotePresses->keyUp(key);
-    }
-  });
+  computer->releaseKeys();
 #endif
-}
-
-void ReactHost::watchPower() {
-#if RN_WEBOS_LINUX
-  tv_.gameModeAwake = GameModeAwake::ofThisSession();
-  tv_.suspendWatch = std::make_unique<SuspendWatch>([this] {
-    log(LogLevel::Info, "The computer slept");
-    pause();
-    resume();
-  });
-#endif
-}
-
-void ReactHost::releaseKeys() {
-#if RN_WEBOS_LINUX
-  input_.gamepadInput->releaseAll();
-#endif
-  input_.remotePresses->releaseAll();
-  input_.pointerInput->pointerLeft();
-  input_.keyboardFocus->releaseKeys();
+  remotePresses->releaseAll();
+  pointerInput->pointerLeft();
+  keyboardFocus->releaseKeys();
 }
 
 void ReactHost::handleEvent(const SDL_Event &event) {
 #if RN_WEBOS_LINUX
-  input_.idleCursor->handleEvent(event);
-  if (input_.gamepadInput->handleEvent(event)) return;
+  if (input_.computer->handleEvent(event)) return;
 #endif
   if (!overlays_.errorScreen->isShown() && input_.pointerInput->handleEvent(event)) return;
   switch (event.type) {
@@ -151,11 +125,11 @@ void ReactHost::handleEvent(const SDL_Event &event) {
       resume();
       return;
     case SDL_EVENT_WINDOW_FOCUS_LOST:
-      releaseKeys();
+      input_.releaseKeys();
       return;
     case SDL_EVENT_WINDOW_FOCUS_GAINED:
 #if RN_WEBOS_LINUX
-      input_.gamepadInput->wake();
+      input_.computer->focused();
 #endif
       return;
     case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:

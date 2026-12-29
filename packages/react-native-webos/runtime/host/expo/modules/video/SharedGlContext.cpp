@@ -40,7 +40,7 @@ std::unique_ptr<SharedGlContext> SharedGlContext::ofThisThread() {
   constexpr std::array<EGLint, 3> kVersion{EGL_CONTEXT_CLIENT_VERSION, 3, EGL_NONE};
   const auto context = eglCreateContext(display, configOf(display, window), window, kVersion.data());
   if (context == EGL_NO_CONTEXT) return nullptr;
-  return std::unique_ptr<SharedGlContext>(new SharedGlContext(display, context));
+  return std::make_unique<SharedGlContext>(display, context);
 }
 
 SharedGlContext::SharedGlContext(EGLDisplay display, EGLContext context)

@@ -3,9 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { captureProcessOutput } from '../fakes.fixtures.ts';
-import { packageCommand, runCommand } from './commands.ts';
+import { buildRuntimeCommand, packageCommand, runCommand } from './commands.ts';
 import { fakeLinuxApp } from './linux-app.fixtures.ts';
 import { loadLinuxProject } from './linux-project.ts';
+import { linuxRuntimeSteps } from './linux-runtime.ts';
 import { linuxAppSteps, linuxPackageSteps } from './package-steps.ts';
 import { writeProgram } from './steam.fixtures.ts';
 
@@ -13,6 +14,7 @@ vi.mock('./linux-project.ts', async (original) => ({
   ...(await original<typeof import('./linux-project.ts')>()),
   loadLinuxProject: vi.fn(),
 }));
+vi.mock('./linux-runtime.ts', () => ({ linuxRuntimeSteps: vi.fn() }));
 vi.mock('./package-steps.ts', () => ({ linuxAppSteps: vi.fn(), linuxPackageSteps: vi.fn() }));
 
 let root: string;
@@ -26,6 +28,18 @@ beforeEach(() => {
 afterEach(() => {
   rmSync(root, { recursive: true, force: true });
   vi.restoreAllMocks();
+});
+
+describe('rn-linux build-runtime', () => {
+  it('compiles the runtime of the project it is given and says where it is', async () => {
+    const output = captureProcessOutput();
+    vi.mocked(linuxRuntimeSteps).mockResolvedValue('/cache/react-native-webos');
+
+    await buildRuntimeCommand.run(['--project', 'app'], { cwd: root });
+
+    expect(loadLinuxProject).toHaveBeenCalledWith(join(root, 'app'));
+    expect(output.stdout()).toContain('/cache/react-native-webos');
+  });
 });
 
 describe('rn-linux package', () => {

@@ -66,8 +66,13 @@ void ReactHost::start(const LaunchParameters &launch) {
   input_.pointerInput = std::make_unique<PointerInput>(*scene_, [this](facebook::react::Tag tag) {
     return presenter_ ? presenter_->mountingManager().findView(tag) : nullptr;
   });
-  openHandheldInput();
-  watchPower();
+#if RN_WEBOS_LINUX
+  input_.computer = std::make_unique<ComputerSession>(*input_.remotePresses, *input_.pointerInput, [this] {
+    log(LogLevel::Info, "The computer slept");
+    pause();
+    resume();
+  });
+#endif
   MainLoop::get().setEventHandler([this](const SDL_Event &event) { handleEvent(window_->inSurfacePixels(event)); });
   startSurface();
 #if RN_WEBOS_SIMULATOR
@@ -108,17 +113,12 @@ void ReactHost::stop() {
   diagnostics_.perfMonitor.reset();
   tv_.registration.reset();
   tv_.screenSaver.reset();
-#if RN_WEBOS_LINUX
-  tv_.gameModeAwake.reset();
-  tv_.suspendWatch.reset();
-#endif
 #if RN_WEBOS_SIMULATOR
   diagnostics_.simulatorControl.reset();
 #endif
   MainLoop::get().setEventHandler(nullptr);
 #if RN_WEBOS_LINUX
-  input_.gamepadInput.reset();
-  input_.idleCursor.reset();
+  input_.computer.reset();
 #endif
   input_.pointerInput.reset();
   input_.remotePresses.reset();
@@ -151,7 +151,7 @@ void ReactHost::startPerfMonitor() {
 void ReactHost::reload() {
   log(LogLevel::Info, "Reloading " + config_.appKey);
   diagnostics_.perfMonitor.reset();
-  releaseKeys();
+  input_.releaseKeys();
   closeMainThreadSync();
   instanceGate_->close();
   stopReactNative();
@@ -189,7 +189,7 @@ void ReactHost::setActive(bool isActive) {
 }
 
 void ReactHost::pause() {
-  releaseKeys();
+  input_.releaseKeys();
   pauseMediaSessionsForBackground();
   setActive(false);
   releaseMemory();

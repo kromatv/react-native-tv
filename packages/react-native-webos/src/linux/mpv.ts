@@ -23,7 +23,7 @@ const TLS_PIN = 'mbedtls';
 
 function recipeKey(): string {
   const hash = createHash('sha256').update(JSON.stringify(pinnedDependency(TLS_PIN)));
-  for (const name of readdirSync(RECIPE_DIR).sort()) {
+  for (const name of readdirSync(RECIPE_DIR).sort((a, b) => a.localeCompare(b))) {
     hash.update(`\0${name}\0`).update(readFileSync(join(RECIPE_DIR, name)));
   }
   return hash.digest('hex').slice(0, 12);

@@ -24,7 +24,7 @@ std::chrono::nanoseconds SuspendWatch::timeAsleep() {
 }
 
 SuspendWatch::SuspendWatch(std::function<void()> woke, Clock asleep)
-    : woke_(std::move(woke)), asleep_(asleep), seen_(asleep()) {
+    : woke_(std::move(woke)), asleep_(std::move(asleep)), seen_(asleep_()) {
   watch();
 }
 

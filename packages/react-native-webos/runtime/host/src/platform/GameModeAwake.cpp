@@ -27,10 +27,12 @@ std::string socketOfSession() {
 
 std::unique_ptr<GameModeAwake> GameModeAwake::ofThisSession() {
   auto socket = socketOfSession();
-  return socket.empty() ? nullptr : std::unique_ptr<GameModeAwake>(new GameModeAwake(std::move(socket)));
+  if (socket.empty()) return nullptr;
+  return std::make_unique<GameModeAwake>(std::move(socket), kPeriod, emulateActivity);
 }
 
-GameModeAwake::GameModeAwake(std::string socket) : socket_(std::move(socket)), thread_([this] { run(); }) {
+GameModeAwake::GameModeAwake(std::string socket, std::chrono::milliseconds period, Act act)
+    : socket_(std::move(socket)), period_(period), act_(std::move(act)), thread_([this] { run(); }) {
   check();
 }
 
@@ -44,7 +46,7 @@ GameModeAwake::~GameModeAwake() {
 }
 
 void GameModeAwake::check() {
-  timer_ = MainLoop::get().addTimer(kPeriod, [this] { check(); });
+  timer_ = MainLoop::get().addTimer(period_, [this] { check(); });
   if (SDL_ScreenSaverEnabled() || SDL_GetKeyboardFocus() == nullptr) return;
   {
     const std::scoped_lock lock(mutex_);
@@ -62,7 +64,7 @@ void GameModeAwake::run() {
     if (closing_) return;
     due_ = false;
     lock.unlock();
-    const bool works = emulateActivity(socket_);
+    const bool works = act_(socket_);
     if (!works && std::exchange(worked, works)) {
       log(LogLevel::Warning, "The screen may dim during a film: the compositor takes no emulated input");
     }

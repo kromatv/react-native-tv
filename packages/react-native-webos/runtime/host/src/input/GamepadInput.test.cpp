@@ -35,6 +35,44 @@ struct Pad {
   GamepadInput input{[this](const SDL_KeyboardEvent &key) { keys.emplace_back(key.scancode, key.down); }};
 };
 
+/// A controller SDL makes up, plugged in while the app runs.
+struct PluggedPad : Pad {
+  PluggedPad() {
+    SDL_VirtualJoystickDesc description;
+    SDL_INIT_INTERFACE(&description);
+    description.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+    description.naxes = SDL_GAMEPAD_AXIS_COUNT;
+    description.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+    id = SDL_AttachVirtualJoystick(&description);
+    REQUIRE(id != 0);
+    pump();
+    joystick = SDL_OpenJoystick(id);
+    REQUIRE(joystick != nullptr);
+  }
+  ~PluggedPad() {
+    SDL_CloseJoystick(joystick);
+    if (SDL_IsJoystickVirtual(id)) SDL_DetachVirtualJoystick(id);
+    SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+  }
+  PluggedPad(const PluggedPad &) = delete;
+  PluggedPad &operator=(const PluggedPad &) = delete;
+
+  void hold(SDL_GamepadButton button, bool down) {
+    SDL_SetJoystickVirtualButton(joystick, button, down);
+    input.wake();
+    pump();
+  }
+
+  void pump() {
+    SDL_UpdateGamepads();
+    SDL_Event event;
+    while (SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST) > 0) input.handleEvent(event);
+  }
+
+  SDL_JoystickID id{0};
+  SDL_Joystick *joystick{nullptr};
+};
+
 } // namespace
 
 TEST_CASE_FIXTURE(Pad, "a controller's buttons are the remote's keys") {
@@ -53,6 +91,26 @@ TEST_CASE_FIXTURE(Pad, "a controller's buttons are the remote's keys") {
                   {SDL_SCANCODE_RETURN, false},
                   {SDL_SCANCODE_ESCAPE, true},
                   {SDL_SCANCODE_ESCAPE, false}});
+}
+
+TEST_CASE_FIXTURE(Pad, "every button a television has a key for presses it") {
+  const std::vector<std::pair<SDL_GamepadButton, SDL_Scancode>> meanings{
+      {SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_SCANCODE_UP},
+      {SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_SCANCODE_LEFT},
+      {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_SCANCODE_RIGHT},
+      {SDL_GAMEPAD_BUTTON_BACK, SDL_SCANCODE_ESCAPE},
+      {SDL_GAMEPAD_BUTTON_WEST, SDL_SCANCODE_MEDIA_PLAY_PAUSE},
+      {SDL_GAMEPAD_BUTTON_START, SDL_SCANCODE_MEDIA_PLAY_PAUSE},
+      {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, SDL_SCANCODE_MEDIA_REWIND},
+      {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, SDL_SCANCODE_MEDIA_FAST_FORWARD}};
+  for (const auto &[held, key] : meanings) {
+    keys.clear();
+
+    button(held, true);
+    button(held, false);
+
+    CHECK(keys == std::vector<Key>{{key, true}, {key, false}});
+  }
 }
 
 TEST_CASE_FIXTURE(Pad, "a button with no meaning on a television presses nothing") {
@@ -79,12 +137,28 @@ TEST_CASE_FIXTURE(Pad, "the stick is one arrow at a time, held until it is near 
                   {SDL_SCANCODE_UP, false}});
 }
 
+TEST_CASE_FIXTURE(Pad, "a stick that turns past a corner changes arrow without going back to the middle") {
+  axis(SDL_GAMEPAD_AXIS_LEFTX, -20'000);
+  axis(SDL_GAMEPAD_AXIS_LEFTX, -21'000);
+  axis(SDL_GAMEPAD_AXIS_LEFTY, 30'000);
+
+  CHECK(keys == std::vector<Key>{{SDL_SCANCODE_LEFT, true}, {SDL_SCANCODE_LEFT, false}, {SDL_SCANCODE_DOWN, true}});
+}
+
 TEST_CASE_FIXTURE(Pad, "the triggers seek, and the right stick does nothing") {
   axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 30'000);
+  axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 12'000);
   axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 0);
+  axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 30'000);
+  axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 0);
   axis(SDL_GAMEPAD_AXIS_RIGHTY, 30'000);
 
-  CHECK(keys == std::vector<Key>{{SDL_SCANCODE_MEDIA_FAST_FORWARD, true}, {SDL_SCANCODE_MEDIA_FAST_FORWARD, false}});
+  CHECK(
+      keys == std::vector<Key>{
+                  {SDL_SCANCODE_MEDIA_FAST_FORWARD, true},
+                  {SDL_SCANCODE_MEDIA_FAST_FORWARD, false},
+                  {SDL_SCANCODE_MEDIA_REWIND, true},
+                  {SDL_SCANCODE_MEDIA_REWIND, false}});
 }
 
 TEST_CASE_FIXTURE(Pad, "releaseAll lets go of every key held") {
@@ -96,6 +170,25 @@ TEST_CASE_FIXTURE(Pad, "releaseAll lets go of every key held") {
 
   CHECK(keys.size() == 2);
   for (const auto &[key, down] : keys) CHECK_FALSE(down);
+}
+
+TEST_CASE_FIXTURE(PluggedPad, "a controller plugged in while the app runs presses keys, until it is unplugged") {
+  hold(SDL_GAMEPAD_BUTTON_SOUTH, true);
+  CHECK(keys == std::vector<Key>{{SDL_SCANCODE_RETURN, true}});
+
+  SDL_DetachVirtualJoystick(id);
+  pump();
+
+  CHECK(keys == std::vector<Key>{{SDL_SCANCODE_RETURN, true}, {SDL_SCANCODE_RETURN, false}});
+}
+
+TEST_CASE_FIXTURE(Pad, "a controller that is gone before it opens is passed over") {
+  SDL_Event event{};
+  event.type = SDL_EVENT_GAMEPAD_ADDED;
+  event.gdevice.which = 4242;
+
+  CHECK(input.handleEvent(event));
+  CHECK(keys.empty());
 }
 
 TEST_CASE_FIXTURE(Pad, "an event that came from no controller is not taken") {

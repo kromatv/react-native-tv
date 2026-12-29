@@ -119,6 +119,33 @@ TEST_CASE_FIXTURE(Tree, "a pointer over views with no event emitter moves, press
   pointer.pointerLeft();
 }
 
+TEST_CASE_FIXTURE(Tree, "a finger that slides over a list scrolls it, and presses nothing any more") {
+  SDL_Event down{};
+  down.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+  down.button.button = SDL_BUTTON_LEFT;
+  down.button.x = 60;
+  down.button.y = 90;
+  SDL_Event motion{};
+  motion.type = SDL_EVENT_MOUSE_MOTION;
+  motion.motion.x = 60;
+  motion.motion.y = 60;
+  SDL_Event up = down;
+  up.type = SDL_EVENT_MOUSE_BUTTON_UP;
+
+  pointer.handleEvent(down);
+  pointer.handleEvent(motion);
+  CHECK(!list.scrolled.has_value());
+
+  pointer.scrollByDragging();
+  pointer.handleEvent(down);
+  pointer.handleEvent(motion);
+
+  REQUIRE(list.scrolled.has_value());
+  CHECK(list.scrolled->y == doctest::Approx(30));
+  CHECK(pointer.handleEvent(up));
+  pointer.pointerLeft();
+}
+
 TEST_CASE_FIXTURE(Tree, "an event that is not the pointer's is left to the host") {
   SDL_Event key{};
   key.type = SDL_EVENT_KEY_DOWN;

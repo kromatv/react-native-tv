@@ -32,6 +32,11 @@ if(RN_WEBOS_SIMULATOR)
     foreach(_subsystem JOYSTICK HAPTIC HIDAPI DBUS LIBUDEV)
       set(SDL_${_subsystem} ON CACHE BOOL "" FORCE)
     endforeach()
+  elseif(RN_WEBOS_TESTS)
+    # The tests plug in a virtual controller, which SDL has only with its HIDAPI.
+    foreach(_subsystem JOYSTICK HIDAPI)
+      set(SDL_${_subsystem} ON CACHE BOOL "" FORCE)
+    endforeach()
   endif()
   # SDL takes any compiler with "webos" in its path for a TV's.
   set(WEBOS OFF CACHE BOOL "" FORCE)

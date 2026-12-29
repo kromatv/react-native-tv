@@ -2,6 +2,7 @@
 
 #include "MainLoop.h"
 
+#include <chrono>
 #include <functional>
 
 namespace rnwebos {
@@ -10,7 +11,7 @@ namespace rnwebos {
 /// program that slept with it. Main thread only.
 class SuspendWatch final {
  public:
-  using Clock = std::chrono::nanoseconds (*)();
+  using Clock = std::function<std::chrono::nanoseconds()>;
 
   /// How long the computer has slept since it started.
   static std::chrono::nanoseconds timeAsleep();

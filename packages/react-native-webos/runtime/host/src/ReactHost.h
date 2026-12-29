@@ -5,7 +5,6 @@
 #include "diagnostics/ErrorScreen.h"
 #include "diagnostics/PerfMonitor.h"
 #include "fabric/SurfacePresenter.h"
-#include "input/GamepadInput.h"
 #include "input/KeyboardFocus.h"
 #include "input/PointerInput.h"
 #include "input/RemotePresses.h"
@@ -14,13 +13,11 @@
 #include "modules/TurboModuleProvider.h"
 #include "modules/dialog/AlertDialog.h"
 #include "platform/AppRegistration.h"
-#include "platform/GameModeAwake.h"
+#include "platform/ComputerSession.h"
 #include "platform/HostWindow.h"
-#include "platform/IdleCursor.h"
 #include "platform/LaunchParameters.h"
 #include "platform/ScreenSaver.h"
 #include "platform/SimulatorControl.h"
-#include "platform/SuspendWatch.h"
 #include "render/Scene.h"
 #include "text/SkiaTextMeasurer.h"
 #include "threading/InstanceGate.h"
@@ -97,10 +94,6 @@ class ReactHost final {
   void startSurface();
   void emitDeviceEvent(const std::string &eventName, folly::dynamic payload);
   void followDisplay();
-  void followRefreshRate() const;
-  void openHandheldInput();
-  void watchPower();
-  void releaseKeys();
   void onRemoteEvent(const RemoteEvent &event);
   static void reportFatalError(const std::weak_ptr<ReactHost *> &weakHost, ErrorReport report);
   void showFatalError(const ErrorReport &report);
@@ -110,10 +103,6 @@ class ReactHost final {
   struct TvServices {
     std::unique_ptr<AppRegistration> registration;
     std::unique_ptr<ScreenSaver> screenSaver;
-#if RN_WEBOS_LINUX
-    std::unique_ptr<GameModeAwake> gameModeAwake;
-    std::unique_ptr<SuspendWatch> suspendWatch;
-#endif
   };
 
   struct Input {
@@ -121,9 +110,10 @@ class ReactHost final {
     std::unique_ptr<RemotePresses> remotePresses;
     std::unique_ptr<PointerInput> pointerInput;
 #if RN_WEBOS_LINUX
-    std::unique_ptr<GamepadInput> gamepadInput;
-    std::unique_ptr<IdleCursor> idleCursor;
+    std::unique_ptr<ComputerSession> computer;
 #endif
+
+    void releaseKeys() const;
   };
 
   struct Overlays {

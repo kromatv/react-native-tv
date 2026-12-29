@@ -43,7 +43,10 @@ std::size_t resourceCacheLimit(PixelSize size) {
   return static_cast<std::size_t>(size.width) * static_cast<std::size_t>(size.height) * 12 * 4;
 }
 
-HostWindow *openWindowOfApp = nullptr;
+HostWindow *&openWindowOfApp() {
+  static HostWindow *window = nullptr;
+  return window;
+}
 
 HostWindowError sdlError(const char *what) {
   return HostWindowError(std::format("{}: {}", what, SDL_GetError()));
@@ -74,7 +77,7 @@ HostWindow::HostWindow(const std::string &title, PixelSize size, const std::stri
   openWindow(title);
 #endif
   createSurface();
-  openWindowOfApp = this;
+  openWindowOfApp() = this;
   log(LogLevel::Info,
       std::format(
           "Rendering with Skia on {} ({}), SDL {} driver, {}x{} at {:.2f} Hz",
@@ -124,7 +127,7 @@ void HostWindow::openWindow(const std::string &title) {
 }
 
 HostWindow::~HostWindow() {
-  openWindowOfApp = nullptr;
+  openWindowOfApp() = nullptr;
   surface_.reset();
   if (gpu_) gpu_->abandonContext();
   gpu_.reset();
@@ -155,7 +158,7 @@ void HostWindow::wrapFramebuffer() {
 }
 
 HostWindow *HostWindow::current() {
-  return openWindowOfApp;
+  return openWindowOfApp();
 }
 
 PixelSize HostWindow::size() const {

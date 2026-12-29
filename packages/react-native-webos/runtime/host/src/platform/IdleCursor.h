@@ -4,6 +4,7 @@
 
 #include <SDL3/SDL_events.h>
 
+#include <chrono>
 #include <functional>
 
 namespace rnwebos {
@@ -14,7 +15,7 @@ class IdleCursor final {
  public:
   using Hidden = std::function<void()>;
 
-  explicit IdleCursor(Hidden hidden);
+  explicit IdleCursor(Hidden hidden, std::chrono::milliseconds shownFor = std::chrono::seconds(3));
   ~IdleCursor();
 
   IdleCursor(const IdleCursor &) = delete;
@@ -27,6 +28,7 @@ class IdleCursor final {
   void hide();
 
   const Hidden hidden_;
+  const std::chrono::milliseconds shownFor_;
   MainLoop::Id timer_{0};
 };
 

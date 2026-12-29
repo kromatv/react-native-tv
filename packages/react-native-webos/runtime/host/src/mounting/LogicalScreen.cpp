@@ -8,7 +8,10 @@ namespace rnwebos {
 
 namespace {
 
-std::atomic<facebook::react::Size> currentScreen{kDesignScreenSize};
+std::atomic<facebook::react::Size> &currentScreen() {
+  static std::atomic screen{kDesignScreenSize};
+  return screen;
+}
 
 } // namespace
 
@@ -24,11 +27,11 @@ facebook::react::Size logicalScreenSize(facebook::react::Size windowSize) {
 }
 
 facebook::react::Size currentLogicalScreen() {
-  return currentScreen.load();
+  return currentScreen().load();
 }
 
 void setCurrentLogicalScreen(facebook::react::Size windowSize) {
-  currentScreen.store(logicalScreenSize(windowSize));
+  currentScreen().store(logicalScreenSize(windowSize));
 }
 
 } // namespace rnwebos

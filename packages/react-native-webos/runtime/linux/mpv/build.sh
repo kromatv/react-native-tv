@@ -33,11 +33,12 @@ quietly() {
 }
 
 unpack() {
-  [ -d "$WORK/$1" ] && return
-  mkdir -p "$WORK/$1.part"
-  tar -xf "$ARCHIVES/$1.tar" -C "$WORK/$1.part" --strip-components=1
-  [ -f "$HERE/$1.patch" ] && patch -s -p1 -d "$WORK/$1.part" -i "$HERE/$1.patch"
-  mv "$WORK/$1.part" "$WORK/$1"
+  local name="$1"
+  [[ -d "$WORK/$name" ]] && return
+  mkdir -p "$WORK/$name.part"
+  tar -xf "$ARCHIVES/$name.tar" -C "$WORK/$name.part" --strip-components=1
+  [[ -f "$HERE/$name.patch" ]] && patch -s -p1 -d "$WORK/$name.part" -i "$HERE/$name.patch"
+  mv "$WORK/$name.part" "$WORK/$name"
 }
 
 with_meson() {
@@ -45,7 +46,7 @@ with_meson() {
   shift
   echo "$name"
   unpack "$name"
-  [ -f "$WORK/$name/out/build.ninja" ] ||
+  [[ -f "$WORK/$name/out/build.ninja" ]] ||
     quietly "$WORK/$name.log" meson setup "$WORK/$name/out" "$WORK/$name" \
       --prefix="$PREFIX" --libdir=lib --buildtype=release \
       -Ddefault_library=static -Db_staticpic=true "$@"
@@ -70,7 +71,7 @@ with_ffmpeg() {
   unpack ffmpeg
   mkdir -p "$WORK/ffmpeg/out"
   cd "$WORK/ffmpeg/out"
-  [ -f ffbuild/config.mak ] ||
+  [[ -f ffbuild/config.mak ]] ||
     quietly "$WORK/ffmpeg.log" ../configure --prefix="$PREFIX" --cc="$CC" --enable-version3 \
       --enable-pic --enable-static --disable-shared \
       --disable-programs --disable-doc --disable-debug --disable-autodetect \

@@ -23,7 +23,7 @@ struct Device;
 
 /// The part of libei used here, as `libei.h` of version 1 declares it.
 struct Api {
-  enum EventType : int { SeatAdded = 3, DeviceResumed = 8 };
+  enum class EventType : int { SeatAdded = 3, DeviceResumed = 8 };
   static constexpr int kKeyboard = 1 << 2;
 
   Context *(*newSender)(void *data){nullptr};
@@ -45,28 +45,23 @@ struct Api {
   void (*frame)(Device *, std::uint64_t time){nullptr};
 };
 
-template <typename Function>
-bool bind(void *library, const char *name, Function &function) {
-  function = std::bit_cast<Function>(dlsym(library, name));
-  return function != nullptr;
-}
-
 const Api *loadApi() {
   void *library = dlopen("libei.so.1", RTLD_NOW | RTLD_LOCAL);
   if (library == nullptr) return nullptr;
+  const auto bind = [library]<typename Function>(const char *name, Function &function) {
+    function = std::bit_cast<Function>(dlsym(library, name));
+    return function != nullptr;
+  };
   static Api api;
   const bool complete =
-      bind(library, "ei_new_sender", api.newSender) && bind(library, "ei_unref", api.unref) &&
-      bind(library, "ei_configure_name", api.configureName) &&
-      bind(library, "ei_setup_backend_socket", api.setupBackendSocket) && bind(library, "ei_get_fd", api.getFd) &&
-      bind(library, "ei_dispatch", api.dispatch) && bind(library, "ei_get_event", api.getEvent) &&
-      bind(library, "ei_now", api.now) && bind(library, "ei_event_get_type", api.eventType) &&
-      bind(library, "ei_event_get_seat", api.eventSeat) && bind(library, "ei_event_get_device", api.eventDevice) &&
-      bind(library, "ei_event_unref", api.eventUnref) &&
-      bind(library, "ei_seat_bind_capabilities", api.bindCapabilities) &&
-      bind(library, "ei_device_start_emulating", api.startEmulating) &&
-      bind(library, "ei_device_stop_emulating", api.stopEmulating) &&
-      bind(library, "ei_device_keyboard_key", api.key) && bind(library, "ei_device_frame", api.frame);
+      bind("ei_new_sender", api.newSender) && bind("ei_unref", api.unref) &&
+      bind("ei_configure_name", api.configureName) && bind("ei_setup_backend_socket", api.setupBackendSocket) &&
+      bind("ei_get_fd", api.getFd) && bind("ei_dispatch", api.dispatch) && bind("ei_get_event", api.getEvent) &&
+      bind("ei_now", api.now) && bind("ei_event_get_type", api.eventType) &&
+      bind("ei_event_get_seat", api.eventSeat) && bind("ei_event_get_device", api.eventDevice) &&
+      bind("ei_event_unref", api.eventUnref) && bind("ei_seat_bind_capabilities", api.bindCapabilities) &&
+      bind("ei_device_start_emulating", api.startEmulating) && bind("ei_device_stop_emulating", api.stopEmulating) &&
+      bind("ei_device_keyboard_key", api.key) && bind("ei_device_frame", api.frame);
   return complete ? &api : nullptr;
 }
 
@@ -83,10 +78,10 @@ void press(const Api &api, Context *context, Device *device) {
 /// True once the keyboard the compositor gave has been used.
 bool answer(const Api &api, Context *context, Event *event) {
   switch (api.eventType(event)) {
-    case Api::SeatAdded:
+    case Api::EventType::SeatAdded:
       api.bindCapabilities(api.eventSeat(event), Api::kKeyboard, nullptr);
       return false;
-    case Api::DeviceResumed:
+    case Api::EventType::DeviceResumed:
       press(api, context, api.eventDevice(event));
       return true;
     default:

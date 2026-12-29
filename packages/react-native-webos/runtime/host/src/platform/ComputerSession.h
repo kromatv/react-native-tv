@@ -1,0 +1,41 @@
+#pragma once
+
+#include "../input/GamepadInput.h"
+#include "../input/PointerInput.h"
+#include "../input/RemotePresses.h"
+#include "GameModeAwake.h"
+#include "IdleCursor.h"
+#include "SuspendWatch.h"
+
+#include <functional>
+#include <memory>
+
+namespace rnwebos {
+
+/// What an app has on a Linux computer and not on a television: game
+/// controllers, fingers and a mouse whose cursor hides, a screen the computer
+/// would dim, and a sleep to come back from. Main thread only.
+class ComputerSession final {
+ public:
+  /// `keys` gets what a controller presses. `woke` runs when the computer
+  /// comes back from sleep.
+  ComputerSession(RemotePresses &keys, PointerInput &pointer, std::function<void()> woke);
+
+  ComputerSession(const ComputerSession &) = delete;
+  ComputerSession &operator=(const ComputerSession &) = delete;
+
+  /// True when `event` came from a controller.
+  bool handleEvent(const SDL_Event &event);
+  /// The app is in front again.
+  void focused();
+  /// Lets go of every key a controller holds, for when the app may not see it.
+  void releaseKeys();
+
+ private:
+  IdleCursor cursor_;
+  GamepadInput gamepad_;
+  const std::unique_ptr<GameModeAwake> awake_;
+  const SuspendWatch suspend_;
+};
+
+} // namespace rnwebos

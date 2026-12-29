@@ -16,6 +16,7 @@
 #include <GLES3/gl3.h>
 
 #include <array>
+#include <bit>
 #include <optional>
 #include <utility>
 
@@ -26,7 +27,7 @@ namespace {
 constexpr int kNoDescriptor = -1;
 
 void *procAddress(void * /*context*/, const char *name) {
-  return reinterpret_cast<void *>(eglGetProcAddress(name));
+  return std::bit_cast<void *>(eglGetProcAddress(name));
 }
 
 struct Borrowed {
@@ -202,12 +203,14 @@ void MpvGlFrames::draw(mpv::RenderContext *renderer, PixelSize size) const {
       .name = static_cast<int>(texture->framebuffer), .width = size.width, .height = size.height, .format = GL_RGBA8};
   int wait = 0;
   int flip = 0;
-  std::array params{
-      mpv::RenderParam{OpenGlFbo, &framebuffer},
-      mpv::RenderParam{FlipY, &flip},
-      mpv::RenderParam{BlockForTargetTime, &wait},
-      mpv::RenderParam{End, nullptr}};
-  if (api_.render(renderer, params.data()) < 0) return textures_->keep(*texture);
+  if (std::array params{
+          mpv::RenderParam{OpenGlFbo, &framebuffer},
+          mpv::RenderParam{FlipY, &flip},
+          mpv::RenderParam{BlockForTargetTime, &wait},
+          mpv::RenderParam{End, nullptr}};
+      api_.render(renderer, params.data()) < 0) {
+    return textures_->keep(*texture);
+  }
   texture->sign();
   Mailbox::put(mailbox_, *texture);
 }

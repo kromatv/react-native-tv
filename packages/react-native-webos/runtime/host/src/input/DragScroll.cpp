@@ -58,8 +58,10 @@ bool DragScroll::move(SkPoint point, Clock::time_point now) {
 }
 
 bool DragScroll::end(Clock::time_point now) {
-  const bool wasScrolling = std::exchange(state_, State::Idle) == State::Scrolling;
-  if (!wasScrolling || now - lastAt_ > kRested) return wasScrolling;
+  if (const bool wasScrolling = std::exchange(state_, State::Idle) == State::Scrolling;
+      !wasScrolling || now - lastAt_ > kRested) {
+    return wasScrolling;
+  }
   glideAt_ = now;
   glideTimer_ = MainLoop::get().addTimer(kGlideStep, [this] { glide(); });
   return true;

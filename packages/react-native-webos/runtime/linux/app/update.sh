@@ -11,7 +11,10 @@ app="$1"
 [ "$(readlink -f "${APPIMAGE:-/nowhere}")" = "$(readlink -f "$installed")" ] || exit 0
 
 feed="$(curl --proto '=https' --tlsv1.2 -fsSL --max-time 20 --max-filesize 65536 "$APP_UPDATES")"
-field() { printf '%s\n' "$feed" | sed -n "s/^ *\"$1\": *\"\\($2\\)\",*$/\\1/p"; }
+field() {
+  name="$1" shape="$2"
+  printf '%s\n' "$feed" | sed -n "s/^ *\"$name\": *\"\\($shape\\)\",*$/\\1/p"
+}
 url="$(field url 'https:[^"]*')"
 digest="$(field sha256 '[0-9a-f]\{64\}')"
 [ -n "$url" ] && [ -n "$digest" ] || exit 1

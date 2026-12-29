@@ -19,7 +19,7 @@ if(NOT RN_WEBOS_LINUX)
   list(FILTER _host_sources EXCLUDE REGEX
     "/(platform/SimulatorPad|modules/video/(MpvGlFrames|GlTextures|SharedGlContext))\\.cpp$")
   if(NOT RN_WEBOS_TESTS OR NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    set(_linux_only "/(input/GamepadInput|platform/(Computer|EmulatedInput|GameModeAwake|IdleCursor|SuspendWatch))(\\.test)?\\.cpp$")
+    set(_linux_only "/(input/GamepadInput|platform/(Computer|ComputerSession|EmulatedInput|GameModeAwake|IdleCursor|SuspendWatch))(\\.test)?\\.cpp$")
     list(FILTER _host_sources EXCLUDE REGEX "${_linux_only}")
   endif()
 endif()

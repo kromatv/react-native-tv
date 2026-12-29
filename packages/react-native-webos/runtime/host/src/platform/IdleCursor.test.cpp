@@ -54,6 +54,18 @@ TEST_CASE_FIXTURE(Pointer, "IdleCursor shows the cursor while the mouse moves an
   CHECK(hidden == 2);
 }
 
+TEST_CASE_FIXTURE(Pointer, "IdleCursor hides the cursor of a mouse at rest, once") {
+  int hidden = 0;
+  IdleCursor cursor([&] { ++hidden; }, std::chrono::milliseconds(20));
+
+  cursor.handleEvent(moved(4));
+  cursor.handleEvent(moved(4));
+  mainLoop.runFor(std::chrono::milliseconds(80));
+
+  CHECK_FALSE(SDL_CursorVisible());
+  CHECK(hidden == 2);
+}
+
 TEST_CASE_FIXTURE(Pointer, "IdleCursor stays hidden for a mouse event that went nowhere") {
   IdleCursor cursor([] {});
 

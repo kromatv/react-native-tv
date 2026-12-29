@@ -2,18 +2,12 @@
 
 #include <SDL3/SDL_mouse.h>
 
-#include <chrono>
 #include <utility>
 
 namespace rnwebos {
 
-namespace {
-
-constexpr std::chrono::seconds kShownFor{3};
-
-} // namespace
-
-IdleCursor::IdleCursor(Hidden hidden) : hidden_(std::move(hidden)) {
+IdleCursor::IdleCursor(Hidden hidden, std::chrono::milliseconds shownFor)
+    : hidden_(std::move(hidden)), shownFor_(shownFor) {
   hide();
 }
 
@@ -28,7 +22,7 @@ void IdleCursor::handleEvent(const SDL_Event &event) {
 
 void IdleCursor::show() {
   if (timer_ != 0) MainLoop::get().removeTimer(timer_);
-  timer_ = MainLoop::get().addTimer(kShownFor, [this] {
+  timer_ = MainLoop::get().addTimer(shownFor_, [this] {
     timer_ = 0;
     hide();
   });

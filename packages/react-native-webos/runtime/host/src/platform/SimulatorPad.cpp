@@ -36,8 +36,9 @@ void runPadCommand(std::string_view command, std::string_view name, std::string_
   static SDL_Joystick *const pad = plugIn();
   const std::string wanted(name);
   if (command == "pad-axis") {
-    const auto axis = SDL_GetGamepadAxisFromString(wanted.c_str());
-    if (axis != SDL_GAMEPAD_AXIS_INVALID) SDL_SetJoystickVirtualAxis(pad, axis, static_cast<Sint16>(number(value, 0)));
+    if (const auto axis = SDL_GetGamepadAxisFromString(wanted.c_str()); axis != SDL_GAMEPAD_AXIS_INVALID) {
+      SDL_SetJoystickVirtualAxis(pad, axis, static_cast<Sint16>(number(value, 0)));
+    }
     return;
   }
   const auto button = SDL_GetGamepadButtonFromString(wanted.c_str());

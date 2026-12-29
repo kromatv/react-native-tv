@@ -29,7 +29,7 @@ facebook::react::SchedulerToolbox makeToolbox(const SurfacePresenter::Dependenci
   return toolbox;
 }
 
-void layOut(facebook::react::SurfaceHandler &surface, facebook::react::Size windowSize) {
+void layOut(const facebook::react::SurfaceHandler &surface, facebook::react::Size windowSize) {
   using namespace facebook::react;
   const auto screen = logicalScreenSize(windowSize);
   surface.constraintLayout(

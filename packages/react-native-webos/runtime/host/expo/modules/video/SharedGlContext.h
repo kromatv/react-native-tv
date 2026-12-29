@@ -13,6 +13,8 @@ class SharedGlContext final {
   /// A context beside the one current on this thread, or null when there is
   /// none or its driver cannot make one.
   static std::unique_ptr<SharedGlContext> ofThisThread();
+  /// Takes over `context`, which is current on no thread.
+  SharedGlContext(EGLDisplay display, EGLContext context);
   ~SharedGlContext();
 
   SharedGlContext(const SharedGlContext &) = delete;
@@ -27,8 +29,6 @@ class SharedGlContext final {
   int renderNode() const;
 
  private:
-  SharedGlContext(EGLDisplay display, EGLContext context);
-
   const EGLDisplay display_;
   const EGLContext context_;
   const int renderNode_;

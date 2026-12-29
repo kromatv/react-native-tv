@@ -5,15 +5,21 @@ feed_url='@UPDATES@'
 installed="$HOME/Applications/@FILE@"
 
 fail() {
-  echo "$1" >&2
-  if command -v kdialog > /dev/null; then kdialog --title '@NAME@' --error "$1" 2> /dev/null || true; fi
+  message="$1"
+  echo "$message" >&2
+  if command -v kdialog > /dev/null; then
+    kdialog --title '@NAME@' --error "$message" 2> /dev/null || true
+  fi
   exit 1
 }
 
 echo 'Downloading @NAME@'
 feed="$(curl --proto '=https' --tlsv1.2 -fsSL "$feed_url")" ||
   fail 'The download did not start. Check that this computer is online, then try again.'
-field() { printf '%s\n' "$feed" | sed -n "s/^ *\"$1\": *\"\\($2\\)\",*$/\\1/p"; }
+field() {
+  name="$1" shape="$2"
+  printf '%s\n' "$feed" | sed -n "s/^ *\"$name\": *\"\\($shape\\)\",*$/\\1/p"
+}
 url="$(field url 'https:[^"]*')"
 digest="$(field sha256 '[0-9a-f]\{64\}')"
 mkdir -p "$(dirname "$installed")"

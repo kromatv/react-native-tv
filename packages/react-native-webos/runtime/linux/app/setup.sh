@@ -11,14 +11,16 @@ installed="$HOME/Applications/$APP_FILE" \
   icon="$data/icons/hicolor/512x512/apps/$APP_ID.png"
 
 has_desktop() {
-  [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v "$1" > /dev/null
+  program="$1"
+  [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v "$program" > /dev/null
 }
 
 say() {
-  echo "$1"
+  message="$1"
+  echo "$message"
   if has_desktop kdialog; then
-    kdialog --title "$APP_NAME" --msgbox "$1" 2> /dev/null || true
+    kdialog --title "$APP_NAME" --msgbox "$message" 2> /dev/null || true
   elif has_desktop zenity; then
-    zenity --title "$APP_NAME" --info --text "$1" 2> /dev/null || true
+    zenity --title "$APP_NAME" --info --text "$message" 2> /dev/null || true
   fi
 }
