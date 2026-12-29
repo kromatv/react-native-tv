@@ -125,6 +125,10 @@ void ReactHost::stop() {
   closeMainThreadSync();
   if (instanceGate_ != nullptr) instanceGate_->close();
   stopReactNative();
+#if RN_WEBOS_LINUX
+  // A player the app left open ends in a task, and draws with this window's OpenGL until then.
+  MainLoop::get().iterate();
+#endif
   devSupport_.reset();
   input_.keyboardFocus.reset();
   textMeasurer_.reset();
