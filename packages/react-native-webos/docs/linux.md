@@ -80,6 +80,10 @@ From a terminal, `<Title>.AppImage --install` does the same with no question, an
 `--uninstall` takes the app off. The Remove action of its menu entry does
 too. What the app keeps for its user stays in `~/.local/share/<package>`.
 
+What the installed app writes goes to `~/.local/state/<package>`: `log.txt` for
+the last start and `log.previous.txt` for the one before. The Logs action of its
+menu entry opens that folder, for a user who reports a problem.
+
 If the buttons do nothing in Game Mode, open the controller settings of the app
 and choose the "Gamepad" template.
 

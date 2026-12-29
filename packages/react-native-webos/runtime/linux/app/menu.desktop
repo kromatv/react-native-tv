@@ -6,7 +6,11 @@ Icon=@ICON@
 Terminal=false
 Categories=AudioVideo;Video;Player;TV;
 StartupWMClass=@ID@
-Actions=Uninstall;
+Actions=Logs;Uninstall;
+
+[Desktop Action Logs]
+Name=Open the logs of @NAME@
+Exec=@EXEC@ --logs
 
 [Desktop Action Uninstall]
 Name=Remove @NAME@

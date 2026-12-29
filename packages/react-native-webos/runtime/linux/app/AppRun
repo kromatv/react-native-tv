@@ -1,5 +1,6 @@
 #!/bin/sh
-# Starts the app. With --install or --uninstall, sets this computer up instead.
+# Starts the app. With --install or --uninstall, sets this computer up instead, and with
+# --logs opens the folder its logs are in.
 here="$(dirname "$(readlink -f "$0")")"
 # shellcheck source=/dev/null
 . "$here/usr/share/setup/app.env"
@@ -8,9 +9,12 @@ here="$(dirname "$(readlink -f "$0")")"
 export LD_LIBRARY_PATH="${SYSTEM_LD_LIBRARY_PATH-${LD_LIBRARY_PATH-}}"
 [ -n "$LD_LIBRARY_PATH" ] || unset LD_LIBRARY_PATH
 
+logs="${XDG_STATE_HOME:-$HOME/.local/state}/$APP_ID"
+
 case "${1:-}" in
   --install) exec "$here/usr/share/setup/install.sh" ;;
   --uninstall) exec "$here/usr/share/setup/uninstall.sh" ;;
+  --logs) mkdir -p "$logs" && exec xdg-open "$logs" ;;
 esac
 
 # In Game Mode Steam started it, and there is no one to ask.
@@ -28,4 +32,11 @@ export RN_WEBOS_RESOURCE_DIR="$here/usr/share/app"
 export RN_WEBOS_APP_DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/$APP_ID"
 
 "$here/usr/share/setup/update.sh" $$ > /dev/null 2>&1 &
+
+# What the installed app writes is kept, this start's and the one's before. In a terminal it shows there.
+installed="$(readlink -f "$HOME/Applications/$APP_FILE")"
+if [ ! -t 2 ] && [ "$(readlink -f "${APPIMAGE:-/nowhere}")" = "$installed" ] && mkdir -p "$logs"; then
+  [ ! -f "$logs/log.txt" ] || mv "$logs/log.txt" "$logs/log.previous.txt"
+  exec > "$logs/log.txt" 2>&1
+fi
 exec "$here/usr/bin/react-native-webos" "$@"

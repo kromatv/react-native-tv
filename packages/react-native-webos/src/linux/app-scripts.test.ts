@@ -43,6 +43,7 @@ let appImage: string;
 let installed: string;
 
 const inHome = (...path: string[]) => join(home, ...path);
+const log = (name = 'log.txt') => inHome('.local/state/org.example.demo', name);
 const text = (file: string) => readFileSync(file, 'utf8');
 
 async function start(file: string, args: string[] = [], env: Record<string, string> = {}) {
@@ -140,7 +141,29 @@ describe.skipIf(process.platform !== 'linux')('the first start of a downloaded a
 
     expect(await start(appImage, [], gameMode)).toContain('RN_WEBOS_RESOURCE_DIR=');
     await start(appImage, ['--install']);
-    expect(await start(installed, [], desktop)).toContain('RN_WEBOS_RESOURCE_DIR=');
+    await start(installed, [], desktop);
+    expect(text(log())).toContain('RN_WEBOS_RESOURCE_DIR=');
+    expect(existsSync(inHome('dialogs'))).toBe(false);
+  });
+});
+
+describe.skipIf(process.platform !== 'linux')('the logs', () => {
+  it('keep what the installed app wrote, this start and the one before', async () => {
+    await start(appImage, ['--install']);
+
+    await start(installed, ['--first']);
+    expect(await start(installed, ['--second'])).toBe('');
+
+    expect(text(log())).toContain('arguments: --second\n');
+    expect(text(log('log.previous.txt'))).toContain('arguments: --first\n');
+  });
+
+  it('open in the file manager from the menu entry', async () => {
+    writeProgram(programs, 'xdg-open', `echo "opened $*"`);
+    await start(appImage, ['--install']);
+
+    expect(await start(installed, ['--logs'])).toBe(`opened ${dirname(log())}\n`);
+    expect(existsSync(dirname(log()))).toBe(true);
   });
 });
 
