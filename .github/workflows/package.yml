@@ -203,7 +203,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: simulator-screenshot-${{ inputs.package }}
-          path: packages/${{ inputs.package }}/pictures/*.png
+          path: ${{ runner.temp }}/example.png
           if-no-files-found: error
           retention-days: 7
       - run: ccache --show-stats
@@ -462,16 +462,16 @@ jobs:
       - run: ccache --zero-stats
       - name: Package the example, and its film screen alone
         run: |
-          mkdir -p example/windows/apps
+          mkdir windows-app
           bun src/windows/main.ts package --project example
-          mv example/windows/release/*.exe example/windows/apps/example.exe
+          mv example/windows/release/*.exe windows-app/example.exe
           bun src/windows/main.ts package --project example --entry example/src/screens/video/main.ts
-          mv example/windows/release/*.exe example/windows/apps/film.exe
-          ls -l example/windows/apps
+          mv example/windows/release/*.exe windows-app/film.exe
+          ls -l windows-app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-app-${{ inputs.package }}
-          path: packages/${{ inputs.package }}/example/windows/apps/*.exe
+          path: packages/${{ inputs.package }}/windows-app/*.exe
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
@@ -518,7 +518,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-screenshot-${{ inputs.package }}
-          path: ${{ runner.temp }}/example.png
+          path: packages/${{ inputs.package }}/pictures/*.png
           if-no-files-found: warn
           retention-days: 7
 
