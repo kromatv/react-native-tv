@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.0-alpha.11](https://github.com/kromatv/react-native-tv/compare/react-native-webos-v0.1.0-alpha.10...react-native-webos-v0.1.0-alpha.11) (2026-12-29)
+
+
+### Bug fixes
+
+* **webos:** update curl, Mbed TLS and the certificate authorities ([#90](https://github.com/kromatv/react-native-tv/issues/90)) ([7f0a91a](https://github.com/kromatv/react-native-tv/commit/7f0a91aa7bbf3381b7d735097a0669e6e754e28b))
+
 ## [0.1.0-alpha.10](https://github.com/kromatv/react-native-tv/compare/react-native-webos-v0.1.0-alpha.9...react-native-webos-v0.1.0-alpha.10) (2026-12-28)
 
 
