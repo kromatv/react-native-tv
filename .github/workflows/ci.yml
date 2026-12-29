@@ -18,11 +18,17 @@ jobs:
     name: Changed packages
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
     outputs:
       react-native-tizen: ${{ steps.packages.outputs.react-native-tizen }}
+      react-native-tizen-mac: ${{ steps.packages.outputs.react-native-tizen-mac }}
       react-native-tizen-native: ${{ steps.packages.outputs.react-native-tizen-native }}
       react-native-tv: ${{ steps.packages.outputs.react-native-tv }}
+      react-native-tv-mac: ${{ steps.packages.outputs.react-native-tv-mac }}
       react-native-webos: ${{ steps.packages.outputs.react-native-webos }}
+      react-native-webos-mac: ${{ steps.packages.outputs.react-native-webos-mac }}
       react-native-webos-native: ${{ steps.packages.outputs.react-native-webos-native }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,10 +43,24 @@ jobs:
         run: shellcheck -x scripts/*.sh
       - name: Lint the workflows and the scripts inside them
         uses: docker://rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+      # A push to main can take the place of one still waiting, so main is
+      # compared with the last commit that passed there. A run by hand has no
+      # base and checks everything.
       - id: packages
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-        run: scripts/changed-packages.sh >> "$GITHUB_OUTPUT"
+          EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST_BASE: ${{ github.event.pull_request.base.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          BASE="$PULL_REQUEST_BASE"
+          if [ "$EVENT" = push ]; then
+            BASE="$(gh api -X GET "repos/$REPO/actions/workflows/ci.yml/runs" \
+              -f branch=main -f event=push -f status=success -F per_page=1 --jq '.workflow_runs[0].head_sha // ""')"
+            echo "Compared with ${BASE:-nothing}, the last commit of main that passed"
+          fi
+          export BASE
+          scripts/changed-packages.sh | tee -a "$GITHUB_OUTPUT"
 
   react-native-tizen:
     name: react-native-tizen
@@ -49,6 +69,7 @@ jobs:
     uses: ./.github/workflows/package.yml
     with:
       package: react-native-tizen
+      mac: ${{ github.event_name != 'pull_request' || needs.changes.outputs.react-native-tizen-mac == 'true' }}
       tv: true
       native: ${{ needs.changes.outputs.react-native-tizen-native == 'true' }}
       native-apt-packages: >-
@@ -72,6 +93,7 @@ jobs:
     uses: ./.github/workflows/package.yml
     with:
       package: react-native-tv
+      mac: ${{ github.event_name != 'pull_request' || needs.changes.outputs.react-native-tv-mac == 'true' }}
       packed: false
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -83,6 +105,7 @@ jobs:
     uses: ./.github/workflows/package.yml
     with:
       package: react-native-webos
+      mac: ${{ github.event_name != 'pull_request' || needs.changes.outputs.react-native-webos-mac == 'true' }}
       tv: true
       native: ${{ needs.changes.outputs.react-native-webos-native == 'true' }}
       native-apt-packages: >-

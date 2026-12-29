@@ -7,6 +7,10 @@ on:
         description: The directory in packages/ to check.
         type: string
         required: true
+      mac:
+        description: Run the checks, and compile the native runtime, on a Mac too.
+        type: boolean
+        default: false
       native:
         description: Compile and test the native runtime.
         type: boolean
@@ -60,7 +64,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: ${{ fromJSON(inputs.mac && '["ubuntu-latest","macos-latest"]' || '["ubuntu-latest"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     defaults:
@@ -216,7 +220,7 @@ jobs:
 
   native-macos:
     name: Native runtime (simulator, Apple silicon)
-    if: inputs.native && inputs.simulator-macos
+    if: inputs.native && inputs.simulator-macos && inputs.mac
     runs-on: macos-latest
     timeout-minutes: 90
     env:

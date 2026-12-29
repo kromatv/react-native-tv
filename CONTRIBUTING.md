@@ -48,7 +48,12 @@ webOS guides say what.
   squash-merged, so its title becomes the commit: conventional form,
   imperative, lowercase, such as `fix(input): map the Back key on Tizen 8`.
 - CI checks the packages a pull request touches. A change to the root
-  `package.json`, `bun.lock` or the workflows checks all three.
+  `package.json`, `bun.lock` or the workflows checks all three. On `main` it
+  checks what changed since the last commit that passed there.
+- A Mac is slow to come on GitHub, so a pull request asks for one only when a
+  file it changes is named for the Mac, as `ThreadHoldMac.cpp` is. `main` checks
+  every changed package on a Mac. For the same before a merge, run the `CI`
+  workflow by hand on the branch.
 - Code, comments and docs are in English.
 - Comments are rare. Document exported API whose contract the signature does not
   show, and explain a platform constraint the code cannot. Nothing else.

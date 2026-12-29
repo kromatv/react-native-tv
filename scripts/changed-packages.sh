@@ -5,15 +5,17 @@ usage() {
   cat >&2 <<'USAGE'
 Usage: BASE=<commit> scripts/changed-packages.sh
 
-Prints, for each directory in packages/, two lines in the form GitHub Actions
+Prints, for each directory in packages/, three lines in the form GitHub Actions
 reads as outputs:
 
   <package>=true|false         a file of the package changed since BASE
   <package>-native=true|false  one of them is an input of its native runtime,
                                as the package's scripts/native-inputs.ts decides
+  <package>-mac=true|false     one of them is named for the Mac, as
+                               ThreadHoldMac.cpp is
 
-Without BASE, or when a file every package builds from changed, every line
-says true.
+When a file every package builds from changed, every package did, natively too.
+Without a BASE this checkout holds, every line says true.
 USAGE
   exit 2
 }
@@ -31,8 +33,14 @@ shared=(
   .github/workflows/simulator-windows.yml
 )
 
+named_for_the_mac='Mac(\.|[A-Z]|$)|[Mm]ac[Oo][Ss]|[Dd]arwin'
+
 all=false
-if [[ -z ${BASE:-} ]] || ! git diff --quiet "$BASE" HEAD -- "${shared[@]}"; then
+mac=false
+if [[ -z ${BASE:-} ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+  all=true
+  mac=true
+elif ! git diff --quiet "$BASE" HEAD -- "${shared[@]}"; then
   all=true
 fi
 
@@ -44,6 +52,7 @@ for directory in packages/*/; do
   if [[ $all == true ]]; then
     echo "$package=true"
     echo "$package-native=$has_native"
+    echo "$package-mac=$mac"
     continue
   fi
 
@@ -51,9 +60,15 @@ for directory in packages/*/; do
   if [[ -z $files ]]; then
     echo "$package=false"
     echo "$package-native=false"
+    echo "$package-mac=false"
     continue
   fi
   echo "$package=true"
+  if grep -E "$named_for_the_mac" <<<"$files" >/dev/null; then
+    echo "$package-mac=true"
+  else
+    echo "$package-mac=false"
+  fi
   if [[ $has_native == true ]]; then
     (cd "$directory" && bun scripts/native-inputs.ts <<<"$files") | sed "s/^native=/$package-native=/"
   else
