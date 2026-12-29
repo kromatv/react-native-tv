@@ -34,7 +34,7 @@ class ComputerSession final {
  private:
   IdleCursor cursor_;
   GamepadInput gamepad_;
-  const std::unique_ptr<GameModeAwake> awake_;
+  const std::unique_ptr<GameModeAwake> awake_ = GameModeAwake::ofThisSession();
   const SuspendWatch suspend_;
 };
 

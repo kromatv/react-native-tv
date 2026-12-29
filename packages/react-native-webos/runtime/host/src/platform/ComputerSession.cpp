@@ -13,7 +13,6 @@ ComputerSession::ComputerSession(RemotePresses &keys, PointerInput &pointer, std
           keys.keyUp(key);
         }
       }),
-      awake_(GameModeAwake::ofThisSession()),
       suspend_(std::move(woke)) {
   pointer.scrollByDragging();
 }
