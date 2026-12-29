@@ -529,3 +529,102 @@ diff --git a/src/static_libs/rg_etc/rg_etc1.h b/src/static_libs/rg_etc/rg_etc1.h
  
  // Unpacks an 8-byte ETC1 compressed block to a block of 4x4 32bpp RGBA pixels.
  // Returns false if the block is invalid. Invalid blocks will still be unpacked with clamping.
+diff --git a/src/modules/evas/image_loaders/webp/evas_image_load_webp.c b/src/modules/evas/image_loaders/webp/evas_image_load_webp.c
+--- a/src/modules/evas/image_loaders/webp/evas_image_load_webp.c
++++ b/src/modules/evas/image_loaders/webp/evas_image_load_webp.c
+@@ -134,6 +134,41 @@
+    eina_array_push(loader->frames, frame);
+ }
+ 
++// Samsung's loader decodes nothing in the header step, which runs on the main loop.
++static Eina_Bool
++_decode_frames(Loader_Info *loader, int *error)
++{
++   WebPAnimInfo anim_info;
++   uint8_t *buf;
++   int pre_timestamp = 0;
++   int cur_timestamp = 0;
++   int index = 1;
++
++   if (loader->frames) return EINA_TRUE;
++   WebPAnimDecoderGetInfo(loader->dec, &anim_info);
++   loader->frames = eina_array_new(anim_info.frame_count);
++   if (!loader->frames)
++     {
++        *error = EVAS_LOAD_ERROR_RESOURCE_ALLOCATION_FAILED;
++        return EINA_FALSE;
++     }
++
++   while (WebPAnimDecoderHasMoreFrames(loader->dec))
++     {
++        if (!WebPAnimDecoderGetNext(loader->dec, &buf, &cur_timestamp))
++          {
++             ERR("WebP Decoded Frame Get failed");
++             *error = EVAS_LOAD_ERROR_GENERIC;
++             return EINA_FALSE;
++          }
++        _new_frame(loader, buf, anim_info.canvas_width, anim_info.canvas_height, index,
++                   pre_timestamp, cur_timestamp);
++        pre_timestamp = cur_timestamp;
++        index++;
++     }
++   return EINA_TRUE;
++}
++
+ static Image_Frame *
+ _find_frame(Loader_Info *loader, int index)
+ {
+@@ -204,35 +239,6 @@
+         return EINA_FALSE;
+      }
+ 
+-   uint8_t* buf;
+-   int pre_timestamp = 0;
+-   int cur_timestamp = 0;
+-   int index = 1;
+-
+-   // Set Frame Array
+-   loader->frames = eina_array_new(anim_info.frame_count);
+-   if (!loader->frames)
+-     {
+-        ERR("Frame Array Allocation failed");
+-        *error = EVAS_LOAD_ERROR_RESOURCE_ALLOCATION_FAILED;
+-        return EINA_FALSE;
+-     }
+-
+-   // Decode Frames
+-   while (WebPAnimDecoderHasMoreFrames(dec))
+-     {
+-        if (!WebPAnimDecoderGetNext(dec, &buf, &cur_timestamp))
+-          {
+-             ERR("WebP Decoded Frame Get failed");
+-             *error = EVAS_LOAD_ERROR_GENERIC;
+-             return EINA_FALSE;
+-          }
+-        _new_frame(loader, buf, anim_info.canvas_width, anim_info.canvas_height, index,
+-                   pre_timestamp, cur_timestamp);
+-        pre_timestamp = cur_timestamp;
+-        index++;
+-     }
+-
+    // Set Animation Info
+    if (anim_info.frame_count > 1)
+      {
+@@ -255,6 +261,7 @@
+    Evas_Image_Animated *animated = loader->animated;
+ 
+    *error = EVAS_LOAD_ERROR_NONE;
++   if (!_decode_frames(loader, error)) return EINA_FALSE;
+ 
+    void *surface = NULL;
+    int width, height;
+@@ -293,6 +300,9 @@
+    if (frame_num < 0) return -1.0;
+    if (start_frame < 1) return -1.0;
+ 
++   int error = EVAS_LOAD_ERROR_NONE;
++   if (!_decode_frames(loader, &error)) return -1.0;
++
+    // Calculate Duration of Current Frame
+    Image_Frame *frame = _find_frame(loader, start_frame);
+    if (frame == NULL) return -1.0;
