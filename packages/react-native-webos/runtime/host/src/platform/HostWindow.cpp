@@ -49,6 +49,15 @@ HostWindowError sdlError(const char *what) {
   return HostWindowError(std::format("{}: {}", what, SDL_GetError()));
 }
 
+#if RN_WEBOS_LINUX
+// With no window manager nobody makes the window full screen, so it is asked for at that size.
+PixelSize displaySizeOr(PixelSize size) {
+  SDL_Rect bounds;
+  if (!SDL_GetDisplayBounds(SDL_GetPrimaryDisplay(), &bounds)) return size;
+  return {.width = bounds.w, .height = bounds.h};
+}
+#endif
+
 const char *glString(unsigned int name) {
   const auto *text = glGetString(name);
   return text != nullptr ? reinterpret_cast<const char *>(text) : "unknown";
@@ -93,6 +102,7 @@ void HostWindow::openWindow(const std::string &title) {
   if (acbApi() != nullptr) flags |= SDL_WINDOW_TRANSPARENT;
 #if RN_WEBOS_LINUX
   flags |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
+  size_ = displaySizeOr(size_);
 #endif
   for (const int version : kContextVersions) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, version);

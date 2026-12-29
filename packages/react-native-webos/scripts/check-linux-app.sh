@@ -26,7 +26,7 @@ shot() {
   kill "$app"
   wait "$app" || [ $? -eq 143 ]
 }
-export -f shot
 export work PICTURE SECONDS_TO_START
-SDL_AUDIODRIVER=dummy xvfb-run -a -s '-screen 0 1280x800x24' bash -euo pipefail -c shot
+SDL_AUDIODRIVER=dummy xvfb-run -a -s '-screen 0 1280x800x24' \
+  bash -euo pipefail -c "$(declare -f shot); shot"
 bun "$HERE/../../../scripts/check-screenshot.ts" "$PICTURE"
