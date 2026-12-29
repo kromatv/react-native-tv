@@ -12,6 +12,8 @@ export const TV_PACKAGE = '@kromatv/react-native-tv';
 /** A TV platform the app has: one of its dependencies, or one this package brings. */
 export interface TvPlatformPackage {
   readonly name: string;
+  /** What `expo.plugins` calls its config plugin: the package, or a subpath of it. */
+  readonly plugin: string;
   /** The module that holds its Metro wrapper, as `from` requires it. */
   readonly metro: string;
   /** The `package.json` it resolves from: the app's, or this package's when the app cannot reach it. */
@@ -38,14 +40,18 @@ const appManifestSchema = z.looseObject({
   peerDependencies: dependencyNames,
 });
 const ownManifestSchema = z.looseObject({ dependencies: dependencyNames });
+const subpath = z.string().startsWith('./').max(256);
+const platformName = z.string().regex(/^[a-z][a-z0-9]{0,31}$/);
+const command = z.string().max(64).optional();
 const platformManifestSchema = z.looseObject({
   [TV_PLATFORM_KEY]: z.object({
-    metro: z.string().startsWith('./').max(256),
-    platform: z
-      .string()
-      .regex(/^[a-z][a-z0-9]{0,31}$/)
-      .optional(),
-    cli: z.string().max(64).optional(),
+    metro: subpath,
+    platform: platformName.optional(),
+    cli: command,
+    also: z
+      .array(z.object({ metro: subpath, platform: platformName, cli: command, plugin: subpath }))
+      .max(8)
+      .default([]),
   }),
   bin: z.record(z.string(), z.string().max(256)).optional().catch(undefined),
 });
@@ -91,27 +97,29 @@ export function tvManifests(projectRoot: string): string[] {
   return own === null ? [appManifest] : [appManifest, own.file];
 }
 
-function platformPackage(manifests: readonly string[], name: string): TvPlatformPackage | null {
+function platformsOf(manifests: readonly string[], name: string): TvPlatformPackage[] {
   const found = resolvedFrom(manifests, `${name}/package.json`);
-  if (found === null) return null;
+  if (found === null) return [];
   const parsed = platformManifestSchema.safeParse(readManifest(found.file));
-  if (!parsed.success) return null;
-  const declared = parsed.data[TV_PLATFORM_KEY];
-  const script = declared.cli === undefined ? undefined : parsed.data.bin?.[declared.cli];
-  return {
+  if (!parsed.success) return [];
+  const { also, ...first } = parsed.data[TV_PLATFORM_KEY];
+  return [{ ...first, plugin: undefined }, ...also].map(({ metro, platform, cli, plugin }) => ({
     name,
-    metro: `${name}/${declared.metro.slice(2)}`,
+    plugin: plugin === undefined ? name : `${name}/${plugin.slice(2)}`,
+    metro: `${name}/${metro.slice(2)}`,
     from: found.from,
-    platform: declared.platform ?? null,
-    cli: scriptInside(dirname(found.file), script),
-  };
+    platform: platform ?? null,
+    cli: scriptInside(dirname(found.file), cli === undefined ? undefined : parsed.data.bin?.[cli]),
+  }));
 }
 
 /**
  * The TV platforms of the app at `projectRoot`, by name: every dependency of
  * the app, and of this package as the app has it, whose `package.json` has a
  * `reactNativeTvPlatform` with the subpath of its Metro entry, as in
- * `{ "metro": "./metro", "platform": "webos", "cli": "rn-webos" }`. The copy
+ * `{ "metro": "./metro", "platform": "webos", "cli": "rn-webos" }`. A package
+ * that holds more than one platform lists the others under `also`, each with
+ * the subpath of its config plugin as `plugin`. The copy
  * the app resolves wins over the one this package brings. A package that keeps
  * its `package.json` out of its `exports` is not found.
  */
@@ -127,5 +135,5 @@ export function tvPlatformPackages(projectRoot: string): TvPlatformPackage[] {
   ]);
   return [...names]
     .sort((first, second) => first.localeCompare(second))
-    .flatMap((name) => platformPackage(manifests, name) ?? []);
+    .flatMap((name) => platformsOf(manifests, name));
 }

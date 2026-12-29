@@ -62,6 +62,41 @@ describe('tvPluginEntries', () => {
     });
   });
 
+  it('gives each platform of one package its own entry, by the plugin the package names for it', () => {
+    app.dependOn('@kromatv/react-native-tv');
+    app.bring({ tv: {} });
+    const dir = `${TV_PACKAGE_DIR}/node_modules/tv`;
+    app.write(`${dir}/package.json`, {
+      name: 'tv',
+      exports: {
+        './app.plugin.js': './app.plugin.js',
+        './linux/plugin': './linux.js',
+        './package.json': './package.json',
+      },
+      reactNativeTvPlatform: {
+        metro: './metro',
+        platform: 'webos',
+        also: [{ metro: './linux/metro', platform: 'linux', plugin: './linux/plugin' }],
+      },
+    });
+    app.write(`${dir}/linux.js`, '');
+
+    const { platforms, applied } = entries({
+      package: 'tv.example.app',
+      linux: { title: 'Example' },
+    });
+
+    const linux = { package: 'tv.example.app', title: 'Example' };
+    expect(platforms).toEqual([
+      ['tv', { package: 'tv.example.app' }],
+      ['tv/linux/plugin', linux],
+    ]);
+    expect(applied).toEqual([
+      [join(realpathSync(app.root), dir, 'app.plugin.js'), { package: 'tv.example.app' }],
+      [join(realpathSync(app.root), dir, 'linux.js'), linux],
+    ]);
+  });
+
   it('gives a platform no entry without a package for it, and one from its block alone', () => {
     const platforms = [['webos', { locales: ['fr'], package: 'tv.example.lg' }]];
     expect(entries({ locales: ['fr'], webos: { package: 'tv.example.lg' } })).toEqual({
