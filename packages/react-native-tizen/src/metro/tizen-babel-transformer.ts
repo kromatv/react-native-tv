@@ -11,7 +11,7 @@ import { tizenAndroidBranchPlugin } from './tizen-android-branch.ts';
 import { tizenListFocusGuidePlugin } from './tizen-list-focus-guide.ts';
 import { tizenPlatformSelectPlugin } from './tizen-platform-select.ts';
 
-const CACHE_VERSION = 'rn-tizen-transform-4';
+const CACHE_VERSION = 'rn-tizen-transform-5';
 
 interface TransformArgs {
   readonly filename?: string;

@@ -62,6 +62,9 @@ on a TV. Hermes is `hermes-v260318099.0.4`, ICU 78.3, FormatJS as pinned in
 - Hermes' `NumberFormat` stub and missing services are replaced by FormatJS,
   in every Tizen bundle, with the app's locales; the device's locale, as
   Hermes' ICU resolves it, becomes their default.
+- A bundle runs FormatJS and its locale data the first time the app reads the
+  service (`react-native-overrides/intl/intl-service.ts`), so a start does not
+  wait for a service its first screen never reads.
 - A trimmed data file must keep the `curr` tree with the main, `coll` and `zone`
   trees of each language, or Hermes crashes on the first date it formats.
 - Until a TV's `LANG` and time zone are verified, `new Intl.DateTimeFormat()`

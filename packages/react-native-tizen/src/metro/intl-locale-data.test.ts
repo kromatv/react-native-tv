@@ -16,19 +16,22 @@ describe('parseIntlLocales', () => {
 });
 
 describe('intlLocaleDataSource', () => {
-  it('loads each polyfill before its locale data, the ones a service needs first', () => {
+  it('loads a service with its locale data only when the app reads it', () => {
     const source = intlLocaleDataSource(['en', 'fr']);
-    const order = [
-      '@formatjs/intl-pluralrules/polyfill-force.js',
-      '@formatjs/intl-pluralrules/locale-data/fr.js',
-      '@formatjs/intl-numberformat/polyfill-force.js',
-      '@formatjs/intl-numberformat/locale-data/en.js',
-      '@formatjs/intl-relativetimeformat/polyfill-force.js',
-      "require('./prefer-device-locale')",
-    ].map((needle) => source.indexOf(needle));
 
-    expect(order.every((position) => position >= 0)).toBe(true);
-    expect([...order].sort((left, right) => left - right)).toEqual(order);
+    expect(source).toContain(
+      [
+        "  addIntlService('PluralRules', () => {",
+        "    require('@formatjs/intl-pluralrules/polyfill-force.js');",
+        "    require('@formatjs/intl-pluralrules/locale-data/en.js');",
+        "    require('@formatjs/intl-pluralrules/locale-data/fr.js');",
+        '  });',
+      ].join('\n'),
+    );
+  });
+
+  it.each(['PluralRules', 'NumberFormat', 'RelativeTimeFormat'])('adds %s', (service) => {
+    expect(intlLocaleDataSource(['en'])).toContain(`addIntlService('${service}'`);
   });
 
   it('skips everything on a runtime without Intl', () => {
