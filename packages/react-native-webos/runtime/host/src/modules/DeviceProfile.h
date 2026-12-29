@@ -25,6 +25,9 @@ struct DeviceProfile {
   int panelHeight{0};
   /// The language of the TV's menus as BCP 47, such as `en-GB`; empty when the TV did not say.
   std::string locale;
+  std::string brand{"LG"};
+  std::string manufacturer{"LG Electronics"};
+  std::string systemName{"webOS"};
 };
 
 /// Looks an environment variable up: its value, or null when it is not set.

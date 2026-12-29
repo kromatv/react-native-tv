@@ -2,8 +2,8 @@
 
 #include <cstdint>
 
-/// The part of libmpv's client and render APIs the simulator's player uses, as
-/// `mpv/client.h` and `mpv/render.h` of its API 2 declare them: the library is
+/// The part of libmpv's client and render APIs the players on a computer use, as
+/// `mpv/client.h`, `mpv/render.h` and `mpv/render_gl.h` of its API 2 declare them: the library is
 /// opened at run time, so a runtime starts on a machine that has none.
 namespace rnwebos::expo::mpv {
 
@@ -51,11 +51,43 @@ struct LogEvent {
   const char *text;
 };
 
-enum class RenderParamId : int { End = 0, ApiType = 1, SoftwareSize = 17, SoftwareFormat = 18, SoftwareStride = 19, SoftwarePointer = 20 };
+enum class RenderParamId : int {
+  End = 0,
+  ApiType = 1,
+  OpenGlInitParams = 2,
+  OpenGlFbo = 3,
+  FlipY = 4,
+  BlockForTargetTime = 12,
+  DrmDisplayV2 = 16,
+  SoftwareSize = 17,
+  SoftwareFormat = 18,
+  SoftwareStride = 19,
+  SoftwarePointer = 20,
+};
 
 struct RenderParam {
   RenderParamId id;
   void *data;
+};
+
+struct OpenGlInit {
+  void *(*getProcAddress)(void *context, const char *name);
+  void *context;
+};
+
+struct OpenGlFramebuffer {
+  int name;
+  int width;
+  int height;
+  int format;
+};
+
+struct DrmDisplay {
+  int descriptor;
+  int crtc;
+  int connector;
+  void *atomicRequest;
+  int renderDescriptor;
 };
 
 inline constexpr std::uint64_t kUpdateFrame = 1;

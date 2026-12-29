@@ -83,6 +83,8 @@ class MediaPlayer final : public PlayerBackendListener, private PipelineClaimant
   void selectTrack(TrackKind kind, int index);
   /// How often progress is reported as a tick; 0 for never.
   void setProgressInterval(double seconds);
+  /// Whether the screen stays on while this plays.
+  void setKeepScreenOn(bool keep);
   /// Whether the app is the one the user sees.
   void setForeground(bool foreground);
 
@@ -125,6 +127,7 @@ class MediaPlayer final : public PlayerBackendListener, private PipelineClaimant
     bool looping{false};
     double rate{1};
     double progressInterval{0};
+    bool keepScreenOn{true};
   };
 
   struct Timeline {
@@ -150,6 +153,7 @@ class MediaPlayer final : public PlayerBackendListener, private PipelineClaimant
   void fail(const std::string &message);
   void setStatus(PlayerStatus status, const std::string &error = {});
   void setPlaying(bool playing);
+  void holdScreenWhilePlaying() const;
   void pump();
   void retryTracks();
   void applyVolume();

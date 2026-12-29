@@ -1,7 +1,12 @@
 import type { Paint } from '../paint.ts';
 import type { Command, OptionSpec } from './command.ts';
 
-const PROGRAM = 'rn-webos';
+/** One of this package's command-line programs. */
+export interface Program {
+  readonly name: string;
+  readonly summary: string;
+  readonly commands: readonly Command[];
+}
 
 function optionLabel(name: string, spec: OptionSpec): string {
   const short = spec.short === undefined ? '' : `, -${spec.short}`;
@@ -14,29 +19,29 @@ function table(rows: readonly (readonly [string, string])[], paint: Paint): stri
   return rows.map(([label, text]) => `  ${paint('bold', label.padEnd(width))}${text}`);
 }
 
-/** The help `rn-webos` prints with no command, or with `--help`. */
-export function programHelp(commands: readonly Command[], version: string, paint: Paint): string {
+/** The help `program` prints with no command, or with `--help`. */
+export function programHelp(program: Program, version: string, paint: Paint): string {
   return [
-    `${paint('bold', PROGRAM)} ${version}: build an Expo app into an LG webOS TV package, and run it`,
+    `${paint('bold', program.name)} ${version}: ${program.summary}`,
     '',
-    `Usage: ${PROGRAM} <command> [options]`,
+    `Usage: ${program.name} <command> [options]`,
     '',
     'Commands',
     ...table(
-      commands.map((command) => [command.name, command.summary]),
+      program.commands.map((command) => [command.name, command.summary]),
       paint,
     ),
     '',
-    `Run ${PROGRAM} <command> --help for a command's options.`,
+    `Run ${program.name} <command> --help for a command's options.`,
   ].join('\n');
 }
 
-/** The help `rn-webos <command> --help` prints. */
-export function commandHelp(command: Command, paint: Paint): string {
+/** The help `<program> <command> --help` prints. */
+export function commandHelp(program: Program, command: Command, paint: Paint): string {
   const options = Object.entries(command.options).map(
     ([name, spec]) => [optionLabel(name, spec), spec.description] as const,
   );
-  const lines = [`Usage: ${PROGRAM} ${command.name} [options]`, '', command.summary];
+  const lines = [`Usage: ${program.name} ${command.name} [options]`, '', command.summary];
   if (options.length > 0) lines.push('', 'Options', ...table(options, paint));
   if (command.examples.length > 0) {
     lines.push('', 'Examples', ...command.examples.map((example) => `  ${example}`));

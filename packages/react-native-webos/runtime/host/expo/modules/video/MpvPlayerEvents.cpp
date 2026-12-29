@@ -3,6 +3,8 @@
 #include "MpvPlayer.h"
 #include "PlayerLog.h"
 
+#include "platform/HostWindow.h"
+
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -13,12 +15,14 @@ namespace rnwebos::expo {
 namespace {
 
 constexpr std::chrono::milliseconds kTick{200};
-constexpr double kFullWidth = 1920;
-constexpr double kFullHeight = 1080;
+constexpr PixelSize kTvScreen{.width = 1920, .height = 1080};
 
 PixelSize pictureSize(const VideoStream &video) {
   if (video.width <= 0 || video.height <= 0) return {};
-  const auto scale = std::min({1.0, kFullWidth / video.width, kFullHeight / video.height});
+  const auto *window = HostWindow::current();
+  const auto screen = window != nullptr ? window->size() : kTvScreen;
+  const auto scale = std::min(
+      {1.0, static_cast<double>(screen.width) / video.width, static_cast<double>(screen.height) / video.height});
   return {
       .width = static_cast<int>(std::lround(video.width * scale)),
       .height = static_cast<int>(std::lround(video.height * scale))};

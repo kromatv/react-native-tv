@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=@NAME@
+Exec=@EXEC@
+Icon=@ICON@
+Terminal=false
+Categories=AudioVideo;Video;Player;TV;
+StartupWMClass=@ID@
+Actions=Uninstall;
+
+[Desktop Action Uninstall]
+Name=Remove @NAME@
+Exec=@EXEC@ --uninstall

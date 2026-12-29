@@ -42,7 +42,7 @@ function inputs(
   return {
     app: fakeApp(root, webos),
     runtime: file('built-runtime', elfHeader(40)),
-    bundle: { javascript: file('index.js'), bytecode: file('index.hbc'), assetsDir },
+    bundle: { javascript: file('index.js'), bytecode: file('index.webos.hbc'), assetsDir },
     log,
     icuData: file('icudt78l.dat'),
     caBundle: file('cacert-2026-11-05.pem', 'certificates'),

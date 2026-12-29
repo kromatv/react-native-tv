@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { readExpoConfig } from '../app/expo-config.ts';
 import { FixableError } from '../errors.ts';
 import { isWebOSPluginEntry } from './plugin-entry.ts';
-import { WEBOS_PLUGIN, webosPluginProps } from './webos-settings.ts';
+import { WEBOS_PLUGIN, pluginProps } from './webos-settings.ts';
 
 /** What `addWebOSPlugin` did to the app's config. */
 export type PluginSetup =
@@ -55,7 +55,7 @@ async function dynamicSetup(
   choose: ChoosePackageId,
 ): Promise<PluginSetup> {
   const expo = readExpoConfig(root);
-  if (webosPluginProps(expo.plugins, (name) => isWebOSPluginEntry(root, name)) !== undefined) {
+  if (pluginProps(expo.plugins, (name) => isWebOSPluginEntry(root, name)) !== undefined) {
     return { kind: 'present', file };
   }
   const entry = JSON.stringify([WEBOS_PLUGIN, { package: await choose(expo) }]);

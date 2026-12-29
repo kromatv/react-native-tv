@@ -27,17 +27,34 @@
     "example"
   ],
   "bin": {
+    "rn-linux": "dist/linux/main.js",
     "rn-webos": "dist/cli/main.js"
   },
   "reactNativeTvPlatform": {
     "metro": "./metro",
     "platform": "webos",
-    "cli": "rn-webos"
+    "cli": "rn-webos",
+    "also": [
+      {
+        "metro": "./linux/metro",
+        "platform": "linux",
+        "cli": "rn-linux",
+        "plugin": "./linux/plugin"
+      }
+    ]
   },
   "exports": {
     "./metro": {
       "types": "./dist/metro/index.d.ts",
       "default": "./dist/metro/index.js"
+    },
+    "./linux/metro": {
+      "types": "./dist/linux/metro.d.ts",
+      "default": "./dist/linux/metro.js"
+    },
+    "./linux/plugin": {
+      "types": "./dist/linux/plugin.d.ts",
+      "default": "./dist/linux/plugin.js"
     },
     "./webos": {
       "types": "./dist/webos/index.d.ts",

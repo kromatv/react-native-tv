@@ -34,7 +34,7 @@ class ModalHostViewComponentDescriptor final
   facebook::react::State::Shared createInitialState(
       const facebook::react::Props::Shared &,
       const facebook::react::ShadowNodeFamily::Shared &family) const override {
-    return std::make_shared<ConcreteState>(std::make_shared<const ConcreteStateData>(kLogicalScreenSize), family);
+    return std::make_shared<ConcreteState>(std::make_shared<const ConcreteStateData>(currentLogicalScreen()), family);
   }
 };
 

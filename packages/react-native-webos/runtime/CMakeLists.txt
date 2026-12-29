@@ -14,6 +14,10 @@ if(RN_WEBOS_CCACHE)
 endif()
 
 option(RN_WEBOS_SIMULATOR "Build for the simulator in ../simulator instead of a TV" OFF)
+option(RN_WEBOS_LINUX "Build the app for a Linux computer on a television or a Steam Deck" OFF)
+if(RN_WEBOS_LINUX)
+  set(RN_WEBOS_SIMULATOR ON)
+endif()
 option(RN_WEBOS_TESTS "Build the host's tests, rn-webos-host-tests (simulator builds only)" OFF)
 option(RN_WEBOS_COVERAGE "Instrument the host and its tests for llvm-cov" OFF)
 # A development runtime talks to a dev server (host/devsupport) and has Hermes'

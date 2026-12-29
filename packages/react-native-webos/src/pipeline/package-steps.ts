@@ -6,14 +6,16 @@ import { bundleApp, type AppBundle } from '../bundle/bundle-app.ts';
 import { formatSize } from '../cli/format.ts';
 import type { Reporter } from '../cli/reporter.ts';
 import { singleReactNativeIssue } from '../dependencies/react-native-copies.ts';
+import type { FixableError } from '../errors.ts';
 import { webosMetroIssue } from '../metro/metro-platforms.ts';
+import { WEBOS_PLATFORM, type RuntimePlatform } from '../metro/runtime-platform.ts';
 import { devBuildHost, devServerBundleStep } from '../package/dev-server-bundle.ts';
 import { writeIpk } from '../package/ipk.ts';
 import type { LogEndpoint } from '../package/runtime-config.ts';
 import { stageAppDir } from '../package/stage-app.ts';
 import { ensureCaBundle } from '../runtime/ca-bundle.ts';
 import { ensureIcuData } from '../runtime/icu-data.ts';
-import { runtimeSteps } from './runtime-steps.ts';
+import { runtimeSteps, type RuntimeApp } from './runtime-steps.ts';
 
 interface PackageRequest {
   readonly app: AppProject;
@@ -45,13 +47,28 @@ export function bundleStep(
   );
 }
 
-/** The ICU data trimmed to the app's locales, as one step. */
-function icuDataStep(reporter: Reporter, app: AppProject): Promise<string> {
-  return reporter.step(
+/** The data files every app carries. */
+interface DataFiles {
+  readonly icuData: string;
+  readonly caBundle: string;
+}
+
+/** The ICU data trimmed to `locales` and the root certificates, a step each. */
+export async function dataFileSteps(
+  reporter: Reporter,
+  locales: readonly string[],
+): Promise<DataFiles> {
+  const icuData = await reporter.step(
     'ICU data',
-    (task) => ensureIcuData(task, app.config.locales),
-    (file) => `${app.config.locales.join(', ')}, ${formatSize(statSync(file).size)}`,
+    (task) => ensureIcuData(task, locales),
+    (file) => `${locales.join(', ')}, ${formatSize(statSync(file).size)}`,
   );
+  const caBundle = await reporter.step(
+    'CA certificates',
+    (task) => ensureCaBundle(task),
+    (file) => formatSize(statSync(file).size),
+  );
+  return { icuData, caBundle };
 }
 
 /** A built package and the app it installs. */
@@ -62,9 +79,14 @@ export interface BuiltPackage {
 
 /**
  * Fails, a step each, unless the app loads one react-native and its Metro
- * config bundles for webOS.
+ * config bundles for `platform`; `metroIssue` says why it does not.
  */
-export async function appSetupSteps(reporter: Reporter, app: AppProject): Promise<void> {
+export async function appSetupSteps(
+  reporter: Reporter,
+  app: RuntimeApp,
+  platform: RuntimePlatform = WEBOS_PLATFORM,
+  metroIssue: (root: string) => FixableError | null = webosMetroIssue,
+): Promise<void> {
   await reporter.step(
     'React Native',
     () => {
@@ -76,10 +98,10 @@ export async function appSetupSteps(reporter: Reporter, app: AppProject): Promis
   await reporter.step(
     'Metro config',
     () => {
-      const issue = webosMetroIssue(app.root);
+      const issue = metroIssue(app.root);
       return issue === null ? Promise.resolve() : Promise.reject(issue);
     },
-    () => 'knows webos',
+    () => `knows ${platform}`,
   );
 }
 
@@ -105,15 +127,10 @@ export async function packageSteps(
       : await devServerBundleStep(reporter, app, bundleDir(app), request.devServer, () =>
           devBuildHost(request.log),
         );
-  const icuData = await icuDataStep(reporter, app);
-  const caBundle = await reporter.step(
-    'CA certificates',
-    (task) => ensureCaBundle(task),
-    (file) => formatSize(statSync(file).size),
-  );
+  const data = await dataFileSteps(reporter, app.config.locales);
   const appDir = await reporter.step(
     'App directory',
-    () => stageAppDir({ app, runtime, bundle, log: request.log, icuData, caBundle }),
+    () => stageAppDir({ app, runtime, bundle, log: request.log, ...data }),
     (dir) => relative(process.cwd(), dir) || '.',
   );
   const written = await reporter.step(

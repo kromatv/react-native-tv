@@ -1,7 +1,7 @@
 #pragma once
 
-#include "MpvFrames.h"
 #include "MpvMedia.h"
+#include "MpvPictures.h"
 #include "MpvPlane.h"
 #include "PlayerBackend.h"
 #include "PlayerTimer.h"
@@ -59,6 +59,7 @@ class MpvPlayer final : public PlayerBackend {
 
   MpvPlayer(const mpv::Api &api, mpv::Handle *player, PlayerBackendListener &listener, int number);
 
+  std::unique_ptr<MpvPictures> makePictures();
   void command(std::uint64_t reply, std::initializer_list<const char *> words);
   void set(std::uint64_t reply, const char *name, bool value);
   void set(std::uint64_t reply, const char *name, double value);
@@ -87,7 +88,7 @@ class MpvPlayer final : public PlayerBackend {
   const int number_;
   std::shared_ptr<Wakeup> wakeup_;
   MpvPlane plane_;
-  std::unique_ptr<MpvFrames> frames_;
+  std::unique_ptr<MpvPictures> frames_;
   PlayerTimer clock_;
   MpvMedia file_;
   /// Counts the loads, so that what mpv still says of the source before is told apart.

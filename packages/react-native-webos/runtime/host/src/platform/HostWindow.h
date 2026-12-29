@@ -41,8 +41,14 @@ class HostWindow final {
   HostWindow(const HostWindow &) = delete;
   HostWindow &operator=(const HostWindow &) = delete;
 
+  /// The app's window while it is open, else null.
+  static HostWindow *current();
+
   /// The size of the drawing surface, in pixels.
   PixelSize size() const;
+  /// Follows the window's size on the display, such as when a handheld is put
+  /// in its dock. False when it did not change.
+  bool followDisplay();
   /// The canvas of the frame being drawn.
   SkCanvas &canvas();
   GrDirectContext &gpu();
@@ -76,6 +82,7 @@ class HostWindow final {
  private:
   void openWindow(const std::string &title);
   void createSurface();
+  void wrapFramebuffer();
 
   SDL_Window *window_{nullptr};
   SDL_GLContext context_{nullptr};

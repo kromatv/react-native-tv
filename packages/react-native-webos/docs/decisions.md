@@ -301,6 +301,40 @@ Expo starts reading keys, by which time every dev tools plugin has loaded
 the order the plugins load in does not matter. With nothing claimed, `t` and
 shift+t are this package's, as before.
 
+## A Linux computer runs the LG runtime, and is a platform of its own
+
+A Steam Deck, a Steam Machine or a small computer under a television runs the
+runtime this package already builds for Linux as a simulator: the same host,
+Skia, SDL, Hermes and Fabric, compiled with `RN_WEBOS_LINUX` as a release, with
+a real window, controllers, sleep and the desktop's names added. Its
+`Platform.OS` is `'linux'`, so an app can tell it from a TV, and resolves
+Android's sources underneath as `webos` does.
+
+It lives in this package, under `src/linux/` and `runtime/linux/`, with a bin
+of its own, `rn-linux`: a fourth package would hold a copy of the runtime or
+import this one, and no package here imports another. `reactNativeTvPlatform`
+names it under `also`, which an earlier `@kromatv/react-native-tv` ignores.
+`withTV` of this package alone still adds `webos` only; `withLinux` adds
+`linux`.
+
+An app for a Linux computer is one AppImage. A Flatpak would put the app on
+Flathub or ask every owner to add a repository, and its sandbox hides the
+controller and libei's socket; a system package cannot be installed on SteamOS,
+whose `/usr` is read only. The AppImage installs, updates and removes itself
+with the shell scripts of `runtime/linux/app/`, which are tested as scripts, and
+asks Steam to add it to the library rather than writing Steam's own file
+([steam-deck.md](reference/steam-deck.md), section 3).
+
+Video is played by an mpv library built from pinned sources with the app
+(`runtime/linux/mpv/`), LGPL parts only, because SteamOS's FFmpeg changes with
+the system and its mpv is not installed. The driver, libva and the sound server
+stay the computer's.
+
+Consequence: `rn-linux package` runs on x86-64 Linux only, and the C library of
+the computer that builds is the oldest the app runs on. An update is a whole
+new file, checked against the digest of its feed, which comes over https from
+the address the app was built with.
+
 ## The package ships JavaScript, and the CLI runs on Node
 
 `bun run build` compiles `src/` to `dist/` with `tsc`, one file per source at

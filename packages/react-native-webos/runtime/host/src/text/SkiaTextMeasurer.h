@@ -2,6 +2,8 @@
 
 #include <react/renderer/textlayoutmanager/TextMeasurer.h>
 
+#include <atomic>
+
 namespace rnwebos {
 
 /// Measures paragraphs with SkParagraph, the engine ParagraphView draws with,
@@ -11,6 +13,7 @@ class SkiaTextMeasurer final : public facebook::react::TextMeasurer {
   /// `pointScale` is the surface's device pixels per point, for the one call
   /// React Native makes without it.
   explicit SkiaTextMeasurer(facebook::react::Float pointScale = 1);
+  void setPointScale(facebook::react::Float pointScale);
 
   facebook::react::TextMeasurement measure(
       const facebook::react::AttributedString &attributedString,
@@ -30,7 +33,7 @@ class SkiaTextMeasurer final : public facebook::react::TextMeasurer {
       facebook::react::Size size) const override;
 
  private:
-  const facebook::react::Float pointScale_;
+  std::atomic<facebook::react::Float> pointScale_;
 };
 
 } // namespace rnwebos

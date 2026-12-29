@@ -19,7 +19,8 @@ const RUN_PACKAGES = [
   'fonts-noto-core',
 ];
 
-const COMPILER_PACKAGES = [
+/** The packages that compile the runtime on a Debian or Ubuntu computer. */
+export const COMPILER_PACKAGES = [
   'clang',
   'lld',
   'llvm',
@@ -32,8 +33,8 @@ const COMPILER_PACKAGES = [
   'xz-utils',
 ];
 
-// SDL's X11 backend, which shows the simulator's window, needs the X headers.
-const LIBRARY_PACKAGES = [
+/** The packages it is compiled against there: SDL's X11 backend, which shows its window, needs the X headers. */
+export const LIBRARY_PACKAGES = [
   'libegl-dev',
   'libgles-dev',
   'zlib1g-dev',
@@ -60,14 +61,22 @@ async function installedPackages(task: Task, names: readonly string[]): Promise<
   );
 }
 
-async function requirePackages(task: Task, names: readonly string[]): Promise<void> {
+/**
+ * Fails with the command that installs them where a Debian or Ubuntu computer
+ * lacks one of the packages `names`, which `owner` needs. Asks nothing elsewhere.
+ */
+export async function requirePackages(
+  task: Task,
+  names: readonly string[],
+  owner = 'The simulator',
+): Promise<void> {
   if (findProgram('dpkg-query') === null) return;
   task.progress('packages');
   const installed = await installedPackages(task, names);
   const missing = names.filter((name) => !installed.has(name));
   if (missing.length === 0) return;
   throw new FixableError(
-    'The simulator needs packages this computer does not have',
+    `${owner} needs packages this computer does not have`,
     `sudo apt-get install -y --no-install-recommends ${missing.join(' ')}`,
   );
 }

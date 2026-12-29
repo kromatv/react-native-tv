@@ -6,7 +6,11 @@
 
 namespace rnwebos {
 
-/// `DeviceInfo`: what `Dimensions` and `useWindowDimensions` report. Every TV
+/// What `Dimensions` says of a window of `width` by `height` pixels: its
+/// logical screen, at the scale that fits the design's.
+folly::dynamic dimensionsOf(int width, int height);
+
+/// `DeviceInfo`: what `Dimensions` and `useWindowDimensions` report. A TV's
 /// window is the logical 1920x1080 screen, at the scale that fits it.
 class DeviceInfoModule final : public facebook::react::NativeDeviceInfoCxxSpec<DeviceInfoModule> {
  public:

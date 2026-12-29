@@ -14,8 +14,8 @@ interface ErrorReport {
   readonly exitCode: number;
 }
 
-function usageReport(error: UsageError): ErrorReport {
-  const help = error.command === null ? 'rn-webos --help' : `rn-webos ${error.command} --help`;
+function usageReport(error: UsageError, program: string): ErrorReport {
+  const help = error.command === null ? `${program} --help` : `${program} ${error.command} --help`;
   return {
     message: error.message,
     details: [],
@@ -36,17 +36,17 @@ function commandReport(error: CommandError): ErrorReport {
 }
 
 /** Turns anything a command threw into what the user sees; only a bug shows its stack. */
-export function describeError(error: unknown): ErrorReport {
-  if (error instanceof UsageError) return usageReport(error);
+export function describeError(error: unknown, program: string): ErrorReport {
+  if (error instanceof UsageError) return usageReport(error, program);
   if (error instanceof FixableError) {
     return { message: error.message, details: [], hint: error.hint, exitCode: 1 };
   }
   if (error instanceof MissingProgramError) {
-    const program = basename(error.program);
+    const missing = basename(error.program);
     return {
-      message: `${program} is not installed or not on PATH`,
+      message: `${missing} is not installed or not on PATH`,
       details: [],
-      hint: installHint(program),
+      hint: installHint(missing),
       exitCode: 1,
     };
   }
@@ -55,7 +55,7 @@ export function describeError(error: unknown): ErrorReport {
   return {
     message: bug.message,
     details: (bug.stack ?? '').split('\n').slice(1),
-    hint: 'This looks like a bug in rn-webos. Please report it with the output above.',
+    hint: `This looks like a bug in ${program}. Please report it with the output above.`,
     exitCode: 1,
   };
 }

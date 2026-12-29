@@ -21,7 +21,8 @@ export const RUNTIME_EXECUTABLE = 'react-native-webos';
  */
 export type RuntimeFlavour = 'development' | 'release';
 
-interface RuntimeBuildDirs {
+/** Where one runtime is built. */
+export interface RuntimeBuildDirs {
   readonly root: string;
   readonly codegen: string;
   readonly nativeLibraries: string;
@@ -36,7 +37,7 @@ interface RuntimeBuildDirs {
  */
 export function runtimeBuildDirs(
   reactNative: ResolvedPackage,
-  flavour: RuntimeFlavour,
+  flavour: RuntimeFlavour | 'linux',
   runtimeDir: string = RUNTIME_DIR,
 ): RuntimeBuildDirs {
   const key = `${reactNative.name}-${reactNative.version}-${flavour}-${sourcesKey(runtimeDir, reactNative.dir)}`;

@@ -8,6 +8,10 @@ namespace rnwebos {
 
 SkiaTextMeasurer::SkiaTextMeasurer(facebook::react::Float pointScale) : pointScale_(pointScale > 0 ? pointScale : 1) {}
 
+void SkiaTextMeasurer::setPointScale(facebook::react::Float pointScale) {
+  pointScale_ = pointScale > 0 ? pointScale : 1;
+}
+
 facebook::react::TextMeasurement SkiaTextMeasurer::measure(
     const facebook::react::AttributedString &attributedString,
     const facebook::react::ParagraphAttributes &paragraphAttributes,

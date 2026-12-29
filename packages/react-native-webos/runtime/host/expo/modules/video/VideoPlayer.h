@@ -71,6 +71,7 @@ class VideoPlayer final : public SharedObject, public PlayerObserver, public Med
   void setSubtitleTrack(const folly::dynamic &track);
   folly::dynamic availableAudioTracks() const;
   folly::dynamic availableSubtitleTracks() const;
+  void setKeepScreenOn(bool keep);
   folly::dynamic videoTrack() const;
   folly::dynamic availableVideoTracks() const;
 

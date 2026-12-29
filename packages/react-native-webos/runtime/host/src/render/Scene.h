@@ -92,6 +92,7 @@ class Scene final {
   };
 
   HostWindow *const window_;
+  /// Of a scene with no window.
   const PixelSize size_;
   std::vector<Entry> layers_;
   std::function<void(const FrameTiming &)> frameObserver_;

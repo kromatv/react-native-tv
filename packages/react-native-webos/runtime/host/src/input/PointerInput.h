@@ -1,12 +1,15 @@
 #pragma once
 
 #include "../render/Scene.h"
+#include "DragScroll.h"
 
 #include <react/renderer/core/ReactPrimitives.h>
+#include <react/renderer/graphics/Point.h>
 
 #include <SDL3/SDL_events.h>
 
 #include <functional>
+#include <memory>
 #include <vector>
 
 namespace rnwebos {
@@ -29,6 +32,9 @@ class PointerInput final {
   PointerInput(const PointerInput &) = delete;
   PointerInput &operator=(const PointerInput &) = delete;
 
+  /// The pointer is also a finger on a touch screen: dragging it scrolls.
+  void scrollByDragging();
+
   /// Takes a mouse event of the window; true when it was one.
   bool handleEvent(const SDL_Event &event);
 
@@ -47,6 +53,7 @@ class PointerInput final {
   void press(SkPoint point);
   void release(SkPoint point, bool cancelled);
   void wheel(SkPoint point, float dx, float dy);
+  bool scrollAt(SkPoint point, facebook::react::Point delta) const;
   void hover(const Target &target, SkPoint point);
 
   Scene &scene_;
@@ -54,6 +61,7 @@ class PointerInput final {
   std::vector<facebook::react::Tag> hovered_;
   facebook::react::Tag pressed_{0};
   SkPoint position_{};
+  std::unique_ptr<DragScroll> drag_;
 };
 
 } // namespace rnwebos

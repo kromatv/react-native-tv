@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { packageRunner } from '../dependencies/package-manager.ts';
 import { FixableError } from '../errors.ts';
 import { CommandError, lastLines, runSync } from '../exec.ts';
-import { WEBOS_PLATFORM } from './with-webos.ts';
+import { WEBOS_PLATFORM, type RuntimePlatform } from './runtime-platform.ts';
 
 const READ_PLATFORMS = `
 const { writeFileSync } = require('node:fs');
@@ -67,11 +67,21 @@ export function metroPlatforms(root: string): string[] {
   }
 }
 
-/** The reason the app's Metro config cannot bundle for webOS, or null when it knows the platform. */
+/** The reason the app's Metro config cannot bundle for `platform`, or null when it knows it. */
+export function platformMetroIssue(
+  root: string,
+  platform: RuntimePlatform,
+  hint: string,
+): FixableError | null {
+  if (metroPlatforms(root).includes(platform)) return null;
+  return new FixableError(`The app's Metro config does not know the ${platform} platform`, hint);
+}
+
+/** {@link platformMetroIssue} for webOS. */
 export function webosMetroIssue(root: string): FixableError | null {
-  if (metroPlatforms(root).includes(WEBOS_PLATFORM)) return null;
-  return new FixableError(
-    `The app's Metro config does not know the ${WEBOS_PLATFORM} platform`,
+  return platformMetroIssue(
+    root,
+    WEBOS_PLATFORM,
     `Run ${packageRunner(root)} rn-webos init: it wraps the Metro config with withTV.`,
   );
 }

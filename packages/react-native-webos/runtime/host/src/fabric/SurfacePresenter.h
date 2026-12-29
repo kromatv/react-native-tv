@@ -36,6 +36,8 @@ class SurfacePresenter final : public facebook::react::SchedulerDelegate {
   /// `registerRootComponent` as `main`, registered) across `size`.
   void startSurface(const std::string &appKey, facebook::react::Size size);
   void stopSurface();
+  /// Lays every surface out again across `size`, the window's new pixels.
+  void resize(facebook::react::Size size);
 
   /// Runs `appKey` in a surface of its own over the app's, as LogBox's
   /// inspector runs; a no-op while one runs it already.

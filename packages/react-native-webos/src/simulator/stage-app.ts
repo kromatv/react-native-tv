@@ -5,7 +5,7 @@ import type { AppProject } from '../app/app-project.ts';
 import { BYTECODE_FILE } from '../bundle/bundle-app.ts';
 import { writeAppConfig } from '../package/app-config-file.ts';
 import { RUNTIME_CONFIG_FILE, runtimeConfig, type LogEndpoint } from '../package/runtime-config.ts';
-import { CA_BUNDLE_FILE } from '../package/stage-app.ts';
+import { CA_BUNDLE_FILE } from '../package/app-resources.ts';
 import type { SimulatorInstance } from './instance.ts';
 import { instanceFiles } from './paths.ts';
 

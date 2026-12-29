@@ -14,9 +14,11 @@ const command: Command = {
   run: () => Promise.resolve(),
 };
 
+const program = { name: 'rn-webos', summary: 'build an app', commands: [command] };
+
 describe('commandHelp', () => {
   it('lists every option with its value, short form and description, aligned', () => {
-    expect(commandHelp(command, painter(false))).toBe(
+    expect(commandHelp(program, command, painter(false))).toBe(
       [
         'Usage: rn-webos logs [options]',
         '',
@@ -35,8 +37,9 @@ describe('commandHelp', () => {
 
 describe('programHelp', () => {
   it('lists every command with its summary', () => {
-    expect(programHelp([command], '1.2.3', painter(false))).toContain(
+    expect(programHelp(program, '1.2.3', painter(false))).toContain(
       '  logs   Stream the logs of a development build',
     );
+    expect(programHelp(program, '1.2.3', painter(false))).toContain('rn-webos 1.2.3: build an app');
   });
 });

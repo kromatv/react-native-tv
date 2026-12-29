@@ -53,6 +53,33 @@ A native library the app adds, such as `react-native-svg` or an Expo module,
 is compiled into the same executable under its own licence: add its notice to the
 app's.
 
+## In an app `rn-linux package` builds
+
+The components of the first table, except the last two rows' versions: the C++
+library and libatomic are those of the computer that built the app, and the
+Wayland and X11 client code is the one SDL's build generates there. Beside
+them, `usr/lib/libmpv.so.2` holds the libraries below, built from the sources
+pinned in `runtime/linux/mpv/sources.json` with the recipe and the patch in the
+same directory. Their licence texts are in the app, under `usr/share/licenses`.
+
+| Component | Version | Licence | Copyright |
+|---|---|---|---|
+| mpv's library, built without its GPL files | 0.41.0, patched | LGPL-2.1-or-later | the mpv, mplayer2 and MPlayer developers |
+| FFmpeg's libraries | 8.1.4 | LGPL-3.0-or-later (`--enable-version3`) | the FFmpeg developers |
+| libplacebo | 7.351.0 | LGPL-2.1-or-later | Niklas Haas and contributors |
+| libass | 0.17.4 | ISC | the libass contributors |
+| FriBidi | 1.0.16 | LGPL-2.1-or-later | Behdad Esfahbod, Dov Grobgeld, Roozbeh Pournader and others |
+| dav1d | 1.5.2 | BSD-2-Clause | VideoLAN and dav1d authors |
+| FreeType | 2.14.1 | FreeType License or GPL-2.0-or-later, used under the FreeType License | David Turner, Robert Wilhelm and Werner Lemberg |
+| HarfBuzz | 12.2.0 | Old MIT | Google, Inc. and the others its notice names |
+| libdisplay-info | 0.2.0 | MIT | Simon Ser |
+| Mbed TLS | 3.6.8 | Apache-2.0 or GPL-2.0-or-later, used under Apache-2.0 | The Mbed TLS Contributors |
+| zlib and libdrm, of the computer that built the app | | Zlib; MIT | Jean-loup Gailly and Mark Adler; the libdrm authors |
+| AppImage's type 2 runtime, with squashfuse, libfuse, zstd and musl | 20251108 | MIT; BSD-2-Clause; LGPL-2.1; BSD-3-Clause; MIT | the AppImage project and the authors of each |
+
+`libmpv.so.2` is a shared library an owner of the app may replace:
+[`docs/linux.md`](docs/linux.md) says how.
+
 ## In a simulator runtime only
 
 The archive `rn-webos simulator pack` writes holds this file, the components of

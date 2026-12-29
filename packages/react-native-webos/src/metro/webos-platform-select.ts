@@ -43,7 +43,12 @@ export interface BabelApi {
 /** A Babel plugin object, as Babel takes it. */
 export interface BabelPlugin {
   readonly name: string;
-  readonly visitor: { CallExpression(path: { readonly node: CallExpression }): void };
+  readonly visitor: {
+    CallExpression(
+      path: { readonly node: CallExpression },
+      state: { readonly opts?: { readonly platform?: string } },
+    ): void;
+  };
 }
 
 function isNode<T extends AstNode>(node: AstNode, type: T['type']): node is T {
@@ -73,24 +78,26 @@ function staticKey(member: ObjectMember): string | null {
 }
 
 /**
- * For a webOS bundle: in a `Platform.select({...})` whose keys are all static
- * and that has no `webos` entry, the `android` entry becomes the `webos` one.
+ * For the bundle of the `platform` its options name, `webos` when they name
+ * none: in a `Platform.select({...})` whose keys are all static and that has no
+ * entry for it, the `android` entry becomes the platform's own.
  * Expo inlines `Platform.select` at build time with the bundle's platform,
  * then `native`, then `default`; after this, the inlined value is the one
- * `Platform.select` picks at run time on webOS: `webos`, then `android`.
+ * `Platform.select` picks at run time there: the platform's, then `android`.
  */
 export function webosPlatformSelectPlugin({ types }: BabelApi): BabelPlugin {
   return {
     name: 'rn-webos-platform-select',
     visitor: {
-      CallExpression(path) {
+      CallExpression(path, state) {
+        const platform = state.opts?.platform ?? 'webos';
         const [spec] = path.node.arguments;
         if (!isPlatformSelect(path.node.callee) || spec === undefined) return;
         if (!isNode<ObjectExpression>(spec, 'ObjectExpression')) return;
         const keys = spec.properties.map(staticKey);
-        if (keys.includes(null) || keys.includes('webos')) return;
+        if (keys.includes(null) || keys.includes(platform)) return;
         const member = spec.properties[keys.indexOf('android')];
-        if (member !== undefined) member.key = types.identifier('webos');
+        if (member !== undefined) member.key = types.identifier(platform);
       },
     },
   };

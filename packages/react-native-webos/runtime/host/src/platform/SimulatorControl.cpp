@@ -4,6 +4,9 @@
 #include "../logging/Log.h"
 #include "../threading/MainThread.h"
 #include "MainLoop.h"
+#if RN_WEBOS_LINUX
+#include "SimulatorPad.h"
+#endif
 
 #include <SDL3/SDL.h>
 #include <fast_float/fast_float.h>
@@ -165,6 +168,12 @@ void runRelaunch(const SimulatorControl::Host &host, std::string_view json) {
 void runCommand(const SimulatorControl::Host &host, std::string_view line) {
   const auto [command, arguments] = splitWord(line);
   if (command.starts_with("pointer-")) return runPointerCommand(command, arguments);
+#if RN_WEBOS_LINUX
+  if (command.starts_with("pad-")) {
+    const auto [name, value] = splitWord(arguments);
+    return runPadCommand(command, name, value);
+  }
+#endif
   if (command == "pause") return host.pause();
   if (command == "resume") return host.resume();
   if (command == "exit") return host.exit();

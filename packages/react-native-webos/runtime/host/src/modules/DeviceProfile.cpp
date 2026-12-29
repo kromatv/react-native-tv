@@ -1,6 +1,7 @@
 #include "DeviceProfile.h"
 
 #include "../logging/Log.h"
+#include "../platform/Computer.h"
 
 #include <string_view>
 
@@ -55,6 +56,14 @@ DeviceProfile readDeviceProfile(const EnvironmentLookup &environment) {
       .locale = valueOr(environment, "RN_WEBOS_LOCALE", ""),
   };
   applyUltraHd(profile, valueOr(environment, "RN_WEBOS_UHD", ""));
+#if RN_WEBOS_LINUX
+  const auto computer = readComputer();
+  profile.modelName = valueOr(environment, "RN_WEBOS_MODEL_NAME", computer.model.c_str());
+  profile.platformVersion = valueOr(environment, "RN_WEBOS_PLATFORM_VERSION", computer.systemVersion.c_str());
+  profile.brand = computer.maker;
+  profile.manufacturer = computer.maker;
+  profile.systemName = computer.system;
+#endif
   return profile;
 }
 

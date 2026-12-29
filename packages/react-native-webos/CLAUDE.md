@@ -37,6 +37,7 @@ an event payload) from memory.
 | `<TextInput>`: `views/TextInput*`, `fabric/TextInput*`, `input/KeyboardFocus`, `input/Ime*` | `text-input.md`, `webos-window-input.md` section 10 |
 | `runtime/host/src/render/`, `views/`, `text/`, `mounting/`, `runtime/cmake/Skia.cmake`, `runtime/skia/` | `skia-rendering.md` |
 | video, `expo-video` | `webos-media-playback.md` |
+| `src/linux/`, `runtime/linux/`, code under `RN_WEBOS_LINUX`, `runtime/host/src/input/GamepadInput*`, `platform/{Computer,GameModeAwake,EmulatedInput,SuspendWatch}*` | `steam-deck.md`, `../linux.md` |
 | `src/libraries/`, `runtime/cmake/Libraries.cmake`, `runtime/host/src/svg/` | `../native-modules.md`, `skia-rendering.md` |
 | `runtime/host/src/` (host, Fabric, TurboModules) | `react-native-platform-contract.md` |
 | `runtime/host/devsupport/`, `src/package/dev-server-bundle.ts`, `--dev-server` | `react-native-dev-tooling.md` |
@@ -82,7 +83,7 @@ or `bun ../src/cli/main.ts` from `example/`.
 | Path | What |
 |------|------|
 | `runtime/` | the native runtime: CMake, the webOS toolchain, Skia's build (`skia/`), the C++ host (`host/`) |
-| `src/` | the `rn-webos` CLI and the Metro integration (`src/metro/with-webos.ts`) |
+| `src/` | the `rn-webos` CLI and the Metro integration (`src/metro/with-webos.ts`); `src/linux/` is the `rn-linux` CLI, for a Steam Deck and other Linux computers |
 | `dist/` | the compiled JavaScript npm ships (`bun run build`, run by `prepare` on every install and before packing); never edited, never committed |
 | `react-native-overrides/` | the few React Native JavaScript files webOS replaces |
 | `example/` | an Expo app that runs on a TV |

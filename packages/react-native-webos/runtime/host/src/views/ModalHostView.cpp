@@ -1,6 +1,7 @@
 #include "ModalHostView.h"
 
 #include "../mounting/ComponentViewRegistry.h"
+#include "../mounting/LogicalScreen.h"
 
 #include <react/renderer/components/FBReactNativeSpec/EventEmitters.h>
 
@@ -27,6 +28,10 @@ ModalHostView::~ModalHostView() {
   leaveStack();
 }
 
+void ModalHostView::updateState(const facebook::react::State::Shared &state) {
+  state_ = std::static_pointer_cast<const facebook::react::ModalHostViewShadowNode::ConcreteState>(state);
+}
+
 void ModalHostView::updateLayout(const facebook::react::LayoutMetrics &layoutMetrics) {
   ComponentView::updateLayout(layoutMetrics);
   const auto *events = modalEvents(*this);
@@ -42,6 +47,12 @@ bool ModalHostView::requestCloseTopmost(const Scene &scene) {
   if (topmost == modals.rend()) return false;
   if (const auto *events = modalEvents(**topmost)) events->onRequestClose({});
   return true;
+}
+
+void ModalHostView::followScreen() {
+  for (const auto *modal : mountedModals()) {
+    if (modal->state_ != nullptr) modal->state_->updateState(facebook::react::ModalHostViewState(currentLogicalScreen()));
+  }
 }
 
 bool ModalHostView::blocksPointer() const {

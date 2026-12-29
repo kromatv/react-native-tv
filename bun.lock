@@ -83,8 +83,9 @@
     },
     "packages/react-native-webos": {
       "name": "@kromatv/react-native-webos",
-      "version": "0.1.0-alpha.10",
+      "version": "0.1.0-alpha.11",
       "bin": {
+        "rn-linux": "dist/linux/main.js",
         "rn-webos": "dist/cli/main.js",
       },
       "dependencies": {

@@ -1,8 +1,11 @@
 #include "MpvPlayer.h"
 
+#include "MpvFrames.h"
 #include "PlayerLog.h"
 
 #include "threading/MainThread.h"
+
+#include <SDL3/SDL_hints.h>
 
 #include <unistd.h>
 
@@ -15,10 +18,14 @@
 #include <string_view>
 #include <vector>
 
+#if RN_WEBOS_LINUX
+#include "MpvGlFrames.h"
+#include "network/PackagedRoots.h"
+#endif
+
 namespace rnwebos::expo {
 
 namespace {
-
 
 struct Option {
   const char *name;
@@ -47,7 +54,7 @@ constexpr std::array kOptions{
 
 // ALSA complains on stderr at every load where the computer has no sound card.
 bool hasSound() {
-#if defined(__APPLE__) || defined(_WIN32)
+#if defined(__APPLE__) || defined(_WIN32) || RN_WEBOS_LINUX
   return true;
 #else
   return access("/dev/snd", F_OK) == 0 || std::getenv("PULSE_SERVER") != nullptr;
@@ -63,12 +70,21 @@ std::string proxyFor(std::string_view uri) {
   return {};
 }
 
-bool takenByTheTv(std::string_view header) {
+#if RN_WEBOS_LINUX
+// Under the 30 s read ahead: a connection that died while the computer slept is replaced before the picture stops.
+constexpr const char *kNetworkTimeoutSeconds = "15";
+
+bool takesHeader(std::string_view /*header*/) {
+  return true;
+}
+#else
+bool takesHeader(std::string_view header) {
   constexpr std::array<std::string_view, 3> kTaken{"user-agent", "cookie", "referer"};
   std::string name(header);
   std::ranges::transform(name, name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
   return std::ranges::find(kTaken, name) != kTaken.end();
 }
+#endif
 
 } // namespace
 
@@ -102,6 +118,15 @@ std::unique_ptr<MpvPlayer> MpvPlayer::make(PlayerBackendListener &listener, int 
   if (handle == nullptr) return nullptr;
   for (const auto &option : kOptions) api->setOptionString(handle, option.name, option.value);
   if (!hasSound()) api->setOptionString(handle, "ao", "null");
+#if RN_WEBOS_LINUX
+  api->setOptionString(handle, "network-timeout", kNetworkTimeoutSeconds);
+  // The sound server shows these, and mpv's own title is the address of the stream with its token.
+  if (const char *name = SDL_GetHint(SDL_HINT_APP_NAME)) {
+    api->setOptionString(handle, "audio-client-name", name);
+    api->setOptionString(handle, "title", name);
+  }
+  if (const auto roots = trustedRootsFile(); !roots.empty()) api->setOptionString(handle, "tls-ca-file", roots.c_str());
+#endif
   if (api->initialize(handle) < 0) {
     api->terminateDestroy(handle);
     return nullptr;
@@ -116,10 +141,7 @@ MpvPlayer::MpvPlayer(const mpv::Api &api, mpv::Handle *player, PlayerBackendList
       listener_(listener),
       number_(number),
       wakeup_(std::make_shared<Wakeup>(this)),
-      frames_(MpvFrames::of(api, player, [this](sk_sp<SkImage> picture) {
-        const auto &video = file_.media.video;
-        if (loaded_) plane_.setFrame({.width = video.width, .height = video.height}, std::move(picture));
-      })) {
+      frames_(makePictures()) {
   for (const auto &property : Observed::all()) api_.observeProperty(player_, property.topic, property.name, property.format);
   api_.requestLogMessages(player_, "error");
   api_.setWakeupCallback(
@@ -141,6 +163,21 @@ MpvPlayer::~MpvPlayer() {
   api_.setWakeupCallback(player_, nullptr, nullptr);
   frames_.reset();
   api_.terminateDestroy(player_);
+}
+
+std::unique_ptr<MpvPictures> MpvPlayer::makePictures() {
+  const auto show = [this](sk_sp<SkImage> picture) {
+    const auto &video = file_.media.video;
+    if (loaded_) plane_.setFrame({.width = video.width, .height = video.height}, std::move(picture));
+  };
+#if RN_WEBOS_LINUX
+  if (auto frames = MpvGlFrames::of(api_, player_, show)) {
+    command(Nothing, {"set", "hwdec", "auto-safe"});
+    return frames;
+  }
+  playerLog(number_, "the graphics card does not draw the video, the processor does", LogLevel::Warning);
+#endif
+  return MpvFrames::of(api_, player_, show);
 }
 
 VideoPlane &MpvPlayer::plane() {
@@ -165,7 +202,7 @@ void MpvPlayer::set(std::uint64_t reply, const char *name, double value) {
 void MpvPlayer::sendHeaders(const SourceHeaders &headers) {
   command(Nothing, {"change-list", "http-header-fields", "clr", ""});
   for (const auto &[name, value] : headers) {
-    if (takenByTheTv(name)) {
+    if (takesHeader(name)) {
       command(Nothing, {"change-list", "http-header-fields", "append", std::format("{}: {}", name, value).c_str()});
     } else {
       playerLog(

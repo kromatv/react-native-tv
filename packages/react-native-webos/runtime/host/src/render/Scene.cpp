@@ -31,7 +31,7 @@ HostWindow *Scene::window() const {
 }
 
 PixelSize Scene::size() const {
-  return size_;
+  return window_ != nullptr ? window_->size() : size_;
 }
 
 void Scene::invalidate() {
@@ -65,6 +65,10 @@ void Scene::drawInto(SkCanvas &canvas) {
   canvas.clear(transparent_ ? SK_ColorTRANSPARENT : SK_ColorBLACK);
   const auto layers = layers_;
   for (const auto &entry : layers) entry.layer->draw(canvas);
+#if RN_WEBOS_LINUX
+  // No video plane is under this window: the desktop would show through it.
+  if (transparent_) canvas.drawColor(SK_ColorBLACK, SkBlendMode::kDstOver);
+#endif
 }
 
 ComponentView *Scene::viewAt(SkPoint point, SkPoint *local) const {

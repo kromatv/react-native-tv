@@ -86,6 +86,13 @@ std::vector<Tag> pathTo(const ComponentView *view) {
 
 PointerInput::PointerInput(Scene &scene, ViewFinder findView) : scene_(scene), findView_(std::move(findView)) {}
 
+void PointerInput::scrollByDragging() {
+  drag_ = std::make_unique<DragScroll>([this](SkPoint from, SkVector delta) {
+    const auto *view = targetAt(from).view;
+    return view != nullptr && scrollAt(from, points(delta, *view));
+  });
+}
+
 PointerInput::Target PointerInput::targetAt(SkPoint point) const {
   Target target;
   target.view = scene_.viewAt(point, &target.local);
@@ -101,7 +108,10 @@ bool PointerInput::handleEvent(const SDL_Event &event) {
       if (event.button.button == SDL_BUTTON_LEFT) press({event.button.x, event.button.y});
       return true;
     case SDL_EVENT_MOUSE_BUTTON_UP:
-      if (event.button.button == SDL_BUTTON_LEFT) release({event.button.x, event.button.y}, false);
+      if (event.button.button == SDL_BUTTON_LEFT) {
+        if (drag_) drag_->end(DragScroll::Clock::now());
+        release({event.button.x, event.button.y}, false);
+      }
       return true;
     case SDL_EVENT_MOUSE_WHEEL:
       wheel({event.wheel.mouse_x, event.wheel.mouse_y}, event.wheel.x, event.wheel.y);
@@ -134,6 +144,10 @@ void PointerInput::hover(const Target &target, SkPoint point) {
 
 void PointerInput::moveTo(SkPoint point) {
   position_ = point;
+  if (drag_ && drag_->move(point, DragScroll::Clock::now())) {
+    if (pressed_ != 0) release(point, true);
+    return;
+  }
   const auto target = targetAt(point);
   hover(target, point);
   if (pressed_ != 0) {
@@ -153,6 +167,7 @@ void PointerInput::moveTo(SkPoint point) {
 
 void PointerInput::press(SkPoint point) {
   position_ = point;
+  if (drag_) drag_->begin(point, DragScroll::Clock::now());
   const auto target = targetAt(point);
   hover(target, point);
   if (target.view == nullptr) return;
@@ -179,15 +194,20 @@ void PointerInput::release(SkPoint point, bool cancelled) {
 
 void PointerInput::wheel(SkPoint point, float dx, float dy) {
   position_ = point;
+  if (!scrollAt(point, {.x = -dx * kWheelStep, .y = -dy * kWheelStep})) return;
+  // The content moved under a pointer that did not: another view is under it now.
+  hover(targetAt(point), point);
+}
+
+bool PointerInput::scrollAt(SkPoint point, facebook::react::Point delta) const {
   for (auto *view = targetAt(point).view; view != nullptr; view = view->parent()) {
-    if (!view->scrollByWheel({.x = -dx * kWheelStep, .y = -dy * kWheelStep})) continue;
-    // The content moved under a pointer that did not: another view is under it now.
-    hover(targetAt(point), point);
-    return;
+    if (view->scrollByWheel(delta)) return true;
   }
+  return false;
 }
 
 void PointerInput::pointerLeft() {
+  if (drag_) drag_->cancel();
   if (pressed_ != 0) release(position_, true);
   hover({}, position_);
 }
