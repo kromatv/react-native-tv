@@ -37,7 +37,8 @@ an event payload) from memory.
 | `<TextInput>`: `views/TextInput*`, `fabric/TextInput*`, `input/KeyboardFocus`, `input/Ime*` | `text-input.md`, `webos-window-input.md` section 10 |
 | `runtime/host/src/render/`, `views/`, `text/`, `mounting/`, `runtime/cmake/Skia.cmake`, `runtime/skia/` | `skia-rendering.md` |
 | video, `expo-video` | `webos-media-playback.md` |
-| `src/linux/`, `runtime/linux/`, code under `RN_WEBOS_LINUX`, `runtime/host/src/input/GamepadInput*`, `platform/{Computer,GameModeAwake,EmulatedInput,SuspendWatch}*` | `steam-deck.md`, `../linux.md` |
+| `src/linux/`, `runtime/linux/`, code under `RN_WEBOS_COMPUTER`, `runtime/host/src/input/GamepadInput*`, `platform/{Computer,GameModeAwake,EmulatedInput,SuspendWatch}*` | `steam-deck.md`, `../linux.md` |
+| `src/windows/`, `src/computer/`, `runtime/windows/`, `runtime/mpv/`, `runtime/host/src/platform/{ComputerStart,DesktopWindow,WindowPlace,ProgramPlaces}*`, files named `*Windows` | `windows-computer.md`, `../windows.md` |
 | `src/libraries/`, `runtime/cmake/Libraries.cmake`, `runtime/host/src/svg/` | `../native-modules.md`, `skia-rendering.md` |
 | `runtime/host/src/` (host, Fabric, TurboModules) | `react-native-platform-contract.md` |
 | `runtime/host/devsupport/`, `src/package/dev-server-bundle.ts`, `--dev-server` | `react-native-dev-tooling.md` |

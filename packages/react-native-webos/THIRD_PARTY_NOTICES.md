@@ -59,7 +59,7 @@ The components of the first table, except the last two rows' versions: the C++
 library and libatomic are those of the computer that built the app, and the
 Wayland and X11 client code is the one SDL's build generates there. Beside
 them, `usr/lib/libmpv.so.2` holds the libraries below, built from the sources
-pinned in `runtime/linux/mpv/sources.json` with the recipe and the patch in the
+pinned in `runtime/mpv/sources.json` with the recipe and the patch in the
 same directory. Their licence texts are in the app, under `usr/share/licenses`.
 
 | Component | Version | Licence | Copyright |
@@ -79,6 +79,22 @@ same directory. Their licence texts are in the app, under `usr/share/licenses`.
 
 `libmpv.so.2` is a shared library an owner of the app may replace:
 [`docs/linux.md`](docs/linux.md) says how.
+
+## In a Windows app only
+
+Its `libmpv-2.dll` holds what the Linux app's library does, from the same
+sources, without libdisplay-info and libdrm. Their licence texts are beside the
+app, under `licenses`. The app carries these too:
+
+| Component | Version | Licence | Copyright |
+|---|---|---|---|
+| win-iconv | 0.0.10 | public domain | Yukihiro Nakadaira |
+| zlib | 1.3.2 | Zlib | Jean-loup Gailly and Mark Adler |
+| ANGLE, and the C and C++ runtimes of the table below | | | |
+| the installer's own code, NSIS | 3 | zlib/libpng | the NSIS contributors |
+
+`libmpv-2.dll` is a shared library an owner of the app may replace:
+[`docs/windows.md`](docs/windows.md) says how.
 
 ## In a simulator runtime only
 

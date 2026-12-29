@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import type { WebOSAppConfig } from '../config/webos-config.ts';
 
 /** The file the native host reads at startup, from the package's `res` directory. */
 export const RUNTIME_CONFIG_FILE = 'react-native-webos.json';
@@ -13,6 +12,25 @@ export interface LogEndpoint {
   readonly port: number;
 }
 
+const pointsSchema = z.number().int().positive();
+
+const windowSchema = z.object({
+  title: z.string().min(1),
+  width: pointsSchema,
+  height: pointsSchema,
+  minWidth: pointsSchema,
+  minHeight: pointsSchema,
+});
+
+/** The window of an app on a computer, in points; without one it fills the screen. */
+export type WindowConfig = z.infer<typeof windowSchema>;
+
+/** What the runtime reads of an app's own settings. */
+export interface RuntimeAppConfig {
+  readonly packageId: string;
+  readonly window?: WindowConfig;
+}
+
 const runtimeConfigSchema = z.object({
   appKey: z.string().min(1),
   packageId: z.string().min(1),
@@ -20,6 +38,7 @@ const runtimeConfigSchema = z.object({
   bundleUrl: z.url().optional(),
   development: z.boolean(),
   log: z.object({ host: z.string().min(1), port: z.number().int().min(1).max(65535) }).optional(),
+  window: windowSchema.optional(),
 });
 
 type RuntimeConfig = z.infer<typeof runtimeConfigSchema>;
@@ -32,7 +51,7 @@ type RuntimeConfig = z.infer<typeof runtimeConfigSchema>;
 export function runtimeConfig(
   bundleFile: string,
   log: LogEndpoint | null,
-  config: Pick<WebOSAppConfig, 'packageId'>,
+  config: RuntimeAppConfig,
   bundleUrl?: string,
 ): RuntimeConfig {
   return runtimeConfigSchema.parse({
@@ -42,5 +61,6 @@ export function runtimeConfig(
     ...(bundleUrl === undefined ? {} : { bundleUrl }),
     development: log !== null,
     ...(log === null ? {} : { log: { host: log.host, port: log.port } }),
+    window: config.window,
   });
 }

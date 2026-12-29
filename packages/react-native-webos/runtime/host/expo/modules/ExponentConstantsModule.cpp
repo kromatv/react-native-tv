@@ -39,7 +39,7 @@ class ExponentConstantsModule final : public Module {
           return session;
         })
         .constant("statusBarHeight", [] { return 0; })
-        .constant("deviceName", [&host] { return host.device.modelName; })
+        .constant("deviceName", [&host] { return nameOf(host.device); })
         .constant("systemFonts", [] { return std::vector<std::string>(); })
         .constant("systemVersion", [&host] { return host.device.platformVersion; })
         .constant("debugMode", [] { return false; })

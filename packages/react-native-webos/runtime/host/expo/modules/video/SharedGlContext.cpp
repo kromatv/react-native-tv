@@ -22,6 +22,7 @@ EGLConfig configOf(EGLDisplay display, EGLContext context) {
   return count > 0 ? config : nullptr;
 }
 
+#if defined(__linux__)
 int openRenderNode(EGLDisplay display) {
   const auto queryDisplay = std::bit_cast<PFNEGLQUERYDISPLAYATTRIBEXTPROC>(eglGetProcAddress("eglQueryDisplayAttribEXT"));
   const auto queryDevice = std::bit_cast<PFNEGLQUERYDEVICESTRINGEXTPROC>(eglGetProcAddress("eglQueryDeviceStringEXT"));
@@ -30,6 +31,12 @@ int openRenderNode(EGLDisplay display) {
   const char *path = queryDevice(std::bit_cast<EGLDeviceEXT>(device), EGL_DRM_RENDER_NODE_FILE_EXT);
   return path != nullptr ? open(path, O_RDWR | O_CLOEXEC) : -1;
 }
+#else
+// A decoder elsewhere finds the graphics card from the display itself.
+int openRenderNode(EGLDisplay /*display*/) {
+  return -1;
+}
+#endif
 
 } // namespace
 

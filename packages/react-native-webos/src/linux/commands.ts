@@ -11,8 +11,8 @@ import {
 } from '../cli/command.ts';
 import { formatPath } from '../cli/format.ts';
 import { Reporter } from '../cli/reporter.ts';
+import { computerRuntimeSteps } from '../computer/computer-runtime.ts';
 import { loadLinuxProject } from './linux-project.ts';
-import { linuxRuntimeSteps } from './linux-runtime.ts';
 import { linuxAppSteps, linuxPackageSteps } from './package-steps.ts';
 
 const RUNTIME_OPTIONS = { ...PROJECT_OPTIONS, ...COMMON_OPTIONS };
@@ -28,7 +28,7 @@ export const buildRuntimeCommand: Command = {
     const flags = parseCommandArgs('build-runtime', args, RUNTIME_OPTIONS);
     const reporter = new Reporter({ verbose: flags.verbose ?? false });
     const app = loadLinuxProject(resolve(context.cwd, flags.project ?? '.'));
-    reporter.field('Runtime', await linuxRuntimeSteps(reporter, app));
+    reporter.field('Runtime', await computerRuntimeSteps(reporter, app, { target: 'linux' }));
   },
 };
 

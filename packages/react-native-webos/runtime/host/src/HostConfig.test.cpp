@@ -65,6 +65,23 @@ TEST_CASE_FIXTURE(ResourceDirectory, "loadHostConfig defaults every optional fie
   CHECK_FALSE(bare.development);
 }
 
+TEST_CASE_FIXTURE(ResourceDirectory, "loadHostConfig reads the window of an app on a computer, which a TV's has none of") {
+  const std::string required = R"("appKey": "main", "bundleFile": "index.bundle")";
+
+  const auto config = load(
+      "{" + required + R"(, "window": {"title": "Demo", "width": 1280, "height": 800, "minWidth": 960, "minHeight": 600}})");
+
+  REQUIRE(config.window.has_value());
+  CHECK(config.window->title == "Demo");
+  CHECK(config.window->size == PixelSize{.width = 1280, .height = 800});
+  CHECK(config.window->minimum == PixelSize{.width = 960, .height = 600});
+  CHECK_FALSE(load("{" + required + "}").window.has_value());
+  CHECK_THROWS_WITH(
+      load("{" + required + R"(, "window": {"title": "Demo", "width": "wide"}})"),
+      "react-native-webos.json: `window.width` must be a number of points");
+  CHECK_THROWS_AS(load("{" + required + R"(, "window": 1280})"), HostConfigError);
+}
+
 TEST_CASE_FIXTURE(ResourceDirectory, "loadHostConfig ignores a field it does not know") {
   const auto config = load(R"({"appKey": "main", "bundleFile": "index.bundle", "resolution": "4k", "voice": {}})");
 

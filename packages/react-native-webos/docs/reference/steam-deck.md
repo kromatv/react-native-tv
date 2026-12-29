@@ -2,7 +2,7 @@
 
 What the `linux` platform builds on: SteamOS, Steam's library and controller
 layouts, gamescope, and the parts of a Linux system an app may count on. Read
-it before touching `src/linux/`, `runtime/linux/`, or what `RN_WEBOS_LINUX`
+it before touching `src/linux/`, `runtime/linux/`, or what `RN_WEBOS_COMPUTER`
 turns on in `runtime/`.
 
 SteamOS's packages are public at

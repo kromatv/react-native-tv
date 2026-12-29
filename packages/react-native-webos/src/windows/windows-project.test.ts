@@ -1,0 +1,62 @@
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { PACKAGE_ROOT } from '../package-paths.ts';
+import withReactNativeWindows from './plugin.ts';
+import { loadWindowsProject, resolveWindowsConfig } from './windows-project.ts';
+import { WINDOWS_PLUGIN } from './windows-settings.ts';
+
+const settings = (windows: unknown) => ({
+  name: 'Demo',
+  plugins: [[WINDOWS_PLUGIN.name, windows]],
+});
+
+describe('loadWindowsProject', () => {
+  it('reads an Expo app and where its Windows app is built', () => {
+    const root = join(PACKAGE_ROOT, 'example');
+
+    const app = loadWindowsProject(root);
+
+    expect(app).toMatchObject({ root, windowsDir: join(root, 'windows') });
+    expect(app.config.packageId).not.toBe('');
+  });
+});
+
+describe('resolveWindowsConfig', () => {
+  it('opens a window of a common size, named after the app', () => {
+    const { window } = resolveWindowsConfig('/app', settings({ package: 'org.example.demo' }));
+
+    expect(window).toEqual({
+      title: 'Demo',
+      width: 1280,
+      height: 800,
+      minWidth: 960,
+      minHeight: 600,
+    });
+  });
+
+  it('takes the size the app asks for', () => {
+    const windows = { package: 'org.example.demo', title: 'Big', window: { width: 1600 } };
+
+    expect(resolveWindowsConfig('/app', settings(windows)).window).toMatchObject({
+      title: 'Big',
+      width: 1600,
+      height: 800,
+    });
+  });
+
+  it('refuses a window nothing fits in', () => {
+    const windows = { package: 'org.example.demo', window: { minWidth: 10 } };
+
+    expect(() => resolveWindowsConfig('/app', settings(windows))).toThrow('window.minWidth');
+  });
+});
+
+describe('withReactNativeWindows', () => {
+  it('returns the config unchanged for settings it accepts and names those it does not', () => {
+    const config = { name: 'Demo' };
+
+    expect(withReactNativeWindows(config, { package: 'org.example.demo' })).toBe(config);
+    expect(withReactNativeWindows(config)).toBe(config);
+    expect(() => withReactNativeWindows(config, { steam: {} })).toThrow('steam');
+  });
+});

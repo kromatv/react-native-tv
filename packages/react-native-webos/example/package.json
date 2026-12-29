@@ -2,13 +2,14 @@
   "name": "@kromatv/react-native-webos-example",
   "version": "1.0.0",
   "private": true,
-  "description": "An Expo app that runs natively on an LG webOS TV and a Linux computer through @kromatv/react-native-webos.",
+  "description": "An Expo app that runs natively on an LG webOS TV and on a Linux or Windows computer through @kromatv/react-native-webos.",
   "license": "MIT",
   "main": "main.ts",
   "scripts": {
     "start": "expo start",
     "webos": "bun ../src/cli/main.ts run",
     "linux": "bun ../src/linux/main.ts run",
+    "windows": "bun ../src/windows/main.ts package",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -1,14 +1,7 @@
-import { requireOptionalNativeModule } from 'expo';
+import * as Device from 'expo-device';
 import { useEffect, useState } from 'react';
 import { BackHandler, Platform, StyleSheet, Text, View, useTVEventHandler } from 'react-native';
 import { RenderingScreen, useRenderingScreen } from './screens/rendering/rendering-screens.tsx';
-
-interface ExpoWebOSModule {
-  readonly modelName: string;
-  readonly platformVersion: string;
-}
-
-const expoWebOS = requireOptionalNativeModule<ExpoWebOSModule>('ExpoWebOS');
 
 const PILLARS = [
   { name: 'Hermes', detail: 'bytecode, no browser' },
@@ -71,11 +64,11 @@ export function App() {
   return (
     <View style={styles.screen}>
       <Text style={styles.eyebrow}>
-        {expoWebOS
-          ? `${Platform.OS} · ${expoWebOS.modelName} · webOS ${expoWebOS.platformVersion}`
-          : `${Platform.OS} · no ExpoWebOS module`}
+        {`${Platform.OS} · ${Device.modelName} · ${Device.osName} ${Device.osVersion}`}
       </Text>
-      <Text style={styles.title}>React Native, native on an LG TV</Text>
+      <Text
+        style={styles.title}
+      >{`React Native, native on ${Device.osName === 'webOS' ? 'an LG TV' : Device.osName}`}</Text>
       <View style={styles.row}>
         {PILLARS.map((pillar, index) => (
           <View key={pillar.name} style={[styles.card, index === selected && styles.cardSelected]}>

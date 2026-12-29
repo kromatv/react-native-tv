@@ -6,7 +6,9 @@ build/
 *.tgz
 *.log
 
+/example/linux/
 /example/webos/
+/example/windows/
 .expo/
 .cache/
 compile_commands.json

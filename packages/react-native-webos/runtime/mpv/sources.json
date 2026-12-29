@@ -43,5 +43,15 @@
     "version": "0.41.0",
     "url": "https://github.com/mpv-player/mpv/archive/refs/tags/v0.41.0.tar.gz",
     "sha256": "ee21092a5ee427353392360929dc64645c54479aefdb5babc5cfbb5fad626209"
+  },
+  "vulkan-headers": {
+    "version": "1.4.335",
+    "url": "https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v1.4.335.tar.gz",
+    "sha256": "8ee39bee575bdccc1ecacd0bdb26f181841de35d7409a3eca468c6b622daa2f1"
+  },
+  "win-iconv": {
+    "version": "0.0.10",
+    "url": "https://github.com/win-iconv/win-iconv/archive/refs/tags/v0.0.10.tar.gz",
+    "sha256": "58493387c7c9c70d61e711ec2feec5db0a59d164556642d2b427dde4ef756bc1"
   }
 }

@@ -1,17 +1,11 @@
-import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { fileTitle } from '../computer/file-title.ts';
+import { fillTemplate, type TemplateValues } from '../computer/fill-template.ts';
 import { RUNTIME_DIR } from '../package-paths.ts';
 import type { LinuxAppConfig } from './linux-project.ts';
 
 /** The scripts and desktop entries an app is started, installed and updated by. */
 export const APP_FILES_DIR = join(RUNTIME_DIR, 'linux', 'app');
-
-const PLACEHOLDER = /@([A-Z]+)@/g;
-
-/** The app's title as a file name. */
-export function fileTitle(config: LinuxAppConfig): string {
-  return config.title.replaceAll(' ', '-');
-}
 
 /** The name the app's file is installed under. */
 export function installedFile(config: LinuxAppConfig): string {
@@ -31,18 +25,12 @@ export function appEnvironment(config: LinuxAppConfig): string {
     .join('');
 }
 
-/** Replaces each `@NAME@` of `template` that `values` names, and leaves the others. */
-export function filled(template: string, values: Readonly<Record<string, string>>): string {
-  return template.replace(PLACEHOLDER, (placeholder, name: string) => values[name] ?? placeholder);
-}
-
 /** Writes the app file `name` to `target` with `values` in it. */
-export async function writeFilled(
+export function writeFilled(
   name: string,
   target: string,
-  values: Readonly<Record<string, string>>,
+  values: TemplateValues,
   mode = 0o644,
 ): Promise<void> {
-  const template = await readFile(join(APP_FILES_DIR, name), 'utf8');
-  await writeFile(target, filled(template, values), { mode });
+  return fillTemplate(join(APP_FILES_DIR, name), target, values, mode);
 }

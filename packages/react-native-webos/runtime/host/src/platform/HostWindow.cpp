@@ -11,6 +11,7 @@
 #include "include/gpu/ganesh/gl/GrGLInterface.h"
 #include "include/gpu/ganesh/gl/egl/GrGLMakeEGLInterface.h"
 
+#include <EGL/egl.h>
 #include <GLES2/gl2.h>
 #include <SDL3/SDL.h>
 
@@ -19,7 +20,9 @@
 #include <cstddef>
 #include <format>
 
-#if RN_WEBOS_SIMULATOR && !RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
+#include "DesktopWindow.h"
+#elif RN_WEBOS_SIMULATOR
 #include "SimulatorScreen.h"
 #endif
 
@@ -52,7 +55,7 @@ HostWindowError sdlError(const char *what) {
   return HostWindowError(std::format("{}: {}", what, SDL_GetError()));
 }
 
-#if RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
 // With no window manager nobody makes the window full screen, so it is asked for at that size.
 PixelSize displaySizeOr(PixelSize size) {
   SDL_Rect bounds;
@@ -68,13 +71,13 @@ const char *glString(unsigned int name) {
 
 } // namespace
 
-HostWindow::HostWindow(const std::string &title, PixelSize size, const std::string &shaderCacheDirectory)
-    : shaderCache_(std::make_unique<ShaderCache>(shaderCacheDirectory)), size_(size) {
-#if RN_WEBOS_SIMULATOR && !RN_WEBOS_LINUX
-  size_ = SimulatorScreen::sizeOr(size);
-  simulator_ = std::make_unique<SimulatorScreen>(title, size_);
+HostWindow::HostWindow(const HostWindowRequest &request)
+    : shaderCache_(std::make_unique<ShaderCache>(request.shaderCacheDirectory)), size_(request.size) {
+#if RN_WEBOS_SIMULATOR && !RN_WEBOS_COMPUTER
+  size_ = SimulatorScreen::sizeOr(request.size);
+  simulator_ = std::make_unique<SimulatorScreen>(request.title, size_);
 #else
-  openWindow(title);
+  openWindow(request);
 #endif
   createSurface();
   openWindowOfApp() = this;
@@ -89,7 +92,7 @@ HostWindow::HostWindow(const std::string &title, PixelSize size, const std::stri
           refreshRate()));
 }
 
-void HostWindow::openWindow(const std::string &title) {
+void HostWindow::openWindow(const HostWindowRequest &request) {
   if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) throw sdlError("Cannot start SDL video");
   SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
   SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
@@ -101,16 +104,19 @@ void HostWindow::openWindow(const std::string &title) {
   // On webOS 4 the compositor drops the window's alpha under an opaque region, which SDL sets over the
   // whole window unless it is transparent, and the video plane shows only through that alpha
   // (docs/reference/webos-window-input.md).
-  SDL_WindowFlags flags = SDL_WINDOW_OPENGL | SDL_WINDOW_FULLSCREEN;
-  if (acbApi() != nullptr) flags |= SDL_WINDOW_TRANSPARENT;
-#if RN_WEBOS_LINUX
-  flags |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
-  size_ = displaySizeOr(size_);
+  SDL_WindowFlags flags = SDL_WINDOW_OPENGL;
+#if RN_WEBOS_COMPUTER
+  if (request.window != nullptr) desktop_ = std::make_unique<DesktopWindow>(*request.window, request.placeFile);
+  flags |= SDL_WINDOW_HIGH_PIXEL_DENSITY | (desktop_ ? desktop_->flags() : SDL_WINDOW_FULLSCREEN);
+  size_ = desktop_ ? desktop_->size() : displaySizeOr(size_);
+#else
+  flags |= SDL_WINDOW_FULLSCREEN;
 #endif
+  if (acbApi() != nullptr) flags |= SDL_WINDOW_TRANSPARENT;
   for (const int version : kContextVersions) {
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, version);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
-    window_ = SDL_CreateWindow(title.c_str(), size_.width, size_.height, flags);
+    window_ = SDL_CreateWindow(request.title.c_str(), size_.width, size_.height, flags);
     if (window_ == nullptr) continue;
     context_ = SDL_GL_CreateContext(window_);
     if (context_ != nullptr) break;
@@ -119,7 +125,8 @@ void HostWindow::openWindow(const std::string &title) {
   }
   if (window_ == nullptr || context_ == nullptr) throw sdlError("Cannot open an OpenGL ES window");
   SDL_GL_SetSwapInterval(1);
-#if RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
+  if (desktop_) desktop_->adopt(window_);
   // A window manager makes the window full screen in its own time.
   SDL_SyncWindow(window_);
 #endif
@@ -132,6 +139,9 @@ HostWindow::~HostWindow() {
   if (gpu_) gpu_->abandonContext();
   gpu_.reset();
   if (simulator_) return;
+#if RN_WEBOS_COMPUTER
+  desktop_.reset();
+#endif
   if (context_ != nullptr) SDL_GL_DestroyContext(context_);
   if (window_ != nullptr) SDL_DestroyWindow(window_);
   SDL_QuitSubSystem(SDL_INIT_VIDEO);
@@ -157,6 +167,13 @@ void HostWindow::wrapFramebuffer() {
   if (!surface_) throw HostWindowError("Skia cannot draw into the window's framebuffer");
 }
 
+bool HostWindow::handleEvent([[maybe_unused]] const SDL_Event &event) {
+#if RN_WEBOS_COMPUTER
+  if (desktop_) return desktop_->handleEvent(event);
+#endif
+  return false;
+}
+
 HostWindow *HostWindow::current() {
   return openWindowOfApp();
 }
@@ -171,6 +188,9 @@ bool HostWindow::followDisplay() {
   SDL_GetWindowSizeInPixels(window_, &size.width, &size.height);
   if (size == size_ || size.width <= 0 || size.height <= 0) return false;
   size_ = size;
+  // ANGLE gives the framebuffer the window's new size here, or else after the next swap, one picture
+  // too late for a screen that stands still (docs/reference/windows-computer.md, section 2).
+  eglWaitNative(EGL_CORE_NATIVE_ENGINE);
   surface_.reset();
   wrapFramebuffer();
   return true;
@@ -199,6 +219,9 @@ void HostWindow::present() {
   } else {
     SDL_GL_SwapWindow(window_);
   }
+#if RN_WEBOS_COMPUTER
+  if (desktop_) desktop_->show();
+#endif
   gpu_->performDeferredCleanup(kUnusedFor);
 }
 

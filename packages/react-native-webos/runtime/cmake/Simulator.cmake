@@ -19,7 +19,7 @@ add_library(rn_webos_platform INTERFACE)
 # x86-64 has no inline atomics as wide as React Native's optional numbers. An
 # app for a Linux computer carries them, and its C++ library, as a TV's does.
 set(_atomic "-Wl,--push-state,--as-needed,-latomic,--pop-state")
-if(RN_WEBOS_LINUX)
+if(RN_WEBOS_COMPUTER)
   set(_atomic "-l:libatomic.a")
 endif()
 target_link_libraries(rn_webos_platform INTERFACE PkgConfig::RN_WEBOS_SIMULATOR_GLES "${_atomic}")

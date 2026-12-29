@@ -65,7 +65,7 @@ void Scene::drawInto(SkCanvas &canvas) {
   canvas.clear(transparent_ ? SK_ColorTRANSPARENT : SK_ColorBLACK);
   const auto layers = layers_;
   for (const auto &entry : layers) entry.layer->draw(canvas);
-#if RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
   // No video plane is under this window: the desktop would show through it.
   if (transparent_) canvas.drawColor(SK_ColorBLACK, SkBlendMode::kDstOver);
 #endif

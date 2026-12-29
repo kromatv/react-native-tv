@@ -23,8 +23,8 @@ describe('requireLinuxBuild', () => {
   it('names the packages the video player is built with that this computer lacks', async () => {
     on('linux', 'x64');
 
-    await expect(requireLinuxBuild(dpkg('meson', 'libvulkan-dev'))).rejects.toMatchObject({
-      hint: 'sudo apt-get install -y --no-install-recommends meson libvulkan-dev',
+    await expect(requireLinuxBuild(dpkg('meson', 'libva-dev'))).rejects.toMatchObject({
+      hint: 'sudo apt-get install -y --no-install-recommends meson libva-dev',
     });
     await expect(requireLinuxBuild(dpkg())).resolves.toBeUndefined();
   });

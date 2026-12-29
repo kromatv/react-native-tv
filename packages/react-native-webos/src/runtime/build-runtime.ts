@@ -12,6 +12,9 @@ import { buildCMakeProject, sourcesKey, webosDefinitions } from './cmake.ts';
 import type { HermesHostCompilers } from './hermes-host.ts';
 import { locateLlvmDir } from './llvm-dir.ts';
 
+/** A computer an app is built for, rather than a TV. */
+export type ComputerTarget = 'linux' | 'windows';
+
 /** The executable a package's `appinfo.json` names as `main`: Hermes, React Native, the host, Skia and SDL in one file. */
 export const RUNTIME_EXECUTABLE = 'react-native-webos';
 
@@ -37,7 +40,7 @@ export interface RuntimeBuildDirs {
  */
 export function runtimeBuildDirs(
   reactNative: ResolvedPackage,
-  flavour: RuntimeFlavour | 'linux',
+  flavour: RuntimeFlavour | ComputerTarget,
   runtimeDir: string = RUNTIME_DIR,
 ): RuntimeBuildDirs {
   const key = `${reactNative.name}-${reactNative.version}-${flavour}-${sourcesKey(runtimeDir, reactNative.dir)}`;
@@ -48,7 +51,7 @@ export function runtimeBuildDirs(
     codegen: join(root, 'codegen'),
     nativeLibraries: join(root, 'libraries'),
     cmake,
-    executable: join(cmake, 'host', RUNTIME_EXECUTABLE),
+    executable: join(cmake, 'host', `${RUNTIME_EXECUTABLE}${flavour === 'windows' ? '.exe' : ''}`),
   };
 }
 

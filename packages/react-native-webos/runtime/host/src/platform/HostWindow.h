@@ -19,10 +19,26 @@
 
 namespace rnwebos {
 
+class DesktopWindow;
+struct WindowConfig;
+
 /// The window, its OpenGL ES context or its Skia surface could not be made, which the message names.
 class HostWindowError final : public std::runtime_error {
  public:
   using std::runtime_error::runtime_error;
+};
+
+/// What the app's window is made from.
+struct HostWindowRequest {
+  std::string title;
+  /// What the window asks for where the display does not decide.
+  PixelSize size;
+  /// Where Skia's compiled shaders are kept between runs.
+  std::string shaderCacheDirectory;
+  /// On a computer, the window among others the app opens in; full screen without it.
+  const WindowConfig *window{nullptr};
+  /// Where that window's place on the desktop is kept.
+  std::string placeFile{};
 };
 
 /// The app's one window: an SDL window over the TV's graphics plane, its
@@ -31,11 +47,9 @@ class HostWindowError final : public std::runtime_error {
 /// the SimulatorScreen instead. Main thread only.
 class HostWindow final {
  public:
-  /// Opens the window fullscreen; `size` is what it asks for where the
-  /// display does not decide, and `shaderCacheDirectory` where Skia's compiled
-  /// shaders are kept between runs. Throws HostWindowError when the
-  /// window, the context or the Skia surface cannot be made.
-  HostWindow(const std::string &title, PixelSize size, const std::string &shaderCacheDirectory);
+  /// Throws HostWindowError when the window, the context or the Skia surface
+  /// cannot be made.
+  explicit HostWindow(const HostWindowRequest &request);
   ~HostWindow();
 
   HostWindow(const HostWindow &) = delete;
@@ -43,6 +57,9 @@ class HostWindow final {
 
   /// The app's window while it is open, else null.
   static HostWindow *current();
+
+  /// True when `event` was the window's own, such as the key for full screen.
+  bool handleEvent(const SDL_Event &event);
 
   /// The size of the drawing surface, in pixels.
   PixelSize size() const;
@@ -80,13 +97,16 @@ class HostWindow final {
   float refreshRate() const;
 
  private:
-  void openWindow(const std::string &title);
+  void openWindow(const HostWindowRequest &request);
   void createSurface();
   void wrapFramebuffer();
 
   SDL_Window *window_{nullptr};
   SDL_GLContext context_{nullptr};
   std::unique_ptr<SimulatedDisplay> simulator_;
+#if RN_WEBOS_COMPUTER
+  std::unique_ptr<DesktopWindow> desktop_;
+#endif
   std::unique_ptr<ShaderCache> shaderCache_;
   sk_sp<GrDirectContext> gpu_;
   sk_sp<SkSurface> surface_;

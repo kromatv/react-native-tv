@@ -109,7 +109,7 @@ class ReactHost final {
     std::unique_ptr<KeyboardFocus> keyboardFocus;
     std::unique_ptr<RemotePresses> remotePresses;
     std::unique_ptr<PointerInput> pointerInput;
-#if RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
     std::unique_ptr<ComputerSession> computer;
 #endif
 

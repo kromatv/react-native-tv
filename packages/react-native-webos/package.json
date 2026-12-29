@@ -28,7 +28,8 @@
   ],
   "bin": {
     "rn-linux": "dist/linux/main.js",
-    "rn-webos": "dist/cli/main.js"
+    "rn-webos": "dist/cli/main.js",
+    "rn-windows": "dist/windows/main.js"
   },
   "reactNativeTvPlatform": {
     "metro": "./metro",
@@ -40,6 +41,12 @@
         "platform": "linux",
         "cli": "rn-linux",
         "plugin": "./linux/plugin"
+      },
+      {
+        "metro": "./windows/metro",
+        "platform": "windows",
+        "cli": "rn-windows",
+        "plugin": "./windows/plugin"
       }
     ]
   },
@@ -59,6 +66,14 @@
     "./webos": {
       "types": "./dist/webos/index.d.ts",
       "default": "./dist/webos/index.js"
+    },
+    "./windows/metro": {
+      "types": "./dist/windows/metro.d.ts",
+      "default": "./dist/windows/metro.js"
+    },
+    "./windows/plugin": {
+      "types": "./dist/windows/plugin.d.ts",
+      "default": "./dist/windows/plugin.js"
     },
     "./app.plugin.js": "./app.plugin.js",
     "./package.json": "./package.json"

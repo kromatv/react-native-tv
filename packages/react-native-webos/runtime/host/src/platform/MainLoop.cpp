@@ -230,6 +230,14 @@ void MainLoop::iterate(bool frame) {
   if (frame) state.runFrame(Clock::now());
 }
 
+void MainLoop::iterateWithin(const SDL_Event &event) {
+  auto &state = *state_;
+  state.dispatch(event);
+  state.runPosted();
+  state.runTimers();
+  if (state.wantsFrame() && Clock::now() >= state.nextFrame) state.runPacedFrame();
+}
+
 int MainLoop::run() {
   auto &state = *state_;
   state.quitting.store(false);

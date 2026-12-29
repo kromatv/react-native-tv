@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -258,6 +259,25 @@ TEST_CASE("MainLoop keeps its frame period when asked for one that is not positi
   CHECK(loop.framePeriod() == milliseconds(8));
 
   loop.setFramePeriod(period);
+}
+
+TEST_CASE("MainLoop works through one event while SDL's own loop is held, frames included") {
+  const MainLoopScope scope;
+  auto &loop = MainLoop::get();
+  std::vector<std::string> order;
+  loop.setEventHandler([&order](const SDL_Event &) { order.emplace_back("event"); });
+  loop.setRenderer([&order] {
+    order.emplace_back("frame");
+    return true;
+  });
+  loop.post([&order] { order.emplace_back("task"); });
+  loop.requestFrame();
+  SDL_Event event{};
+  event.type = SDL_EVENT_WINDOW_EXPOSED;
+
+  loop.iterateWithin(event);
+
+  CHECK(order == std::vector<std::string>{"event", "task", "frame"});
 }
 
 } // namespace rnwebos

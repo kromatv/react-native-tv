@@ -84,12 +84,17 @@ constexpr std::array<std::pair<SDL_Scancode, RemoteKey>, 56> kKeys{{
     {SDL_SCANCODE_F7, hold("playPause", "longPlayPause")},
 }};
 
-#if RN_WEBOS_LINUX
+// A field being typed in takes these first.
+#if RN_WEBOS_COMPUTER && defined(__linux__)
 // What A and B type in the keyboard layout Steam gives a program whose owner chose none
-// (docs/reference/steam-deck.md, section 4). A field being typed in takes them first.
-constexpr std::array<std::pair<SDL_Scancode, RemoteKey>, 2> kSteamKeys{{
+// (docs/reference/steam-deck.md, section 4).
+constexpr std::array<std::pair<SDL_Scancode, RemoteKey>, 2> kComputerKeys{{
     {SDL_SCANCODE_SPACE, kSelect},
     {SDL_SCANCODE_E, kBack},
+}};
+#elif RN_WEBOS_COMPUTER
+constexpr std::array<std::pair<SDL_Scancode, RemoteKey>, 1> kComputerKeys{{
+    {SDL_SCANCODE_SPACE, hold("playPause", "longPlayPause")},
 }};
 #endif
 
@@ -145,8 +150,8 @@ std::optional<RemoteKey> remoteKeyFor(SDL_Scancode scancode, Uint16 raw) {
   for (const auto &[code, key] : kKeys) {
     if (code == scancode) return key;
   }
-#if RN_WEBOS_LINUX
-  for (const auto &[code, key] : kSteamKeys) {
+#if RN_WEBOS_COMPUTER
+  for (const auto &[code, key] : kComputerKeys) {
     if (code == scancode) return key;
   }
 #endif
