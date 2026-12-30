@@ -22,6 +22,8 @@ using namespace skia::textlayout;
 
 // Wide enough for any line, small enough that float positions stay exact.
 constexpr float kUnboundedWidth = 100000;
+// A whole number of pixels given in points comes back a hair short of itself.
+constexpr float kRoundingError = 0.05F;
 
 TextAlign textAlign(std::optional<TextAlignment> alignment) {
   using enum TextAlignment;
@@ -66,7 +68,7 @@ ParagraphStyle paragraphStyle(
 float widthLimit(Float maximumWidth, Float scale) {
   const auto pixels = maximumWidth * scale;
   if (std::isnan(pixels) || std::isinf(pixels) || pixels > kUnboundedWidth) return kUnboundedWidth;
-  return std::max(1.0f, std::floor(static_cast<float>(pixels)));
+  return std::max(1.0f, std::floor(static_cast<float>(pixels) + kRoundingError));
 }
 
 // The width of the box a paragraph laid out within `limit` ends up in: its

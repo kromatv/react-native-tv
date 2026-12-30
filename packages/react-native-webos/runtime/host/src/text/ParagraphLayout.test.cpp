@@ -128,6 +128,19 @@ TEST_CASE("layOutParagraph lays out in pixels at the scale and answers in points
   CHECK(std::ceil(atTwo.size.height * 2) == atTwo.size.height * 2);
 }
 
+TEST_CASE("layOutParagraph keeps a text on its line in the width it measured, in a window of any size") {
+  int wrapped = 0;
+  for (int width = 960; width <= 2560; ++width) {
+    const Float scale = static_cast<Float>(width) / 1920;
+    const auto measured = layOutParagraph(textOf("12:42 AM"), {}, kUnbounded, scale);
+
+    const auto drawn = layOutParagraph(textOf("12:42 AM"), {}, measured.size.width, scale);
+
+    if (drawn.paragraph->lineNumber() != 1) ++wrapped;
+  }
+  CHECK(wrapped == 0);
+}
+
 TEST_CASE("the size layOutParagraph measures is the size of what it draws") {
   for (const Float scale : {Float{1}, Float{2}, Float{2} / 3, Float{1.5}}) {
     for (const Float room : {Float{137}, Float{200}, Float{333}, kUnbounded}) {
