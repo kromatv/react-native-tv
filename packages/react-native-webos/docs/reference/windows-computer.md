@@ -34,6 +34,7 @@ SDL 3, `src/video/windows`:
 | `SDL_RegisterApp` names the window's class, by which another program finds the window | read, the same |
 | Built without `SDL_OPENGL`, SDL makes its contexts with EGL and loads `libEGL.dll` from beside the program | read, `SDL_windowsopengles.c` |
 | Windows 11 gives round corners to a window that asks for them with `DWMWA_WINDOW_CORNER_PREFERENCE`, one with no frame included; Windows 10 has none | documented, [Apply rounded corners](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/ui/apply-rounded-corners) |
+| A title bar is dark with `DWMWA_USE_IMMERSIVE_DARK_MODE`, light without it whatever the system's theme is. SDL sets it from the system's theme, when it makes the window and again after `SDL_EVENT_SYSTEM_THEME_CHANGED` was queued | documented, [Support Dark and Light themes](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/ui/apply-windows-themes); read, `SDL_windowswindow.c` and `SDL_windowsevents.c`, `WM_SETTINGCHANGE` |
 
 ## 3. The program and its installer
 

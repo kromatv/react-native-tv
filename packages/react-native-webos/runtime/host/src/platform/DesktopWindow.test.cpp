@@ -98,6 +98,19 @@ TEST_CASE_FIXTURE(Desktop, "DesktopWindow keeps F11 and Alt with Enter from the 
   CHECK_FALSE(place.handleEvent(keyEvent(SDL_SCANCODE_ESCAPE)));
 }
 
+TEST_CASE_FIXTURE(Desktop, "DesktopWindow follows the colors of the app and of the system, and leaves the event to the app") {
+  DesktopWindow place(config, file);
+  auto *window = SDL_CreateWindow("Demo", 640, 400, place.flags());
+  REQUIRE(window != nullptr);
+  place.adopt(window);
+  SDL_Event event{};
+  event.type = SDL_EVENT_SYSTEM_THEME_CHANGED;
+
+  place.setColorScheme(ColorScheme::Light);
+
+  CHECK_FALSE(place.handleEvent(event));
+}
+
 TEST_CASE_FIXTURE(Desktop, "DesktopWindow without borders keeps its size, takes no key and forgets where it was") {
   auto bare = config;
   bare.hasBorders = false;

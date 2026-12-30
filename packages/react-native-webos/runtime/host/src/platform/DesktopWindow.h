@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../HostConfig.h"
+#include "TitleBar.h"
 #include "WindowPlace.h"
 
 #include "include/core/SkCanvas.h"
@@ -34,6 +35,8 @@ class DesktopWindow final {
 
   /// Puts `window`, which outlives this, in its place.
   void adopt(SDL_Window *window);
+  /// The colors its title bar goes with, dark until this says otherwise. After `adopt`.
+  void setColorScheme(ColorScheme scheme);
   /// Shows it, once there is a picture to show in it.
   void show();
   /// Finishes a picture of `size` pixels that `canvas` holds.
@@ -63,6 +66,7 @@ class DesktopWindow final {
   bool isFirstStart_{false};
   SDL_Window *window_{nullptr};
   bool isShown_{false};
+  ColorScheme scheme_{ColorScheme::Dark};
   Grip isGrip_;
 };
 

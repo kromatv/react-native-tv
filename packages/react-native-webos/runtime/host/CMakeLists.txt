@@ -19,7 +19,7 @@ if(NOT RN_WEBOS_COMPUTER)
   list(FILTER _host_sources EXCLUDE REGEX
     "/(platform/(SimulatorPad|ComputerStart(Mac|Windows)?)|modules/video/(MpvGlFrames|Gl(Textures|Worker(Windows)?)|PictureInPicture|SharedGlContext))\\.cpp$")
   if(NOT RN_WEBOS_TESTS OR NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    set(_computer_only "/(updates/[A-Za-z]+|installer/[A-Za-z]+|input/(ComputerKeys|GamepadInput)|logging/LogFile|platform/(AppBundleMac|BareWindow(Mac|Windows)?|Computer(Session|Mac|Windows)?|DBus[A-Za-z]+|DesktopWindow|EmulatedInput|GameModeAwake|IdleCursor|MediaKeyOnce|Mpris|NowPlaying[A-Za-z]+|Picture[A-Za-z]+|SuspendWatch|WindowPlace))(\\.test)?\\.cpp$")
+    set(_computer_only "/(updates/[A-Za-z]+|installer/[A-Za-z]+|input/(ComputerKeys|GamepadInput)|logging/LogFile|platform/(AppBundleMac|BareWindow(Mac|Windows)?|Computer(Session|Mac|Windows)?|DBus[A-Za-z]+|DesktopWindow|EmulatedInput|GameModeAwake|IdleCursor|MediaKeyOnce|Mpris|NowPlaying[A-Za-z]+|Picture[A-Za-z]+|SuspendWatch|TitleBar(Mac|Windows)?|WindowPlace))(\\.test)?\\.cpp$")
     list(FILTER _host_sources EXCLUDE REGEX "${_computer_only}")
   endif()
 elseif(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -50,7 +50,7 @@ elseif(APPLE)
   # The frameworks here with no C interface.
   set_source_files_properties(
     src/installer/InstallerStepsMac.cpp src/platform/BareWindowMac.cpp src/platform/NowPlayingPanelMac.cpp
-    src/platform/PictureSpacesMac.cpp PROPERTIES
+    src/platform/PictureSpacesMac.cpp src/platform/TitleBarMac.cpp PROPERTIES
     COMPILE_OPTIONS "-x;objective-c++;-fobjc-arc")
 endif()
 # React Native's cross-platform TextInput props. Its Android props, shadow node

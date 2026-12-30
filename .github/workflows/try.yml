@@ -1,0 +1,115 @@
+name: Try
+on:
+  push:
+    branches: [ci/try-windows-installer]
+permissions:
+  contents: read
+jobs:
+  windows:
+    name: Windows app (x86-64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 700M
+    defaults:
+      run:
+        working-directory: packages/react-native-webos
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+      - run: bun install --frozen-lockfile
+        working-directory: .
+      - run: bun run build
+      - name: Install the build tools
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            clang lld llvm cmake ninja-build make patch meson nasm pkg-config ccache git python3 xz-utils bzip2 nsis minisign wixl
+      - id: windows-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .ccache
+            ~/.cache/react-native-webos/downloads
+            ~/.cache/react-native-webos/mpv
+          key: windows-react-native-webos-${{ github.event.pull_request.number || 'main' }}-${{ github.sha }}
+          restore-keys: |
+            windows-react-native-webos-${{ github.event.pull_request.number || 'main' }}-
+            windows-react-native-webos-main-
+      - run: ccache --zero-stats
+      - name: Package the example, and its film screen alone
+        run: |
+          mkdir windows-app
+          bun src/windows/main.ts package --project example
+          mv example/windows/release/*.exe windows-app/example.exe
+          mv example/windows/release/*.msi windows-app/example.msi
+          bun src/windows/main.ts package --project example --entry example/src/screens/video/main.ts
+          mv example/windows/release/*.exe windows-app/film.exe
+          minisign -G -W -p windows-app/film.pub -s "$RUNNER_TEMP/film.key"
+          minisign -S -s "$RUNNER_TEMP/film.key" -m windows-app/film.exe -t $'file:film.exe\tversion:99.0.0'
+          ls -l windows-app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-app-react-native-webos
+          path: packages/react-native-webos/windows-app/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - run: ccache --show-stats
+      - if: ${{ !cancelled() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .ccache
+            ~/.cache/react-native-webos/downloads
+            ~/.cache/react-native-webos/mpv
+          key: ${{ steps.windows-cache.outputs.cache-primary-key }}
+
+  windows-run:
+    name: Install and start the app on Windows
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: packages/react-native-webos
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-app-react-native-webos
+          path: packages/react-native-webos/windows-app
+      - run: mkdir pictures
+      - name: Install the example, let it update itself to the film, remove it
+        run: ./scripts/check-windows-app.ps1 windows-app/example.exe windows-app/film.exe windows-app/film.pub org.rnwebos.example pictures 'H.264 MP4, 1080p (Jellyfin)'
+      - name: Install it from its own window, then from its package
+        run: ./scripts/check-windows-installers.ps1 windows-app/example.exe windows-app/example.msi org.rnwebos.example 'RN Windows Example' pictures
+      - name: Look at the screens
+        run: |
+          foreach ($name in 'installed', 'updated', 'installer-window', 'installer-app', 'package-window', 'package-app') {
+            bun ../../scripts/check-screenshot.ts "pictures/$name.png"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-screenshot-react-native-webos
+          path: packages/react-native-webos/pictures/*.png
+          if-no-files-found: warn
+          retention-days: 7
+
