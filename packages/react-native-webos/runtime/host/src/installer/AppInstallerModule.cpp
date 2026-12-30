@@ -16,14 +16,15 @@ namespace {
 namespace jsi = facebook::jsi;
 
 std::string nameOf(InstallOutcome outcome) {
+  using enum InstallOutcome;
   switch (outcome) {
-    case InstallOutcome::Installed:
+    case Installed:
       return "installed";
-    case InstallOutcome::AddedToSteam:
+    case AddedToSteam:
       return "addedToSteam";
-    case InstallOutcome::MissingInSteam:
+    case MissingInSteam:
       return "missingInSteam";
-    case InstallOutcome::Refused:
+    case Refused:
       return "refused";
     default:
       return "failed";
@@ -31,12 +32,13 @@ std::string nameOf(InstallOutcome outcome) {
 }
 
 InstallerAnswer answerNamed(std::string_view name) {
-  if (name == "open") return InstallerAnswer::Open;
-  return name == "openOnce" ? InstallerAnswer::OpenOnce : InstallerAnswer::Close;
+  using enum InstallerAnswer;
+  if (name == "open") return Open;
+  return name == "openOnce" ? OpenOnce : Close;
 }
 
-AppInstallerModule &moduleOf(facebook::react::TurboModule &module) {
-  return static_cast<AppInstallerModule &>(module);
+AppInstallerModule &installerOf(facebook::react::TurboModule &self) {
+  return static_cast<AppInstallerModule &>(self);
 }
 
 } // namespace
@@ -45,19 +47,19 @@ AppInstallerModule::AppInstallerModule(std::shared_ptr<facebook::react::CallInvo
     : TurboModule("AppInstaller", std::move(jsInvoker)) {
   methodMap_["getConstants"] = {
       .argCount = 0,
-      .invoker = [](jsi::Runtime &runtime, TurboModule &module, const jsi::Value *, std::size_t) -> jsi::Value {
-        return moduleOf(module).getConstants(runtime);
+      .invoker = [](jsi::Runtime &runtime, TurboModule &self, const jsi::Value *, std::size_t) -> jsi::Value {
+        return installerOf(self).getConstants(runtime);
       }};
   methodMap_["install"] = {
       .argCount = 0,
-      .invoker = [](jsi::Runtime &runtime, TurboModule &module, const jsi::Value *, std::size_t) -> jsi::Value {
-        auto &installer = moduleOf(module);
-        return facebook::react::bridging::toJs(runtime, installer.install(runtime), installer.jsInvoker_);
+      .invoker = [](jsi::Runtime &runtime, TurboModule &self, const jsi::Value *, std::size_t) {
+        auto &installer = installerOf(self);
+        return jsi::Value(facebook::react::bridging::toJs(runtime, installer.install(runtime), installer.jsInvoker_));
       }};
   methodMap_["finish"] = {
       .argCount = 1,
-      .invoker = [](jsi::Runtime &runtime, TurboModule &module, const jsi::Value *arguments, std::size_t count) -> jsi::Value {
-        moduleOf(module).finish(count > 0 ? arguments[0].asString(runtime).utf8(runtime) : std::string());
+      .invoker = [](jsi::Runtime &runtime, TurboModule &self, const jsi::Value *arguments, std::size_t count) -> jsi::Value {
+        installerOf(self).finish(count > 0 ? arguments[0].asString(runtime).utf8(runtime) : std::string());
         return jsi::Value::undefined();
       }};
 }

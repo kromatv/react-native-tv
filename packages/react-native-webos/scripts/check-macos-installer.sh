@@ -47,7 +47,8 @@ wait_until() {
 }
 
 runs_from() {
-  pgrep -f "$1/Contents/MacOS/" > /dev/null
+  local bundle="$1"
+  pgrep -f "$bundle/Contents/MacOS/" > /dev/null
 }
 
 is_over() {
@@ -59,8 +60,9 @@ press_return() {
 }
 
 take_picture() {
+  local name="$1"
   sleep 5
-  screencapture -x -t png "$PICTURES/$1.png"
+  screencapture -x -t png "$PICTURES/$name.png"
 }
 
 open "$DOWNLOADED"

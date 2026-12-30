@@ -11,11 +11,12 @@ set -eu
 if [ -n "$APP_INSTALLER" ] && [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
   answer=0
   "$setup/../../bin/react-native-webos" --setup "$setup/install.sh" || answer=$?
-  # InstallerAnswer in runtime/host/src/installer/InstallerSteps.h. Any other is a window that did not open.
+  # InstallerAnswer in runtime/host/src/installer/InstallerSteps.h.
   case "$answer" in
     0) exit 3 ;;
     3) exit 2 ;;
     4) exit 1 ;;
+    *) echo "The app's installer did not open: $answer" >&2 ;;
   esac
 fi
 

@@ -47,7 +47,7 @@ export type UpdatesConfig = z.infer<typeof updatesSchema>;
 export interface RuntimeAppConfig {
   readonly packageId: string;
   readonly window?: WindowConfig;
-  readonly installer?: InstallerConfig | undefined;
+  readonly installer?: InstallerConfig;
   readonly updates?: UpdatesConfig;
 }
 

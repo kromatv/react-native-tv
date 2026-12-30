@@ -7,9 +7,10 @@
 #include <msiquery.h>
 #include <shellapi.h>
 
+#include <array>
 #include <optional>
 #include <string>
-#include <utility>
+#include <string_view>
 
 namespace {
 
@@ -18,45 +19,33 @@ constexpr DWORD kOpen = 0;
 constexpr DWORD kClose = 3;
 
 std::wstring property(MSIHANDLE installation, const wchar_t *name) {
-  wchar_t none[1] = L"";
+  std::array<wchar_t, 1> none{};
   DWORD length = 0;
-  if (MsiGetPropertyW(installation, name, none, &length) != ERROR_MORE_DATA) return {};
+  if (MsiGetPropertyW(installation, name, none.data(), &length) != ERROR_MORE_DATA) return {};
   std::wstring value(++length, L'\0');
   if (MsiGetPropertyW(installation, name, value.data(), &length) != ERROR_SUCCESS) return {};
   value.resize(length);
   return value;
 }
 
-/// Windows Installer's own window, which waits behind the app's and would ask to be looked at.
-struct InstallerWindow {
-  std::wstring title;
-  HWND handle = nullptr;
-};
-
 bool isOfWindowsInstaller(HWND window) {
   DWORD id = 0;
   GetWindowThreadProcessId(window, &id);
   const auto process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, id);
-  wchar_t path[MAX_PATH] = L"";
+  std::array<wchar_t, MAX_PATH> path{};
   DWORD length = MAX_PATH;
-  QueryFullProcessImageNameW(process, 0, path, &length);
+  QueryFullProcessImageNameW(process, 0, path.data(), &length);
   CloseHandle(process);
-  return std::wstring(path).ends_with(L"\\msiexec.exe");
+  return std::wstring_view(path.data(), length).ends_with(L"\\msiexec.exe");
 }
 
-BOOL CALLBACK takeInstallerWindow(HWND window, LPARAM found) {
-  auto &wanted = *reinterpret_cast<InstallerWindow *>(found);
-  wchar_t title[256] = L"";
-  GetWindowTextW(window, title, 256);
-  if (IsWindowVisible(window) == FALSE || wanted.title != title || !isOfWindowsInstaller(window)) return TRUE;
-  wanted.handle = window;
-  return FALSE;
-}
-
-HWND installerWindow(std::wstring title) {
-  InstallerWindow wanted{.title = std::move(title)};
-  EnumWindows(takeInstallerWindow, reinterpret_cast<LPARAM>(&wanted));
-  return wanted.handle;
+/// Windows Installer's own window, which waits behind the app's and would ask to be looked at.
+HWND installerWindow(const std::wstring &title) {
+  HWND window = nullptr;
+  while ((window = FindWindowExW(nullptr, window, nullptr, title.c_str())) != nullptr) {
+    if (IsWindowVisible(window) != FALSE && isOfWindowsInstaller(window)) return window;
+  }
+  return nullptr;
 }
 
 std::optional<DWORD> run(std::wstring command) {
@@ -75,9 +64,9 @@ std::optional<DWORD> run(std::wstring command) {
 }
 
 std::wstring newDirectory() {
-  wchar_t parent[MAX_PATH + 1] = L"";
-  GetTempPathW(MAX_PATH, parent);
-  auto directory = std::wstring(parent) + L"app-window-" + std::to_wstring(GetCurrentProcessId());
+  std::array<wchar_t, MAX_PATH + 1> parent{};
+  GetTempPathW(MAX_PATH, parent.data());
+  auto directory = std::wstring(parent.data()) + L"app-window-" + std::to_wstring(GetCurrentProcessId());
   return CreateDirectoryW(directory.c_str(), nullptr) != FALSE ? directory : std::wstring();
 }
 

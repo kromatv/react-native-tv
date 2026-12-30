@@ -18,31 +18,33 @@ constexpr int kAddedToSteam = 10;
 constexpr int kMissingInSteam = 11;
 
 InstallOutcome outcomeOf(int code) {
+  using enum InstallOutcome;
   switch (code) {
     case kInstalled:
-      return InstallOutcome::Installed;
+      return Installed;
     case kAddedToSteam:
-      return InstallOutcome::AddedToSteam;
+      return AddedToSteam;
     case kMissingInSteam:
-      return InstallOutcome::MissingInSteam;
+      return MissingInSteam;
     default:
-      return InstallOutcome::Failed;
+      return Failed;
   }
 }
 
 } // namespace
 
 InstallOutcome install(const std::filesystem::path &program) {
+  using enum InstallOutcome;
   auto path = program.string();
   std::string quiet = "--quiet";
   const std::array<char *, 3> arguments{path.data(), quiet.data(), nullptr};
   pid_t child = 0;
-  if (posix_spawn(&child, path.c_str(), nullptr, nullptr, arguments.data(), environ) != 0) return InstallOutcome::Failed;
+  if (posix_spawn(&child, path.c_str(), nullptr, nullptr, arguments.data(), environ) != 0) return Failed;
   int status = 0;
   while (waitpid(child, &status, 0) < 0) {
-    if (errno != EINTR) return InstallOutcome::Failed;
+    if (errno != EINTR) return Failed;
   }
-  return WIFEXITED(status) ? outcomeOf(WEXITSTATUS(status)) : InstallOutcome::Failed;
+  return WIFEXITED(status) ? outcomeOf(WEXITSTATUS(status)) : Failed;
 }
 
 bool canOpenOnce() {

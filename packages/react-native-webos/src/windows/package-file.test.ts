@@ -43,7 +43,7 @@ it('packs every file of the app, with the shortcuts of its program', async () =>
     `Version="1.2.3" Manufacturer="Demo TV" UpgradeCode="${UPGRADE_CODE}"`,
   );
   expect(source()).toMatch(
-    /Name="Demo-TV\.exe" .*Directory="ProgramMenuFolder".*Directory="DesktopFolder"/,
+    /Id="(\w+)" Name="Demo-TV\.exe" .*"ProgramMenuFolder".*Target="\[#\1\]".*"DesktopFolder".*Target="\[#\1\]"/,
   );
   expect(source()).toMatch(/<Directory Id="Directory1" Name="res">\n.*Name="a &amp; b\.txt"/);
   expect(source().match(/<ComponentRef /g)).toHaveLength(2);

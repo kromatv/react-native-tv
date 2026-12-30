@@ -35,6 +35,7 @@ InstallOutcome runSetup(const std::filesystem::path &program) {
 
 /// A package for every user of the computer, which only an administrator installs: Windows asks.
 InstallOutcome runPackage(const std::filesystem::path &package) {
+  using enum InstallOutcome;
   const auto parameters = L"/i \"" + package.wstring() + L"\" /qn /norestart";
   SHELLEXECUTEINFOW request{};
   request.cbSize = sizeof(request);
@@ -46,9 +47,9 @@ InstallOutcome runPackage(const std::filesystem::path &package) {
   const bool started = ShellExecuteExW(&request) != FALSE && request.hProcess != nullptr;
   const auto error = GetLastError();
   if (hasCom) CoUninitialize();
-  if (!started) return error == ERROR_CANCELLED ? InstallOutcome::Refused : InstallOutcome::Failed;
+  if (!started) return error == ERROR_CANCELLED ? Refused : Failed;
   const auto code = exitCodeOf(request.hProcess);
-  return code == ERROR_SUCCESS || code == ERROR_SUCCESS_REBOOT_REQUIRED ? InstallOutcome::Installed : InstallOutcome::Failed;
+  return code == ERROR_SUCCESS || code == ERROR_SUCCESS_REBOOT_REQUIRED ? Installed : Failed;
 }
 
 } // namespace

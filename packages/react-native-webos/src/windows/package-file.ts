@@ -33,8 +33,10 @@ interface PackagedFiles {
 
 const SHORTCUTS = ['ProgramMenuFolder', 'DesktopFolder'];
 
-function shortcut(directory: string, title: string): string {
-  return `<Shortcut Id="${directory}App" Directory="${directory}" Name=${quoted(title)} WorkingDirectory="INSTALLDIR" Icon="AppIcon" IconIndex="0"/>`;
+// `wixl` points a shortcut inside a `File` at the feature, which shows no icon and repairs the app when it
+// opens it: it names the program itself.
+function shortcut(directory: string, file: string, title: string): string {
+  return `<Shortcut Id="${directory}App" Directory="${directory}" Name=${quoted(title)} Target="[#${file}]" WorkingDirectory="INSTALLDIR"/>`;
 }
 
 /** Reads what is in `dir`; `program` is the file the computer's shortcuts open, called `title`. */
@@ -49,8 +51,10 @@ async function packagedFiles(
     const id = `File${components.length}`;
     components.push(id);
     const isProgram = path === join(dir, program);
-    const content = isProgram ? SHORTCUTS.map((where) => shortcut(where, title)).join('') : '';
-    return `<Component Id="${id}" Guid="*" Win64="yes"><File Id="${id}" Name=${quoted(name)} Source=${quoted(path)} KeyPath="yes">${content}</File></Component>`;
+    const shortcuts = isProgram
+      ? SHORTCUTS.map((where) => shortcut(where, id, title)).join('')
+      : '';
+    return `<Component Id="${id}" Guid="*" Win64="yes"><File Id="${id}" Name=${quoted(name)} Source=${quoted(path)} KeyPath="yes"/>${shortcuts}</Component>`;
   };
 
   const treeOf = async (parent: string): Promise<string[]> => {
@@ -60,8 +64,8 @@ async function packagedFiles(
       const path = join(parent, entry.name);
       if (entry.isDirectory()) {
         directories += 1;
-        lines.push(`<Directory Id="Directory${directories}" Name=${quoted(entry.name)}>`);
-        lines.push(...(await treeOf(path)), '</Directory>');
+        const opening = `<Directory Id="Directory${directories}" Name=${quoted(entry.name)}>`;
+        lines.push(opening, ...(await treeOf(path)), '</Directory>');
       } else {
         lines.push(fileElement(path, entry.name));
       }

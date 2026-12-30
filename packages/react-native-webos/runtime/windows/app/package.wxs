@@ -6,10 +6,10 @@
 -->
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
   <Product Id="*" Name="@TITLE@" Language="1033" Version="@VERSION@" Manufacturer="@TITLE@" UpgradeCode="@UPGRADE_CODE@">
-    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine" Platform="x64"/>
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perMachine"/>
     <MediaTemplate EmbedCab="yes" CompressionLevel="high"/>
-    <Icon Id="AppIcon" SourceFile="@ICON@"/>
-    <Property Id="ARPPRODUCTICON" Value="AppIcon"/>
+    <Icon Id="AppIcon.ico" SourceFile="@ICON@"/>
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico"/>
     <Property Id="ARPNOMODIFY" Value="1"/>
     <Property Id="ARPNOREPAIR" Value="1"/>
     <!-- An earlier version takes the place of a later one too, whose files are later than its own. -->
