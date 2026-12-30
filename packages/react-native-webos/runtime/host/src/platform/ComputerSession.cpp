@@ -1,5 +1,7 @@
 #include "ComputerSession.h"
 
+#include "AppPaths.h"
+
 #include <utility>
 
 namespace rnwebos {
@@ -13,13 +15,14 @@ ComputerSession::ComputerSession(RemotePresses &keys, PointerInput &pointer, std
           keys.keyUp(key);
         }
       }),
-      suspend_(std::move(woke)) {
+      suspend_(std::move(woke)),
+      nowPlaying_(appPaths().cache) {
   pointer.scrollByDragging();
 }
 
 bool ComputerSession::handleEvent(const SDL_Event &event) {
   cursor_.handleEvent(event);
-  return gamepad_.handleEvent(event);
+  return nowPlaying_.handleEvent(event) || gamepad_.handleEvent(event);
 }
 
 void ComputerSession::focused() {

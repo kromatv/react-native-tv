@@ -514,7 +514,7 @@ jobs:
           path: packages/${{ inputs.package }}/windows-app
       - run: mkdir pictures
       - name: Install the example, let it update itself to the film, remove it
-        run: ./scripts/check-windows-app.ps1 windows-app/example.exe windows-app/film.exe windows-app/film.pub org.rnwebos.example pictures
+        run: ./scripts/check-windows-app.ps1 windows-app/example.exe windows-app/film.exe windows-app/film.pub org.rnwebos.example pictures 'H.264 MP4, 1080p (Jellyfin)'
       - name: Look at both screens
         run: |
           foreach ($name in 'installed', 'updated') {

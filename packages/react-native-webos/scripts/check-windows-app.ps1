@@ -2,18 +2,20 @@
 Installs a packaged app, one whose screen moves, starts it and takes a picture of the screen, then
 has it update itself to another build of the same app, starts that, takes its picture and removes
 it. Fails when the app ends by itself, stands still, shows a test picture for a film, does not close
-when asked, does not update, or leaves its program behind.
+when asked, does not update, does not obey the panel in which Windows shows what plays, or leaves
+its program behind.
 
-  check-windows-app.ps1 <setup.exe> <update.exe> <update.pub> <app id> <directory of the pictures>
+  check-windows-app.ps1 <setup.exe> <update.exe> <update.pub> <app id> <directory of the pictures> <title>
 
-`<update.exe>.minisig` signs the update as version 99.0.0.
+`<update.exe>.minisig` signs the update as version 99.0.0, an app that plays the film `<title>`.
 #>
 param(
   [Parameter(Mandatory)] [string] $Installer,
   [Parameter(Mandatory)] [string] $Update,
   [Parameter(Mandatory)] [string] $PublicKey,
   [Parameter(Mandatory)] [string] $AppId,
-  [Parameter(Mandatory)] [string] $Pictures
+  [Parameter(Mandatory)] [string] $Pictures,
+  [Parameter(Mandatory)] [string] $FilmTitle
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -52,7 +54,12 @@ function Close-App([System.Diagnostics.Process] $App) {
   if (-not $App.WaitForExit(10000)) { throw 'The app did not close.' }
 }
 
-function Show-App([string] $Program, [string] $Picture) {
+function Test-NowPlaying {
+  powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'check-now-playing.ps1') $FilmTitle
+  if ($LASTEXITCODE -ne 0) { throw 'The panel of Windows does not follow the film.' }
+}
+
+function Show-App([string] $Program, [string] $Picture, [scriptblock] $Then = {}) {
   $app = Start-Process $Program -PassThru
   Start-Sleep -Seconds 25
   Get-Content $log -ErrorAction Continue
@@ -65,6 +72,7 @@ function Show-App([string] $Program, [string] $Picture) {
   if ((Get-FileHash $before).Hash -eq (Get-FileHash (Join-Path $Pictures $Picture)).Hash) {
     throw 'The screen of the app stands still.'
   }
+  & $Then
   Close-App $app
 }
 
@@ -118,7 +126,7 @@ $isUpdated = {
 }
 Wait-Until $isUpdated 60 'The app did not install its update.'
 Write-Output 'Updated'
-Show-App $installed.DisplayIcon 'updated.png'
+Show-App $installed.DisplayIcon 'updated.png' { Test-NowPlaying }
 
 Start-Process (Join-Path $installed.InstallLocation 'uninstall.exe') -ArgumentList '/S' -Wait
 Wait-Until { -not ((Test-Path $installed.DisplayIcon) -or (Test-Path $uninstallKey)) } 10 'The app is still installed.'

@@ -68,6 +68,7 @@ void VideoPlayer::openOnPlayer(const folly::dynamic &source, bool prepareNow) {
     snapshot_.buffered = -1;
     snapshot_.media = {};
   }
+  mediaSessionChanged();
   command([uri, headers = headersOf(source), prepareNow](MediaPlayer &media) {
     media.open(uri, headers);
     if (prepareNow) media.prepare();
@@ -134,6 +135,7 @@ void VideoPlayer::setCurrentTime(double seconds) {
     generation = ++snapshot_.seekGeneration;
   }
   command([seconds, generation](MediaPlayer &media) { media.seekTo(seconds, generation); });
+  mediaSessionChanged();
 }
 
 double VideoPlayer::duration() const {
@@ -204,6 +206,7 @@ void VideoPlayer::setPlaybackRate(double rate) {
     old = std::exchange(snapshot_.rate, rate);
   }
   command([rate](MediaPlayer &media) { media.setPlaybackRate(rate); });
+  mediaSessionChanged();
   if (old != rate) emit("playbackRateChange", folly::dynamic::object("playbackRate", rate)("oldPlaybackRate", old));
 }
 
@@ -266,8 +269,11 @@ folly::dynamic VideoPlayer::stored(const std::string &name, const folly::dynamic
 }
 
 void VideoPlayer::store(const std::string &name, const folly::dynamic &value) {
-  std::lock_guard lock(mutex_);
-  snapshot_.stored[name] = value;
+  {
+    std::lock_guard lock(mutex_);
+    snapshot_.stored[name] = value;
+  }
+  mediaSessionChanged();
 }
 
 void VideoPlayer::setKeepScreenOn(bool keep) {
@@ -281,10 +287,6 @@ const std::shared_ptr<MediaPlayer> &VideoPlayer::mediaPlayer() const {
 
 int VideoPlayer::number() const {
   return number_;
-}
-
-void VideoPlayer::sharedObjectDidRelease() {
-  command([](MediaPlayer &media) { media.release(); });
 }
 
 void VideoPlayer::command(std::function<void(MediaPlayer &)> body) {

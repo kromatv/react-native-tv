@@ -13,6 +13,7 @@
 #include <functional>
 #include <memory>
 #include <mutex>
+#include <optional>
 
 namespace rnwebos::expo {
 
@@ -38,6 +39,7 @@ class VideoPlayer final : public SharedObject, public PlayerObserver, public Med
 
   bool isPlaying() const override;
   bool staysActiveInBackground() const override;
+  std::optional<NowPlaying> nowPlaying() const override;
   void restart() override;
   void seekTo(double seconds) override;
   bool setSubtitlesEnabled(bool enabled) override;

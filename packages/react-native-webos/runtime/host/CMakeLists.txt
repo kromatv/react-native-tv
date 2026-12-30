@@ -19,12 +19,12 @@ if(NOT RN_WEBOS_COMPUTER)
   list(FILTER _host_sources EXCLUDE REGEX
     "/(platform/(SimulatorPad|ComputerStart(Mac|Windows)?)|modules/video/(MpvGlFrames|Gl(Textures|Worker(Windows)?)|SharedGlContext))\\.cpp$")
   if(NOT RN_WEBOS_TESTS OR NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    set(_computer_only "/(updates/[A-Za-z]+|input/(ComputerKeys|GamepadInput)|logging/LogFile|platform/(Computer(Session|Mac|Windows)?|DesktopWindow|EmulatedInput|GameModeAwake|IdleCursor|SuspendWatch|WindowPlace))(\\.test)?\\.cpp$")
+    set(_computer_only "/(updates/[A-Za-z]+|input/(ComputerKeys|GamepadInput)|logging/LogFile|platform/(Computer(Session|Mac|Windows)?|DBus[A-Za-z]+|DesktopWindow|EmulatedInput|GameModeAwake|IdleCursor|MediaKeyOnce|Mpris|NowPlaying[A-Za-z]+|SuspendWatch|WindowPlace))(\\.test)?\\.cpp$")
     list(FILTER _host_sources EXCLUDE REGEX "${_computer_only}")
   endif()
 elseif(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  # Game Mode is SteamOS's.
-  list(FILTER _host_sources EXCLUDE REGEX "/platform/(EmulatedInput|GameModeAwake)\\.cpp$")
+  # Game Mode is SteamOS's, and D-Bus a Linux desktop's.
+  list(FILTER _host_sources EXCLUDE REGEX "/platform/(EmulatedInput|GameModeAwake|DBus[A-Za-z]+|Mpris)\\.cpp$")
 endif()
 if(RN_WEBOS_COMPUTER AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
   # A Linux app's own script updates it (runtime/linux/app/AppRun).
@@ -46,6 +46,10 @@ endforeach()
 if(WIN32)
   # Windows' access refuses X_OK; mingw-w64's own passes over it.
   set_source_files_properties(src/platform/AppPaths.cpp PROPERTIES COMPILE_DEFINITIONS __USE_MINGW_ACCESS)
+elseif(APPLE)
+  # The one framework here with no C interface.
+  set_source_files_properties(src/platform/NowPlayingPanelMac.cpp PROPERTIES
+    COMPILE_OPTIONS "-x;objective-c++;-fobjc-arc")
 endif()
 # React Native's cross-platform TextInput props. Its Android props, shadow node
 # and state need Android's serializable props or Java, so host/src/fabric has
@@ -81,6 +85,12 @@ endif()
 if(RN_WEBOS_COMPUTER)
   target_compile_definitions(rn_webos_host PUBLIC RN_WEBOS_COMPUTER=1)
 endif()
+if((RN_WEBOS_COMPUTER OR RN_WEBOS_TESTS) AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  # Its headers only: src/platform/DBusLibrary.cpp opens the desktop's own.
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(rn_webos_dbus REQUIRED dbus-1)
+  target_include_directories(rn_webos_host SYSTEM PUBLIC ${rn_webos_dbus_INCLUDE_DIRS})
+endif()
 target_link_libraries(rn_webos_host PUBLIC
   ${_react_native_roots} rn_webos_skia SDL3::SDL3-static CURL::libcurl rn_webos_platform Threads::Threads
   ${CMAKE_DL_LIBS})
@@ -108,11 +118,12 @@ if(NOT RN_WEBOS_SIMULATOR)
 endif()
 if(RN_WEBOS_COMPUTER AND APPLE)
   target_link_libraries(react-native-webos PRIVATE
-    "-framework CoreFoundation" "-framework IOKit" "-framework SystemConfiguration")
+    "-framework AppKit" "-framework CoreFoundation" "-framework IOKit" "-framework MediaPlayer"
+    "-framework SystemConfiguration")
 elseif(RN_WEBOS_COMPUTER AND WIN32)
   # Without it Windows opens a console beside the window.
   set_target_properties(react-native-webos PROPERTIES WIN32_EXECUTABLE ON)
-  target_link_libraries(react-native-webos PRIVATE ole32 shell32)
+  target_link_libraries(react-native-webos PRIVATE ole32 runtimeobject shcore shell32)
 elseif(RN_WEBOS_COMPUTER)
   target_link_options(react-native-webos PRIVATE -static-libstdc++ -static-libgcc)
   set_target_properties(react-native-webos PROPERTIES BUILD_RPATH "$ORIGIN/../lib")

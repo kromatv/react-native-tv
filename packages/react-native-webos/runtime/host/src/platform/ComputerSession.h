@@ -7,6 +7,7 @@
 #include "GameModeAwake.h"
 #endif
 #include "IdleCursor.h"
+#include "NowPlayingWatch.h"
 #include "SuspendWatch.h"
 
 #include <functional>
@@ -16,7 +17,8 @@ namespace rnwebos {
 
 /// What an app has on a computer and not on a television: game
 /// controllers, fingers and a mouse whose cursor hides, a screen the computer
-/// would dim, and a sleep to come back from. Main thread only.
+/// would dim, a sleep to come back from, and a panel that shows what plays.
+/// Main thread only.
 class ComputerSession final {
  public:
   /// `keys` gets what a controller presses. `woke` runs when the computer
@@ -26,7 +28,7 @@ class ComputerSession final {
   ComputerSession(const ComputerSession &) = delete;
   ComputerSession &operator=(const ComputerSession &) = delete;
 
-  /// True when `event` came from a controller.
+  /// True when `event` came from a controller, or is not for the app.
   bool handleEvent(const SDL_Event &event);
   /// The app is in front again.
   void focused();
@@ -40,6 +42,7 @@ class ComputerSession final {
   const std::unique_ptr<GameModeAwake> awake_ = GameModeAwake::ofThisSession();
 #endif
   const SuspendWatch suspend_;
+  NowPlayingWatch nowPlaying_;
 };
 
 } // namespace rnwebos

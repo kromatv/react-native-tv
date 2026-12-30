@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <format>
 #include <mutex>
+#include <utility>
 #include <vector>
 
 namespace rnwebos {
@@ -15,6 +16,7 @@ struct Registry {
   std::mutex mutex;
   std::vector<std::weak_ptr<MediaSession>> sessions;
   const MediaSession *active{nullptr};
+  std::function<void()> observer;
 };
 
 Registry &registry() {
@@ -42,6 +44,10 @@ Snapshot snapshot() {
 
 MediaSession::~MediaSession() = default;
 
+std::optional<NowPlaying> MediaSession::nowPlaying() const {
+  return std::nullopt;
+}
+
 void MediaSession::appForegroundChanged(bool) {
   // A session without a pipeline has nobody to tell.
 }
@@ -66,6 +72,22 @@ std::shared_ptr<MediaSession> currentMediaSession() {
   const auto isActive = [&sessions](const auto &session) { return session.get() == sessions.active; };
   if (const auto active = std::ranges::find_if(live, isActive); active != live.end()) return *active;
   return live.empty() ? nullptr : live.back();
+}
+
+void observeMediaSessions(std::function<void()> observer) {
+  auto &state = registry();
+  std::lock_guard lock(state.mutex);
+  state.observer = std::move(observer);
+}
+
+void mediaSessionChanged() {
+  std::function<void()> observer;
+  {
+    auto &state = registry();
+    std::lock_guard lock(state.mutex);
+    observer = state.observer;
+  }
+  if (observer) observer();
 }
 
 void pauseMediaSessionsForBackground() {
