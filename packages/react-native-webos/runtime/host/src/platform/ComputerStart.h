@@ -1,6 +1,5 @@
 #pragma once
 
-#include <string>
 #include <string_view>
 
 namespace rnwebos {
@@ -16,6 +15,6 @@ bool startOnComputer(std::string_view resourceDir);
 void endOnComputer();
 
 /// Shows why the app cannot start, where its logs would be the only trace of it.
-void tellStartFailed(const std::string &reason);
+void tellStartFailed(std::string_view reason);
 
 } // namespace rnwebos

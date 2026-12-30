@@ -98,7 +98,6 @@ class ReactHost final {
   bool onKey(const SDL_KeyboardEvent &key, bool isDown);
   void onRemoteEvent(const RemoteEvent &event);
   static void reportFatalError(const std::weak_ptr<ReactHost *> &weakHost, ErrorReport report);
-  void showFatalError(const ErrorReport &report);
   void setActive(bool isActive);
   void stopReactNative();
 

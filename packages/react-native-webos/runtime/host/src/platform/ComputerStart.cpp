@@ -5,6 +5,8 @@
 #include "AppPaths.h"
 
 #include <SDL3/SDL_messagebox.h>
+
+#include <string>
 #endif
 
 namespace rnwebos {
@@ -17,12 +19,13 @@ bool startOnComputer(std::string_view /*resourceDir*/) {
   return true;
 }
 
-// `rn-linux`'s script updates the app beside it (runtime/linux/app/AppRun).
-void endOnComputer() {}
+void endOnComputer() {
+  // `rn-linux`'s script updates the app beside it (runtime/linux/app/AppRun).
+}
 
-void tellStartFailed([[maybe_unused]] const std::string &reason) {
+void tellStartFailed([[maybe_unused]] std::string_view reason) {
 #if defined(__APPLE__)
-  SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "The app could not start", reason.c_str(), nullptr);
+  SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "The app could not start", std::string(reason).c_str(), nullptr);
 #endif
 }
 

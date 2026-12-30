@@ -48,6 +48,7 @@ TEST_CASE_FIXTURE(PlaceFile, "a place that does not read is none") {
   CHECK_FALSE(of(R"({"x": 1, "y": 2, "width": 3})").has_value());
   CHECK_FALSE(of(R"({"x": 1, "y": 2, "width": "3", "height": 4})").has_value());
   CHECK_FALSE(of(R"({"x": 1, "y": 2, "width": 0, "height": 4})").has_value());
+  CHECK_FALSE(of(R"({"x": 99999999999999999999})").has_value());
   CHECK(of(R"({"x": 1, "y": 2, "width": 3, "height": 4, "maximized": 1})")->maximized == false);
 }
 

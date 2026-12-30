@@ -41,7 +41,7 @@ std::string percentDecoded(std::string_view text) {
   decoded.reserve(text.size());
   std::size_t index = 0;
   while (index < text.size()) {
-    if (const auto byte = escapedByte(text, index)) {
+    if (const auto byte = escapedByte(text, index); byte.has_value()) {
       decoded += *byte;
       index += 3;
     } else {

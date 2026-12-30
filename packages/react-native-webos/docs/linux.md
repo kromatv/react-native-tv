@@ -110,8 +110,7 @@ updates itself.
 
 Space and E are A and B in an app Steam started: its layout for a keyboard types
 them for these buttons. What the owner types where no text field has the
-keyboard reaches the app too:
-[Typing](windows.md#typing).
+keyboard reaches the app too: [Typing](windows.md#typing).
 
 With `window`, the app opens where its owner left it, at the size it had, full
 screen included, and Back on its first screen leaves full screen where it would

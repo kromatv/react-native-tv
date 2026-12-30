@@ -32,9 +32,9 @@ std::optional<std::uint64_t> numberIn(std::string_view text) {
 std::weak_ordering compareIdentifiers(const std::string &left, const std::string &right) {
   const auto leftNumber = numberIn(left);
   const auto rightNumber = numberIn(right);
-  if (leftNumber && rightNumber) return *leftNumber <=> *rightNumber;
-  if (leftNumber) return std::weak_ordering::less;
-  if (rightNumber) return std::weak_ordering::greater;
+  if (leftNumber.has_value() && rightNumber.has_value()) return *leftNumber <=> *rightNumber;
+  if (leftNumber.has_value()) return std::weak_ordering::less;
+  if (rightNumber.has_value()) return std::weak_ordering::greater;
   return left <=> right;
 }
 
@@ -48,7 +48,7 @@ std::optional<SemanticVersion> SemanticVersion::parse(std::string_view text) {
   if (numbers.size() != version.release_.size()) return std::nullopt;
   for (std::size_t index = 0; index < numbers.size(); ++index) {
     const auto number = numberIn(numbers[index]);
-    if (!number) return std::nullopt;
+    if (!number.has_value()) return std::nullopt;
     version.release_[index] = *number;
   }
   if (hyphen == std::string_view::npos) return version;
