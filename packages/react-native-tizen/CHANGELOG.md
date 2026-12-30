@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.0-alpha.14](https://github.com/kromatv/react-native-tv/compare/react-native-tizen-v0.1.0-alpha.13...react-native-tizen-v0.1.0-alpha.14) (2026-12-30)
+
+
+### Features
+
+* **tizen:** place an expo-image picture by contentPosition ([#93](https://github.com/kromatv/react-native-tv/issues/93)) ([9f06551](https://github.com/kromatv/react-native-tv/commit/9f065517656be6a7acab70c9f875348f2c74745f))
+* **tizen:** the language of the TV's menus, in I18nManager ([#115](https://github.com/kromatv/react-native-tv/issues/115)) ([393c7dd](https://github.com/kromatv/react-native-tv/commit/393c7dd7513e20c2c68c94150380fd675c55c536))
+
+
+### Bug fixes
+
+* **tizen:** decode WebP pictures off the main loop in the simulator, as a Samsung TV does ([#99](https://github.com/kromatv/react-native-tv/issues/99)) ([583c79e](https://github.com/kromatv/react-native-tv/commit/583c79e0dd76975f2dd600432c9787850cefac0e))
+
+
+### Performance
+
+* **tizen:** run FormatJS and its locale data when an app first reads them ([#98](https://github.com/kromatv/react-native-tv/issues/98)) ([9255ff0](https://github.com/kromatv/react-native-tv/commit/9255ff0f86fe637f50bc93a028dc43fcbfaadff1))
+
 ## [0.1.0-alpha.13](https://github.com/kromatv/react-native-tv/compare/react-native-tizen-v0.1.0-alpha.12...react-native-tizen-v0.1.0-alpha.13) (2026-12-28)
 
 
