@@ -29,8 +29,4 @@ TEST_CASE("appDirectories answers the directories it was given, with a trailing 
   CHECK(&appDirectories() == &directories);
 }
 
-TEST_CASE("fileUri prefixes a path with the file scheme") {
-  CHECK(fileUri("/media/data/") == "file:///media/data/");
-}
-
 } // namespace rnwebos::expo

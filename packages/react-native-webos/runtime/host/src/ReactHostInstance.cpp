@@ -3,6 +3,7 @@
 #include "bundle/BundleLoader.h"
 #include "fabric/ComponentDescriptorRegistry.h"
 #include "logging/Log.h"
+#include "network/FileUri.h"
 #include "threading/MainThread.h"
 #include "timers/ThreadTimerRegistry.h"
 
@@ -85,7 +86,7 @@ void ReactHost::createInstance() {
   modules_ = std::make_shared<TurboModuleProvider>(
       ModuleContext{
           .device = device_,
-          .scriptURL = config_.bundleUrl.value_or("file://" + config_.resourceDir + "/" + config_.bundleFile),
+          .scriptURL = config_.bundleUrl.value_or(fileUri(config_.resourceDir + "/" + config_.bundleFile)),
           .emitDeviceEvent =
               [gate = instanceGate_](const std::string &eventName, folly::dynamic payload) {
                 gate->callFunctionOnModule(

@@ -38,8 +38,4 @@ void setAppDirectories(AppDirectories directories) {
   shared.directories = std::move(directories);
 }
 
-std::string fileUri(const std::string &path) {
-  return "file://" + path;
-}
-
 } // namespace rnwebos::expo

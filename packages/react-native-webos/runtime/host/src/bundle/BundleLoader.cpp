@@ -1,5 +1,6 @@
 #include "BundleLoader.h"
 
+#include "../network/FileUri.h"
 #include "../network/HttpGet.h"
 
 #include <fstream>
@@ -15,7 +16,7 @@ Bundle loadBundleFile(const std::string &path) {
   contents << file.rdbuf();
   return Bundle{
       .script = std::make_unique<facebook::react::JSBigStdString>(contents.str()),
-      .sourceURL = "file://" + path,
+      .sourceURL = fileUri(path),
   };
 }
 

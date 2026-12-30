@@ -1,47 +1,13 @@
 #include "FileIo.h"
 
 #include "Uuid.h"
+#include "network/FileUri.h"
 
 #include <fstream>
 #include <iterator>
 #include <system_error>
 
 namespace rnwebos::expo {
-
-namespace {
-
-int hexValue(char digit) {
-  if (digit >= '0' && digit <= '9') return digit - '0';
-  if (digit >= 'a' && digit <= 'f') return digit - 'a' + 10;
-  if (digit >= 'A' && digit <= 'F') return digit - 'A' + 10;
-  return -1;
-}
-
-std::optional<char> escapedByte(std::string_view text, std::size_t index) {
-  if (text[index] != '%' || index + 2 >= text.size()) return std::nullopt;
-  const int high = hexValue(text[index + 1]);
-  const int low = hexValue(text[index + 2]);
-  if (high < 0 || low < 0) return std::nullopt;
-  return static_cast<char>(high * 16 + low);
-}
-
-std::string percentDecoded(std::string_view text) {
-  std::string decoded;
-  decoded.reserve(text.size());
-  std::size_t index = 0;
-  while (index < text.size()) {
-    if (const auto byte = escapedByte(text, index); byte.has_value()) {
-      decoded += *byte;
-      index += 3;
-    } else {
-      decoded += text[index];
-      ++index;
-    }
-  }
-  return decoded;
-}
-
-} // namespace
 
 std::optional<std::string> readFile(const std::filesystem::path &path) {
   std::ifstream file(path, std::ios::binary);
@@ -72,13 +38,8 @@ void writeFileAtomically(const std::filesystem::path &path, std::string_view dat
 }
 
 std::optional<std::string> localPathOf(const std::string &uri) {
-  if (constexpr std::string_view scheme = "file://"; uri.starts_with(scheme)) {
-    auto rest = std::string_view(uri).substr(scheme.size());
-    const auto end = rest.find_first_of("?#");
-    return percentDecoded(rest.substr(0, end));
-  }
-  if (!uri.empty() && uri.front() == '/') return uri;
-  return std::nullopt;
+  if (std::filesystem::path(uri).is_absolute()) return uri;
+  return pathOfFileUri(uri);
 }
 
 } // namespace rnwebos::expo

@@ -4,6 +4,7 @@
 #include "../../ExpoModuleRegistry.h"
 #include "../../FileIo.h"
 
+#include "network/FileUri.h"
 #include "network/HttpGet.h"
 
 #include <sys/statvfs.h>
