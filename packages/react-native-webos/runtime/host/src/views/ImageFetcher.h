@@ -25,6 +25,18 @@ class ImageFetch;
 /// runs on the main loop while the returned fetch is alive. Main thread only.
 std::shared_ptr<ImageFetch> fetchImage(const facebook::react::ImageSource &source, std::function<void(FetchedImage)> done);
 
+/// What a server answered for an image: its encoded bytes, or an error.
+struct ImageAnswer {
+  int status{0};
+  std::string body;
+  std::string error;
+};
+
+/// Downloads an `http` or `https` image and calls `done` on the engine's thread,
+/// which must not block. The connections are shared and stay open: a server far
+/// away is greeted once, and not before each image. Any thread.
+void downloadImage(const facebook::react::ImageSource &source, std::function<void(ImageAnswer)> done);
+
 /// Whether `uri` names something `fetchImage` fetches rather than a file.
 bool isFetchedUri(std::string_view uri);
 

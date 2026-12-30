@@ -144,7 +144,12 @@ void ExpoImageView::load() {
     display(*kept, false);
     return;
   }
-  runInBackground([alive = std::weak_ptr<ExpoImageView *>(alive_), uri = uri_, cacheKey = cacheKey_, request] {
+  if (const auto here = imageOnDisk(uri_, cacheKey_)) {
+    decodeFile(here->path, here->cacheType);
+    return;
+  }
+  runDownload([alive = std::weak_ptr<ExpoImageView *>(alive_), uri = uri_, cacheKey = cacheKey_, request] {
+    if (alive.expired()) return;
     runOnMainThread([alive, image = fetchImage(uri, cacheKey), request] {
       const auto view = alive.lock();
       if (!view || request != (*view)->request_) return;
@@ -152,11 +157,15 @@ void ExpoImageView::load() {
         (*view)->fail(image.error, request);
         return;
       }
-      (*view)->path_ = image.path;
-      (*view)->cacheType_ = image.cacheType;
-      (*view)->decode((*view)->pixelSize(), false);
+      (*view)->decodeFile(image.path, image.cacheType);
     });
   });
+}
+
+void ExpoImageView::decodeFile(const std::string &path, const std::string &cacheType) {
+  path_ = path;
+  cacheType_ = cacheType;
+  decode(pixelSize(), false);
 }
 
 void ExpoImageView::sharpenIfNeeded() {

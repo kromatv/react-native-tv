@@ -65,4 +65,24 @@ TEST_CASE("runInBackground keeps running tasks after one throws") {
   CHECK(done.waitFor(6));
 }
 
+TEST_CASE("runDownload waits for eight servers at once, and holds up no other task") {
+  Latch waiting;
+  Latch release;
+  Latch finished;
+  for (int index = 0; index < 8; ++index) {
+    runDownload([&] {
+      waiting.arrive();
+      release.waitFor(1);
+      finished.arrive();
+    });
+  }
+  CHECK(waiting.waitFor(8));
+
+  runInBackground([&finished] { finished.arrive(); });
+  CHECK(finished.waitFor(1));
+
+  release.arrive();
+  CHECK(finished.waitFor(9));
+}
+
 } // namespace rnwebos::expo

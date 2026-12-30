@@ -28,7 +28,7 @@ class ImageFetch {
 namespace {
 
 constexpr std::size_t kCacheBytes = 48u << 20;
-constexpr std::chrono::milliseconds kTimeout{30000};
+constexpr std::chrono::milliseconds kTimeout{60000};
 
 struct StringHash {
   using is_transparent = void;
@@ -108,35 +108,36 @@ FetchedImage decodeDataUri(const std::string &uri) {
 }
 
 void download(const facebook::react::ImageSource &source, const std::weak_ptr<ImageFetch> &fetch) {
-  struct Result {
-    long status{0};
-    std::string body;
-  };
-  auto result = std::make_shared<Result>();
-  const auto &uri = source.uri;
-  imageEngine().start(
-      HttpRequest{.id = nextRequestId(), .method = "GET", .url = uri, .headers = source.headers, .body = {}, .timeout = kTimeout},
-      HttpResponseHandler{
-          .onResponse = [result](long status, const folly::dynamic &, const std::string &) { result->status = status; },
-          .onBody = [result](std::string body) { result->body = std::move(body); },
-          .onComplete =
-              [result, fetch, uri](std::string error, bool) {
-                const auto status = static_cast<int>(result->status);
-                if (error.empty() && (status < 200 || status >= 300)) error = std::format("HTTP {}", status);
-                if (!error.empty()) {
-                  deliverOnMainThread(fetch, {.bytes = nullptr, .error = error, .status = status});
-                  return;
-                }
-                auto bytes = std::make_shared<const std::string>(std::move(result->body));
-                runOnMainThread([fetch, uri, bytes, status] {
-                  byteCache().insert(uri, bytes);
-                  if (auto alive = fetch.lock()) alive->deliver({.bytes = bytes, .error = {}, .status = status});
-                });
-              },
-      });
+  downloadImage(source, [fetch, uri = source.uri](ImageAnswer answer) {
+    if (!answer.error.empty()) {
+      deliverOnMainThread(fetch, {.bytes = nullptr, .error = std::move(answer.error), .status = answer.status});
+      return;
+    }
+    auto bytes = std::make_shared<const std::string>(std::move(answer.body));
+    runOnMainThread([fetch, uri, bytes, status = answer.status] {
+      byteCache().insert(uri, bytes);
+      if (auto alive = fetch.lock()) alive->deliver({.bytes = bytes, .error = {}, .status = status});
+    });
+  });
 }
 
 } // namespace
+
+void downloadImage(const facebook::react::ImageSource &source, std::function<void(ImageAnswer)> done) {
+  auto answer = std::make_shared<ImageAnswer>();
+  imageEngine().start(
+      HttpRequest{.id = nextRequestId(), .method = "GET", .url = source.uri, .headers = source.headers, .body = {}, .timeout = kTimeout},
+      HttpResponseHandler{
+          .onResponse = [answer](long status, const folly::dynamic &, const std::string &) { answer->status = static_cast<int>(status); },
+          .onBody = [answer](std::string body) { answer->body = std::move(body); },
+          .onComplete =
+              [answer, done = std::move(done)](std::string error, bool) {
+                const bool answered = answer->status >= 200 && answer->status < 300;
+                answer->error = error.empty() && !answered ? std::format("HTTP {}", answer->status) : std::move(error);
+                done(std::move(*answer));
+              },
+      });
+}
 
 bool isFetchedUri(std::string_view uri) {
   const auto colon = uri.find(':');

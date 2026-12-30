@@ -4,10 +4,12 @@
 #include "../../FileIo.h"
 
 #include "network/Digest.h"
-#include "network/HttpGet.h"
+#include "views/ImageFetcher.h"
 
 #include <filesystem>
 #include <format>
+#include <future>
+#include <memory>
 #include <stdexcept>
 #include <string_view>
 
@@ -37,25 +39,45 @@ fs::path cachePath(const std::string &cacheKey) {
   return cacheDirectory() / md5Hex(cacheKey);
 }
 
+std::string download(const std::string &uri) {
+  const auto answered = std::make_shared<std::promise<ImageAnswer>>();
+  auto pending = answered->get_future();
+  facebook::react::ImageSource source;
+  source.uri = uri;
+  downloadImage(source, [answered](ImageAnswer answer) { answered->set_value(std::move(answer)); });
+  auto answer = pending.get();
+  if (!answer.error.empty()) throw ImageSourceError(std::format("Cannot load {}: {}", uri, answer.error));
+  return std::move(answer.body);
+}
+
 } // namespace
 
-ImageFile imageFileFor(const std::string &uri, const std::string &cacheKey) {
+std::optional<ImageFile> imageOnDisk(const std::string &uri, const std::string &cacheKey) {
+  std::error_code error;
   if (auto local = localPathOf(uri)) {
-    if (!fs::is_regular_file(*local)) throw ImageSourceError(std::format("No image file at {}", uri));
-    return {.path = *local, .cacheType = "disk"};
+    if (!fs::is_regular_file(*local, error)) return std::nullopt;
+    return ImageFile{.path = *local, .cacheType = "disk"};
   }
+  auto cached = cachedImagePath(cacheKey.empty() ? uri : cacheKey);
+  if (!cached) return std::nullopt;
+  return ImageFile{.path = std::move(*cached), .cacheType = "disk"};
+}
+
+ImageFile imageFileFor(const std::string &uri, const std::string &cacheKey) {
+  if (auto here = imageOnDisk(uri, cacheKey)) return *here;
+  if (localPathOf(uri)) throw ImageSourceError(std::format("No image file at {}", uri));
   if (!isRemote(uri)) throw ImageSourceError(std::format("Unsupported image source {}", uri));
   const auto path = cachePath(cacheKey.empty() ? uri : cacheKey);
   std::error_code error;
-  if (fs::is_regular_file(path, error) && fs::file_size(path, error) > 0) return {.path = path.generic_string(), .cacheType = "disk"};
   fs::create_directories(cacheDirectory(), error);
-  writeFileAtomically(path, httpGet(uri));
+  writeFileAtomically(path, download(uri));
   return {.path = path.generic_string(), .cacheType = "none"};
 }
 
 std::optional<std::string> cachedImagePath(const std::string &cacheKey) {
   const auto path = cachePath(cacheKey);
-  if (std::error_code error; !fs::is_regular_file(path, error)) return std::nullopt;
+  std::error_code error;
+  if (!fs::is_regular_file(path, error) || fs::file_size(path, error) == 0) return std::nullopt;
   return path.generic_string();
 }
 

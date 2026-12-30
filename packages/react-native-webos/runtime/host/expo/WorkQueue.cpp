@@ -15,7 +15,9 @@ namespace rnwebos::expo {
 
 namespace {
 
-constexpr int kThreadCount = 3;
+constexpr int kThreads = 3;
+// About what a browser asks one server for at once.
+constexpr int kDownloadThreads = 8;
 
 template <typename Task>
 void runLogged(Task &task) {
@@ -28,9 +30,9 @@ void runLogged(Task &task) {
 
 class WorkQueue final {
  public:
-  WorkQueue() {
-    workers_.reserve(kThreadCount);
-    for (int index = 0; index < kThreadCount; ++index) {
+  explicit WorkQueue(int threads) {
+    workers_.reserve(threads);
+    for (int index = 0; index < threads; ++index) {
       workers_.emplace_back([this] { run(); });
     }
   }
@@ -68,7 +70,12 @@ class WorkQueue final {
 } // namespace
 
 void runInBackground(std::function<void()> task) {
-  static folly::Indestructible<WorkQueue> queue;
+  static folly::Indestructible<WorkQueue> queue(kThreads);
+  queue->push(std::move(task));
+}
+
+void runDownload(std::function<void()> task) {
+  static folly::Indestructible<WorkQueue> queue(kDownloadThreads);
   queue->push(std::move(task));
 }
 

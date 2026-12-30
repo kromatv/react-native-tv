@@ -55,7 +55,9 @@ TEST_CASE("imageFileFor downloads a remote image once, then serves it from the d
   CHECK_FALSE(cachedImagePath("never-loaded").has_value());
 
   std::ofstream(cached(url), std::ios::trunc).flush();
+  CHECK_FALSE(imageOnDisk(url, "").has_value());
   CHECK(imageFileFor(url, "").cacheType == "none");
+  CHECK(imageOnDisk(url, "")->path == cached(url).string());
   CHECK(server.requests().size() == 3);
 }
 
