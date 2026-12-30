@@ -34,7 +34,8 @@ AppPaths resolveAppPaths(const AppPathSources &sources);
 /// that does not own its install directory
 /// (docs/reference/webos-tv-platform.md, section 3.1); when that cannot be
 /// written, both fall back to a private directory under the system's
-/// temporary one. `RN_WEBOS_RESOURCE_DIR` and `RN_WEBOS_APP_DATA_DIR` override
+/// temporary one. On a computer they are under the user's own directory for
+/// programs instead, by the app's id. `RN_WEBOS_RESOURCE_DIR` and `RN_WEBOS_APP_DATA_DIR` override
 /// the first two lookups. Created at the first call; any thread.
 const AppPaths &appPaths();
 

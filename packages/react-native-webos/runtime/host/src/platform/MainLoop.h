@@ -63,6 +63,11 @@ class MainLoop final {
   /// code that must let the loop breathe during a long main-thread job.
   void iterate(bool frame = false);
 
+  /// Gives `event` to the event handler and runs what is due, frames included,
+  /// without asking for more events: for while SDL's own loop is held, as it is
+  /// on Windows and a Mac as long as the edge of the window is dragged.
+  void iterateWithin(const SDL_Event &event);
+
   /// The display's frame period: 60 Hz unless the window reported another rate.
   Clock::duration framePeriod() const;
   void setFramePeriod(Clock::duration period);

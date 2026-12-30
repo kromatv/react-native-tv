@@ -23,7 +23,7 @@ bool isRefused(std::string_view codec) {
 }
 
 bool isDeepH264([[maybe_unused]] std::string_view codec, [[maybe_unused]] std::string_view pixels) {
-#if RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
   return false;
 #else
   return codec == "h264" && pixels.find("p10") != std::string_view::npos;

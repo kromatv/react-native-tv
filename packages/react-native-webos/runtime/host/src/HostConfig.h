@@ -1,5 +1,7 @@
 #pragma once
 
+#include "views/PixelGeometry.h"
+
 #include <cstdint>
 #include <optional>
 #include <stdexcept>
@@ -13,6 +15,14 @@ struct LogEndpoint {
   std::uint16_t port;
 };
 
+/// The window an app opens in on a computer, in the points of its display.
+struct WindowConfig {
+  std::string title;
+  /// What it opens at until its owner changes it.
+  PixelSize size;
+  PixelSize minimum;
+};
+
 /// `react-native-webos.json`, written into the package's `res` directory by
 /// `rn-webos`. A bundle comes from `bundleUrl` (a dev server) when set, from the
 /// packaged `bundleFile` otherwise. See docs/runtime-config.md.
@@ -24,6 +34,8 @@ struct HostConfig {
   std::string bundleFile;
   std::optional<std::string> bundleUrl;
   std::optional<LogEndpoint> logEndpoint;
+  /// Without it the app fills the screen, as on a television.
+  std::optional<WindowConfig> window;
   bool development;
   std::string resourceDir;
 };

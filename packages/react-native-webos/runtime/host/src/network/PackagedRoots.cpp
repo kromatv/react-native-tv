@@ -24,7 +24,7 @@ std::string trustedRootsFile() {
 }
 
 void trustPackagedRoots(CURL *easy) {
-#if RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
   static const auto bundle = trustedRootsFile();
   if (bundle.empty()) return;
 #elif RN_WEBOS_SIMULATOR

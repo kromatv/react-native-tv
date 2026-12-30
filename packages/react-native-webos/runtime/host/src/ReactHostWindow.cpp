@@ -22,10 +22,11 @@ facebook::react::Size sizeOf(const DeviceProfile &device) {
       .height = static_cast<facebook::react::Float>(device.screenHeight)};
 }
 
-// The name an app's launcher gave it, where it has one.
-std::string windowTitle(const std::string &appKey) {
+// The name an app's config or its launcher gave it, where it has one.
+std::string windowTitle(const HostConfig &config) {
+  if (config.window) return config.window->title;
   const char *name = SDL_GetHint(SDL_HINT_APP_NAME);
-  return name != nullptr ? name : appKey;
+  return name != nullptr ? name : config.appKey;
 }
 
 void followRefreshRate(const HostWindow &window) {
@@ -37,8 +38,13 @@ void followRefreshRate(const HostWindow &window) {
 } // namespace
 
 void ReactHost::createWindow() {
-  window_ = std::make_unique<HostWindow>(
-      windowTitle(config_.appKey), PixelSize{device_.screenWidth, device_.screenHeight}, appPaths().cache + "shaders");
+  window_ = std::make_unique<HostWindow>(HostWindowRequest{
+      .title = windowTitle(config_),
+      .size = {device_.screenWidth, device_.screenHeight},
+      .shaderCacheDirectory = appPaths().cache + "shaders",
+      .window = config_.window ? &*config_.window : nullptr,
+      .placeFile = appPaths().data + "window.json",
+  });
   const auto size = window_->size();
   device_.screenWidth = size.width;
   device_.screenHeight = size.height;
@@ -82,7 +88,7 @@ void ReactHost::showSimulator(bool shown) {
 }
 
 void ReactHost::Input::releaseKeys() const {
-#if RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
   computer->releaseKeys();
 #endif
   remotePresses->releaseAll();
@@ -91,7 +97,8 @@ void ReactHost::Input::releaseKeys() const {
 }
 
 void ReactHost::handleEvent(const SDL_Event &event) {
-#if RN_WEBOS_LINUX
+  if (window_->handleEvent(event)) return;
+#if RN_WEBOS_COMPUTER
   if (input_.computer->handleEvent(event)) return;
 #endif
   if (!overlays_.errorScreen->isShown() && input_.pointerInput->handleEvent(event)) return;
@@ -128,7 +135,7 @@ void ReactHost::handleEvent(const SDL_Event &event) {
       input_.releaseKeys();
       return;
     case SDL_EVENT_WINDOW_FOCUS_GAINED:
-#if RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
       input_.computer->focused();
 #endif
       return;
@@ -138,6 +145,7 @@ void ReactHost::handleEvent(const SDL_Event &event) {
       followDisplay();
       return;
     case SDL_EVENT_WINDOW_EXPOSED:
+      followDisplay();
       scene_->invalidate();
       return;
     default:

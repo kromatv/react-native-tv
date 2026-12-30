@@ -1,0 +1,67 @@
+# Windows computers
+
+What the `windows` platform builds on: Windows 10 and 11 on x86-64, SDL's
+window there, ANGLE, and what an installer for one user may do. Read it before
+touching `src/windows/`, `runtime/windows/app/`, `runtime/mpv/windows.sh`, or a
+file of `runtime/host` whose name ends in `Windows`.
+
+"Read" below means read in the source it links, at the version this package
+pins. Nothing here is verified on a real computer until a row says so.
+
+## 1. The system
+
+| Fact | How it is known |
+|---|---|
+| Windows 11 is Windows 10.0 with a build of 22000 or more; nothing else in the version tells them apart | documented, [Windows 11 release information](https://learn.microsoft.com/en-us/windows/release-health/windows11-release-information) |
+| `GetVersionEx` answers for what the program's manifest declares; `RtlGetVersion` answers the truth | documented, [RtlGetVersion](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-rtlgetversion) |
+| The maker and model are the values `SystemManufacturer` and `SystemProductName` of `HKLM\HARDWARE\DESCRIPTION\System\BIOS` | not documented; Wine fills the same values |
+| `FOLDERID_LocalAppData` is `%LOCALAPPDATA%`, where a program keeps data of this user on this computer; `FOLDERID_UserProgramFiles` is `%LOCALAPPDATA%\Programs`, for a program installed for one user | documented, [KNOWNFOLDERID](https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid) |
+| A windowed program has no standard output: its handles are not set | documented, [GetStdHandle](https://learn.microsoft.com/en-us/windows/console/getstdhandle) |
+| The file of a program that runs cannot be deleted or replaced | documented, [DeleteFile](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-deletefilew) |
+| A named mutex exists for as long as a program holds it, so the second copy of a program finds the first by it: `CreateMutex` succeeds and `GetLastError` is `ERROR_ALREADY_EXISTS`. `Local\` keeps it to this user's session | documented, [CreateMutex](https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-createmutexw) |
+| `SetForegroundWindow` works for the program its user just started, which may give its turn to another window | documented, [SetForegroundWindow](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow) |
+
+## 2. The window
+
+SDL 3, `src/video/windows`:
+
+| Fact | How it is known |
+|---|---|
+| A window's size and place are in pixels on Windows and X11, in points on a Mac and Wayland. `SDL_GetDisplayContentScale` is how many pixels make a point on the first two, and 1 on the others | documented, [README-highdpi](https://github.com/libsdl-org/SDL/blob/release-3.4.x/docs/README-highdpi.md) |
+| While its user drags or resizes the window, Windows runs a loop of its own inside SDL's `SDL_PumpEvents`. SDL sets a timer there and sends `SDL_EVENT_WINDOW_EXPOSED` with `data1` 1 at each tick, which only an event watch sees before the drag ends | read, `SDL_windowsevents.c`, `WM_ENTERSIZEMOVE` and `WM_TIMER`, and `SDL_OnWindowLiveResizeUpdate` |
+| ANGLE compares its framebuffer with the window in `eglSwapBuffers`, once the picture is shown, and in `eglWaitNative`: without the second, the first picture after a resize is drawn at the old size, and stays when nothing else moves | read, ANGLE's [`SurfaceD3D.cpp`](https://github.com/google/angle/blob/main/src/libANGLE/renderer/d3d/SurfaceD3D.cpp), `checkForOutOfDateSwapChain`, and `DisplayD3D::waitNative`; seen under Wine |
+| The icon of the window is the first icon resource of the program | read, `SDL_windowsevents.c`, `SDL_RegisterApp` |
+| `SDL_RegisterApp` names the window's class, by which another program finds the window | read, the same |
+| Built without `SDL_OPENGL`, SDL makes its contexts with EGL and loads `libEGL.dll` from beside the program | read, `SDL_windowsopengles.c` |
+
+## 3. The program and its installer
+
+| Fact | How it is known |
+|---|---|
+| Windows shows the name of a program from `FileDescription` in its version resource, and its version from `FILEVERSION`, four numbers of 16 bits | documented, [VERSIONINFO](https://learn.microsoft.com/en-us/windows/win32/menurc/versioninfo-resource) |
+| An `.ico` may hold a PNG for each size since Windows Vista | documented, [Icons](https://learn.microsoft.com/en-us/windows/win32/uxguide/vis-icons) |
+| Windows lists a program its user can remove from the values of `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\<id>`: `DisplayName`, `DisplayVersion`, `DisplayIcon`, `UninstallString`, `QuietUninstallString`, `EstimatedSize` in KiB | documented, [Uninstall registry key](https://learn.microsoft.com/en-us/windows/win32/msi/uninstall-registry-key) |
+| An installer nobody signed shows "Windows protected your PC" until enough people opened it: More info, then Run anyway | documented, [SmartScreen reputation](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) |
+| Installing for one user under `%LOCALAPPDATA%\Programs` asks for no administrator | documented, with the folder above |
+
+## 4. Video
+
+mpv 0.41 draws into a texture of ours through its render API, on a context that
+shares the window's ([`MpvGlFrames`](../../runtime/host/expo/modules/video/MpvGlFrames.h)).
+
+| Fact | How it is known |
+|---|---|
+| `d3d11-egl` decodes with Direct3D 11 on the device ANGLE draws with, and binds the picture as a texture: nothing goes through the processor's memory | read, mpv's [`hwdec_d3d11egl.c`](https://github.com/mpv-player/mpv/blob/v0.41.0/video/out/opengl/hwdec_d3d11egl.c) |
+| ANGLE keeps one Direct3D 11 context for a whole display, and what it last set there per display, not per OpenGL context: it forgets that only in `eglMakeCurrent`, when the context or a surface changes. Two contexts drawing in turns on two threads, each current once, draw with each other's state | read, ANGLE's [`StateManager11::onMakeCurrent`](https://github.com/google/angle/blob/main/src/libANGLE/renderer/d3d/d3d11/StateManager11.cpp) and `egl_stubs.cpp`, `MakeCurrent`; seen under Wine: the window kept its last picture from the first frame of a film |
+| Built for Chromium, as Electron's is, ANGLE does not lock contexts that share their objects either: "the client need to use gl calls in a threadsafe way" | read, `angle_enable_share_context_lock` in its [`BUILD.gn`](https://github.com/google/angle/blob/main/BUILD.gn) |
+| So a film is drawn on the main thread, in its own context made current for that ([`GlWorker`](../../runtime/host/expo/modules/video/GlWorker.h)) | decided from the two rows above |
+| mpv compiles it when `EGL/eglext.h` has `EGL_D3D_TEXTURE_2D_SHARE_HANDLE_ANGLE` and `EGL/eglext_angle.h` declares `PFNEGLCREATEDEVICEANGLEPROC`. Khronos's headers, which SDL carries, have the first; the second is ANGLE's own file, which `runtime/mpv/eglext_angle.h` stands in for | read, mpv's `meson.build`, `egl-angle` |
+| It loads `libEGL.dll` itself, so it needs no import library of ANGLE's | read, mpv's `angle_dynamic.c` |
+| Mbed TLS 3.6 has mutexes for POSIX threads only, which llvm-mingw brings as winpthreads | read, `mbedtls/threading.h` |
+| Windows has no `iconv`, which mpv needs for the subtitles of old files: win-iconv, in the public domain, is one over Windows' own conversions | read, its `readme.txt` |
+
+## 5. What only a real computer can tell
+
+- That each codec decodes on the graphics card of Intel, AMD and NVIDIA.
+- Smoothness, with a display of more than 60 Hz.
+- What SmartScreen says to somebody who downloads the installer.

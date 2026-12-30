@@ -5,7 +5,7 @@ import { loadLinuxProject, resolveLinuxConfig } from './linux-project.ts';
 import { LINUX_PLUGIN } from './linux-settings.ts';
 import withReactNativeLinux from './plugin.ts';
 
-const settings = (linux: unknown, name = LINUX_PLUGIN) => ({
+const settings = (linux: unknown, name = LINUX_PLUGIN.name) => ({
   name: 'Demo',
   plugins: ['expo-font', [name, linux]],
 });
@@ -65,7 +65,7 @@ describe('resolveLinuxConfig', () => {
   });
 
   it('says how to add the settings to an app that has none', () => {
-    expect(() => resolveLinuxConfig('/app', { name: 'Demo' })).toThrow(LINUX_PLUGIN);
+    expect(() => resolveLinuxConfig('/app', { name: 'Demo' })).toThrow(LINUX_PLUGIN.name);
   });
 
   it('names a field of the app it cannot use', () => {

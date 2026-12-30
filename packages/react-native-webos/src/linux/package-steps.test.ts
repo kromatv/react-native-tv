@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bundleApp } from '../bundle/bundle-app.ts';
 import { Reporter } from '../cli/reporter.ts';
+import { computerRuntimeSteps } from '../computer/computer-runtime.ts';
+import { ensureLibmpv } from '../computer/mpv.ts';
 import { FixableError } from '../errors.ts';
 import { capturedOutput } from '../fakes.fixtures.ts';
 import { platformMetroIssue } from '../metro/metro-platforms.ts';
@@ -11,8 +13,6 @@ import { ensureCaBundle } from '../runtime/ca-bundle.ts';
 import { ensureIcuData } from '../runtime/icu-data.ts';
 import { writeAppImage } from './app-image.ts';
 import { fakeInputs, fakeLinuxApp } from './linux-app.fixtures.ts';
-import { linuxRuntimeSteps } from './linux-runtime.ts';
-import { ensureLibmpv } from './mpv.ts';
 import { linuxPackageSteps } from './package-steps.ts';
 
 vi.mock('../bundle/bundle-app.ts', () => ({ bundleApp: vi.fn() }));
@@ -25,8 +25,11 @@ vi.mock('../package/strip-executable.ts', () => ({ stripExecutable: vi.fn() }));
 vi.mock('../runtime/ca-bundle.ts', () => ({ ensureCaBundle: vi.fn() }));
 vi.mock('../runtime/icu-data.ts', () => ({ ensureIcuData: vi.fn() }));
 vi.mock('./app-image.ts', () => ({ writeAppImage: vi.fn() }));
-vi.mock('./linux-runtime.ts', () => ({ linuxRuntimeSteps: vi.fn() }));
-vi.mock('./mpv.ts', () => ({ ensureLibmpv: vi.fn(), MPV_LIBRARY: 'libmpv.so.2' }));
+vi.mock('../computer/computer-runtime.ts', () => ({ computerRuntimeSteps: vi.fn() }));
+vi.mock('../computer/mpv.ts', async (original) => ({
+  ...(await original<typeof import('../computer/mpv.ts')>()),
+  ensureLibmpv: vi.fn(),
+}));
 vi.mock('./requirements.ts', () => ({ requireLinuxBuild: vi.fn() }));
 
 const UPDATES = 'https://example.com/tv/latest.json';
@@ -42,7 +45,7 @@ beforeEach(() => {
   vi.mocked(ensureCaBundle).mockResolvedValue(inputs.caBundle);
   vi.mocked(ensureIcuData).mockResolvedValue(inputs.icuData);
   vi.mocked(ensureLibmpv).mockResolvedValue(inputs.mpv);
-  vi.mocked(linuxRuntimeSteps).mockResolvedValue(inputs.runtime);
+  vi.mocked(computerRuntimeSteps).mockResolvedValue(inputs.runtime);
   vi.mocked(writeAppImage).mockImplementation(async (_task, _dir, target) =>
     writeFileSync(target, 'app'),
   );
@@ -81,6 +84,6 @@ describe('linuxPackageSteps', () => {
 
     await expect(linuxPackageSteps(reporter(), fakeLinuxApp(root))).rejects.toBe(issue);
 
-    expect(linuxRuntimeSteps).not.toHaveBeenCalled();
+    expect(computerRuntimeSteps).not.toHaveBeenCalled();
   });
 });

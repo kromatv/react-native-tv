@@ -115,7 +115,12 @@ set(_skia_cflags
   "-I${_skia_icu_include}" -DU_STATIC_IMPLEMENTATION -DU_CHARSET_IS_UTF8=1 -DU_HIDE_OBSOLETE_UTF_OLD_H=1
   -DMESA_EGL_NO_X11_HEADERS -fPIC)
 if(APPLE OR WIN32)
-  list(APPEND _skia_cflags "-I${sdl_SOURCE_DIR}/src/video/khronos")
+  string(JSON _skia_sdl_version GET "${_rn_webos_dependencies}" sdl version)
+  set(_skia_khronos_include "${RN_WEBOS_SKIA_ROOT}/khronos-${_skia_sdl_version}")
+  if(NOT EXISTS "${_skia_khronos_include}/EGL/egl.h")
+    file(COPY "${sdl_SOURCE_DIR}/src/video/khronos/" DESTINATION "${_skia_khronos_include}")
+  endif()
+  list(APPEND _skia_cflags "-I${_skia_khronos_include}")
 endif()
 if(APPLE)
   list(APPEND _skia_cflags -DU_DISABLE_RENAMING=1 "-mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}")

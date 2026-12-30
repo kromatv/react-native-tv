@@ -43,6 +43,10 @@ on:
         description: Build the example app for a Linux computer, and start it.
         type: boolean
         default: false
+      windows:
+        description: Build the example app for Windows, and install and start it there.
+        type: boolean
+        default: false
       packed:
         description: Run the package's check:packed script.
         type: boolean
@@ -377,7 +381,7 @@ jobs:
             clang lld llvm cmake ninja-build make patch meson nasm pkg-config ccache git python3 python3-jinja2 xz-utils bzip2 squashfs-tools \
             libegl-dev libgles-dev zlib1g-dev libicu-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev \
             libxfixes-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libudev-dev \
-            libdbus-1-dev hwdata libva-dev libdrm-dev libgbm-dev libpulse-dev libvulkan-dev \
+            libdbus-1-dev hwdata libva-dev libdrm-dev libgbm-dev libpulse-dev \
             xvfb libgl1-mesa-dri libegl-mesa0 imagemagick
           clang --version
       - id: linux-cache
@@ -414,6 +418,109 @@ jobs:
             ~/.cache/${{ inputs.package }}/downloads
             ~/.cache/${{ inputs.package }}/mpv
           key: ${{ steps.linux-cache.outputs.cache-primary-key }}
+
+  windows:
+    name: Windows app (x86-64)
+    if: inputs.native && inputs.windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 700M
+    defaults:
+      run:
+        working-directory: packages/${{ inputs.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+      - run: bun install --frozen-lockfile
+        working-directory: .
+      - run: bun run build
+      - name: Install the build tools
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends \
+            clang lld llvm cmake ninja-build make patch meson nasm pkg-config ccache git python3 python3-jinja2 xz-utils bzip2 nsis
+      - id: windows-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .ccache
+            ~/.cache/${{ inputs.package }}/downloads
+            ~/.cache/${{ inputs.package }}/mpv
+          key: windows-${{ inputs.package }}-${{ github.event.pull_request.number || 'main' }}-${{ github.sha }}
+          restore-keys: |
+            windows-${{ inputs.package }}-${{ github.event.pull_request.number || 'main' }}-
+            windows-${{ inputs.package }}-main-
+      - run: ccache --zero-stats
+      - name: Package the example, and its film screen alone
+        run: |
+          mkdir windows-app
+          bun src/windows/main.ts package --project example
+          mv example/windows/release/*.exe windows-app/example.exe
+          bun src/windows/main.ts package --project example --entry example/src/screens/video/main.ts
+          mv example/windows/release/*.exe windows-app/film.exe
+          ls -l windows-app
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-app-${{ inputs.package }}
+          path: packages/${{ inputs.package }}/windows-app/*.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - run: ccache --show-stats
+      - if: ${{ !cancelled() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .ccache
+            ~/.cache/${{ inputs.package }}/downloads
+            ~/.cache/${{ inputs.package }}/mpv
+          key: ${{ steps.windows-cache.outputs.cache-primary-key }}
+
+  windows-run:
+    name: Install and start the app on Windows
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: packages/${{ inputs.package }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-app-${{ inputs.package }}
+          path: packages/${{ inputs.package }}/windows-app
+      - run: mkdir pictures
+      - name: Install each app, start it, look at its screen, remove it
+        run: |
+          foreach ($name in 'example', 'film') {
+            ./scripts/check-windows-app.ps1 "windows-app/$name.exe" org.rnwebos.example "pictures/$name.png"
+            bun ../../scripts/check-screenshot.ts "pictures/$name.png"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-screenshot-${{ inputs.package }}
+          path: packages/${{ inputs.package }}/pictures/*.png
+          if-no-files-found: warn
+          retention-days: 7
 
   sonar:
     name: SonarCloud

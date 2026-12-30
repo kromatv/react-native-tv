@@ -57,6 +57,26 @@ std::optional<LogEndpoint> optionalLogEndpoint(const folly::dynamic &config) {
   return LogEndpoint{.host = requireString(*value, "host"), .port = static_cast<std::uint16_t>(port->getInt())};
 }
 
+int requireLength(const folly::dynamic &window, const char *field) {
+  constexpr int kLongest = 16'384;
+  const auto *value = window.get_ptr(field);
+  if (value == nullptr || !value->isInt() || value->getInt() <= 0 || value->getInt() > kLongest) {
+    throw HostConfigError(std::string(kConfigFile) + ": `window." + field + "` must be a number of points");
+  }
+  return static_cast<int>(value->getInt());
+}
+
+std::optional<WindowConfig> optionalWindow(const folly::dynamic &config) {
+  const auto *window = config.get_ptr("window");
+  if (window == nullptr || window->isNull()) return std::nullopt;
+  if (!window->isObject()) throw HostConfigError(std::string(kConfigFile) + ": `window` must be an object");
+  return WindowConfig{
+      .title = requireString(*window, "title"),
+      .size = {.width = requireLength(*window, "width"), .height = requireLength(*window, "height")},
+      .minimum = {.width = requireLength(*window, "minWidth"), .height = requireLength(*window, "minHeight")},
+  };
+}
+
 } // namespace
 
 HostConfig loadHostConfig(const std::string &resourceDir) {
@@ -68,6 +88,7 @@ HostConfig loadHostConfig(const std::string &resourceDir) {
       .bundleFile = requireString(config, "bundleFile"),
       .bundleUrl = optionalString(config, "bundleUrl"),
       .logEndpoint = optionalLogEndpoint(config),
+      .window = optionalWindow(config),
       .development = optionalBool(config, "development"),
       .resourceDir = resourceDir,
   };

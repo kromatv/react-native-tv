@@ -21,6 +21,7 @@ starts. `rn-webos package` and `rn-webos run` write it; you do not edit it.
 | `bundleUrl` | no | Load the bundle from this URL (a Metro or Expo dev server) instead of `bundleFile`. The development runtime then connects to that server for Fast Refresh, reload, LogBox and logs in its terminal ([reference](reference/react-native-dev-tooling.md)). `rn-webos run --dev-server <origin>`, `rn-webos simulator run --dev-server <origin>` and the shift+m commands of `expo start` write Expo's virtual entry on that server. |
 | `development` | no, default `false` | A fatal JavaScript error shows a red error screen with its stack, and Back closes the app. In a release build the app closes after logging the error, as React Native does on Android and iOS. |
 | `log` | no | Stream every log line, JavaScript and native, to this host and port, where `rn-webos run` or `rn-webos logs` prints them. A retail TV does not let a developer read its system log, so a development build needs this. A native crash is streamed here too. |
+| `window` | no | An app on a computer opens in a window: its `title`, `width`, `height`, `minWidth` and `minHeight`, in points. Without it the app fills the screen, as on a TV. `rn-windows package` writes it. |
 
 The runtime refuses a file that is missing, larger than 64 KiB, or whose fields
 have the wrong type, and logs which field is wrong.

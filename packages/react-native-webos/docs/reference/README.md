@@ -17,7 +17,8 @@ and ends with what the facts mean for this package.
 | [skia-rendering.md](skia-rendering.md) | anything under `runtime/host/src/render`, `views`, `text`, `mounting`: Skia's build, Ganesh on OpenGL ES 2, SkParagraph, fonts, ICU break data, performance on a TV's GPU |
 | [text-input.md](text-input.md) | `<TextInput>`: Android's events, commands and event counts, and how the host draws and edits a field |
 | [webos-media-playback.md](webos-media-playback.md) | video: the TV's media pipeline, the video plane and the hole in the UI, formats, `expo-video` |
-| [steam-deck.md](steam-deck.md) | `src/linux/`, `runtime/linux/`, what `RN_WEBOS_LINUX` turns on: SteamOS, Steam's library and controller layouts, gamescope, sleep |
+| [steam-deck.md](steam-deck.md) | `src/linux/`, `runtime/linux/`, what `RN_WEBOS_COMPUTER` turns on: SteamOS, Steam's library and controller layouts, gamescope, sleep |
+| [windows-computer.md](windows-computer.md) | `src/windows/`, `runtime/windows/app/`, `runtime/mpv/windows.sh`, files of the host named `*Windows`: Windows 10 and 11, SDL's window there, ANGLE, installers |
 | [react-native-platform-contract.md](react-native-platform-contract.md) | the host: startup, Fabric mounting, events, TurboModules, TV events, the native animated driver |
 | [react-native-dev-tooling.md](react-native-dev-tooling.md) | `runtime/host/devsupport/`, `--dev-server`: the packager socket, HMR and Fast Refresh, logs in the dev server's terminal, DevSettings, LogBox, reload |
 | [expo-modules-contract.md](expo-modules-contract.md) | `globalThis.expo`, Expo native modules and views, `expo` startup |

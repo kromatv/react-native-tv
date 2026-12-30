@@ -68,6 +68,7 @@ Computer readComputer(const fs::path &root) {
   return {
       .maker = firmwareName(root, "sys_vendor", "Linux"),
       .model = marketName(firmwareName(root, "product_name", "Linux PC")),
+      .name = {},
       .system = system.empty() ? "Linux" : std::move(system),
       .systemVersion = releaseField(release, "VERSION_ID"),
   };

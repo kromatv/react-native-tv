@@ -3,7 +3,8 @@ import { createReadStream, statSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import { fileTitle, installedFile, writeFilled } from './app-files.ts';
+import { fileTitle } from '../computer/file-title.ts';
+import { installedFile, writeFilled } from './app-files.ts';
 import type { LinuxAppConfig } from './linux-project.ts';
 
 async function sha256Of(file: string): Promise<string> {

@@ -61,7 +61,7 @@ std::unique_ptr<VideoPlane> makePlane(int number) {
 
 #if RN_WEBOS_SIMULATOR
 bool wantsPictures() {
-#if RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
   return true;
 #else
   const char *video = std::getenv("RN_WEBOS_SIMULATOR_VIDEO");

@@ -5,15 +5,15 @@ import { claimGeneratedDir } from '../app/webos-dir.ts';
 import { bundleApp } from '../bundle/bundle-app.ts';
 import { formatSize } from '../cli/format.ts';
 import type { Reporter } from '../cli/reporter.ts';
+import { computerRuntimeSteps } from '../computer/computer-runtime.ts';
+import { fileTitle } from '../computer/file-title.ts';
+import { ensureLibmpv } from '../computer/mpv.ts';
 import { platformMetroIssue } from '../metro/metro-platforms.ts';
 import { LINUX_PLATFORM } from '../metro/runtime-platform.ts';
 import { appSetupSteps, dataFileSteps } from '../pipeline/package-steps.ts';
 import { stageLinuxApp } from './app-dir.ts';
-import { fileTitle } from './app-files.ts';
 import { writeAppImage } from './app-image.ts';
 import type { LinuxProject } from './linux-project.ts';
-import { linuxRuntimeSteps } from './linux-runtime.ts';
-import { ensureLibmpv } from './mpv.ts';
 import { writeReleaseFiles } from './release-files.ts';
 import { requireLinuxBuild } from './requirements.ts';
 
@@ -35,10 +35,10 @@ export async function linuxAppSteps(reporter: Reporter, app: LinuxProject): Prom
   await appSetupSteps(reporter, app, LINUX_PLATFORM, (root) =>
     platformMetroIssue(root, LINUX_PLATFORM, METRO_HINT),
   );
-  const runtime = await linuxRuntimeSteps(reporter, app);
+  const runtime = await computerRuntimeSteps(reporter, app, { target: 'linux' });
   const mpv = await reporter.step(
     'Video player',
-    (task) => ensureLibmpv(task),
+    (task) => ensureLibmpv(task, 'linux'),
     ({ library }) => sizeOf(library),
   );
   const bundle = await reporter.step(

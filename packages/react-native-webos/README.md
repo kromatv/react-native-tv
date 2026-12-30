@@ -320,6 +320,8 @@ package of the example is 9.3 MB.
   plugin's props, `expo start`, where builds land
 - [Steam Deck and Linux computers](docs/linux.md): the same app as one file for
   a Steam Deck, with `rn-linux`
+- [Windows computers](docs/windows.md): the same app as an installer for
+  Windows 10 and 11, with `rn-windows`
 - [The simulator](docs/simulator.md): a virtual TV on macOS, Linux or Windows
 - [The `webos` Node API](docs/webos-api.md): find TVs, install and launch from
   your own tools

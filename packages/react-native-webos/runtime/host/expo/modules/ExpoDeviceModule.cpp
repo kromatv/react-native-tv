@@ -72,7 +72,7 @@ class ExpoDeviceModule final : public Module {
         .constant("osInternalBuildId", [&device] { return device.buildString; })
         .constant("osBuildFingerprint", [none] { return none; })
         .constant("platformApiLevel", [] { return std::optional<int>(); })
-        .constant("deviceName", [&device] { return device.modelName; })
+        .constant("deviceName", [&device] { return nameOf(device); })
         .asyncFunction("getDeviceTypeAsync", [] { return kDeviceTypeTv; })
         .asyncFunction("getUptimeAsync", [] { return uptimeMilliseconds(); })
         .asyncFunction("isRootedExperimentalAsync", [] { return false; })

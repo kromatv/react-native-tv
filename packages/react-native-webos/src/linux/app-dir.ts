@@ -1,18 +1,16 @@
 import { chmod, copyFile, cp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import { iconPng, readAppIcon } from '../computer/app-icon.ts';
+import { MPV_LIBRARY, type MpvBuild } from '../computer/mpv.ts';
 import { readPng } from '../package/app-icons.ts';
 import { writeAppResources, type AppResources } from '../package/app-resources.ts';
-import { encodePng } from '../package/png-encode.ts';
-import { decodePng, pngSize, type RgbaImage } from '../package/png-image.ts';
-import { fitImage } from '../package/scale-image.ts';
+import { pngSize } from '../package/png-image.ts';
 import { stripExecutable } from '../package/strip-executable.ts';
 import { RUNTIME_EXECUTABLE } from '../runtime/build-runtime.ts';
 import { appEnvironment, APP_FILES_DIR, writeFilled } from './app-files.ts';
 import type { LinuxProject } from './linux-project.ts';
-import { MPV_LIBRARY, type MpvBuild } from './mpv.ts';
 
 const ICON_SIZE = 512;
-const DEFAULT_ICON_COLOR = [38, 41, 48, 255] as const;
 const PICTURE_HINT = 'Fix its path in the Linux settings of app.json.';
 const SETUP_FILES = [
   'setup.sh',
@@ -30,19 +28,6 @@ export interface LinuxAppDirInputs extends AppResources {
   readonly runtime: string;
   /** The library it plays video with. */
   readonly mpv: MpvBuild;
-}
-
-function plainIcon(): RgbaImage {
-  const pixels = new Uint8Array(ICON_SIZE * ICON_SIZE * 4);
-  for (let at = 0; at < pixels.byteLength; at += 4) pixels.set(DEFAULT_ICON_COLOR, at);
-  return { width: ICON_SIZE, height: ICON_SIZE, pixels };
-}
-
-async function appIcon({ root, config }: LinuxProject): Promise<Buffer | Uint8Array> {
-  const use = { what: 'app icon', hint: PICTURE_HINT };
-  const source =
-    config.icon === undefined ? plainIcon() : await readPng(root, config.icon, use, decodePng);
-  return encodePng(fitImage(source, ICON_SIZE, ICON_SIZE));
 }
 
 async function writeSteamArtwork({ root, config }: LinuxProject, dir: string): Promise<void> {
@@ -82,10 +67,10 @@ export async function stageLinuxApp(inputs: LinuxAppDirInputs, dir: string): Pro
   await copyFile(inputs.runtime, executable);
   stripExecutable(executable);
   await chmod(executable, 0o755);
-  await copyFile(inputs.mpv.library, join(dir, 'usr', 'lib', MPV_LIBRARY));
+  await copyFile(inputs.mpv.library, join(dir, 'usr', 'lib', MPV_LIBRARY.linux));
   await cp(inputs.mpv.licenses, join(dir, 'usr', 'share', 'licenses'), { recursive: true });
   await writeAppResources(inputs, join(dir, 'usr', 'share', 'app'));
-  const icon = await appIcon(app);
+  const icon = iconPng(await readAppIcon(app.root, app.config.icon, PICTURE_HINT), ICON_SIZE);
   await writeSetup(app, icon, join(dir, 'usr', 'share', 'setup'));
   await writeFile(join(dir, `${packageId}.png`), icon);
   await writeFile(join(dir, '.DirIcon'), icon);

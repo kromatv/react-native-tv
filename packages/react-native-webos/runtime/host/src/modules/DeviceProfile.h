@@ -28,7 +28,14 @@ struct DeviceProfile {
   std::string brand{"LG"};
   std::string manufacturer{"LG Electronics"};
   std::string systemName{"webOS"};
+  /// What its owner named it; empty when it does not say.
+  std::string deviceName{};
 };
+
+/// What to call the device in a list: the name its owner gave it, or else its model.
+inline const std::string &nameOf(const DeviceProfile &device) {
+  return device.deviceName.empty() ? device.modelName : device.deviceName;
+}
 
 /// Looks an environment variable up: its value, or null when it is not set.
 using EnvironmentLookup = std::function<const char *(const char *name)>;

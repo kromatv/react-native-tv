@@ -22,8 +22,6 @@ const LINUX_PACKAGES = [
   'libdrm-dev',
   'libgbm-dev',
   'libpulse-dev',
-  // libplacebo includes its header with Vulkan off too.
-  'libvulkan-dev',
   'squashfs-tools',
 ];
 

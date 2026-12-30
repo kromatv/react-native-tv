@@ -3,7 +3,9 @@
 #include "../input/GamepadInput.h"
 #include "../input/PointerInput.h"
 #include "../input/RemotePresses.h"
+#if defined(__linux__)
 #include "GameModeAwake.h"
+#endif
 #include "IdleCursor.h"
 #include "SuspendWatch.h"
 
@@ -12,7 +14,7 @@
 
 namespace rnwebos {
 
-/// What an app has on a Linux computer and not on a television: game
+/// What an app has on a computer and not on a television: game
 /// controllers, fingers and a mouse whose cursor hides, a screen the computer
 /// would dim, and a sleep to come back from. Main thread only.
 class ComputerSession final {
@@ -34,7 +36,9 @@ class ComputerSession final {
  private:
   IdleCursor cursor_;
   GamepadInput gamepad_;
+#if defined(__linux__)
   const std::unique_ptr<GameModeAwake> awake_ = GameModeAwake::ofThisSession();
+#endif
   const SuspendWatch suspend_;
 };
 

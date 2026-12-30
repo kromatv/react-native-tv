@@ -305,7 +305,7 @@ shift+t are this package's, as before.
 
 A Steam Deck, a Steam Machine or a small computer under a television runs the
 runtime this package already builds for Linux as a simulator: the same host,
-Skia, SDL, Hermes and Fabric, compiled with `RN_WEBOS_LINUX` as a release, with
+Skia, SDL, Hermes and Fabric, compiled with `RN_WEBOS_COMPUTER` as a release, with
 a real window, controllers, sleep and the desktop's names added. Its
 `Platform.OS` is `'linux'`, so an app can tell it from a TV, and resolves
 Android's sources underneath as `webos` does.
@@ -326,7 +326,7 @@ asks Steam to add it to the library rather than writing Steam's own file
 ([steam-deck.md](reference/steam-deck.md), section 3).
 
 Video is played by an mpv library built from pinned sources with the app
-(`runtime/linux/mpv/`), LGPL parts only, because SteamOS's FFmpeg changes with
+(`runtime/mpv/`), LGPL parts only, because SteamOS's FFmpeg changes with
 the system and its mpv is not installed. The driver, libva and the sound server
 stay the computer's.
 
@@ -334,6 +334,28 @@ Consequence: `rn-linux package` runs on x86-64 Linux only, and the C library of
 the computer that builds is the oldest the app runs on. An update is a whole
 new file, checked against the digest of its feed, which comes over https from
 the address the app was built with.
+
+## Windows runs it too, in a window
+
+An app for Windows is the runtime of the simulator for Windows, a release of it
+compiled with `RN_WEBOS_COMPUTER`: SDL's window, ANGLE over Direct3D 11, and the
+libmpv of the Linux app, cross-compiled from the same recipe (`runtime/mpv/`).
+react-native-windows would be a second renderer, on another React Native than
+the TVs', with other bugs. `Platform.OS` is `'windows'`, as there, and a
+library's `.windows.*` file is passed over, since it asks for the native views of
+react-native-windows.
+
+`react-native-webos.json` says whether an app has a window: one with `window`
+opens in it, and one without fills the screen, as on a TV and a Steam Deck.
+
+It is built on Linux alone, by llvm-mingw and NSIS, so one CI runner makes every
+computer's app but a Mac's. The installer works for one user, in
+`%LOCALAPPDATA%\Programs`: no question about an administrator at the first
+install, and none at an update.
+
+What a computer's apps share is in `src/computer/`: the settings, the runtime's
+build, the player and the icon. `src/linux/` and `src/windows/` hold
+what one system packs.
 
 ## The package ships JavaScript, and the CLI runs on Node
 

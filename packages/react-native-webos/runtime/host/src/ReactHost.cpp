@@ -66,7 +66,7 @@ void ReactHost::start(const LaunchParameters &launch) {
   input_.pointerInput = std::make_unique<PointerInput>(*scene_, [this](facebook::react::Tag tag) {
     return presenter_ ? presenter_->mountingManager().findView(tag) : nullptr;
   });
-#if RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
   input_.computer = std::make_unique<ComputerSession>(*input_.remotePresses, *input_.pointerInput, [this] {
     log(LogLevel::Info, "The computer slept");
     pause();
@@ -117,7 +117,7 @@ void ReactHost::stop() {
   diagnostics_.simulatorControl.reset();
 #endif
   MainLoop::get().setEventHandler(nullptr);
-#if RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
   input_.computer.reset();
 #endif
   input_.pointerInput.reset();
@@ -125,7 +125,7 @@ void ReactHost::stop() {
   closeMainThreadSync();
   if (instanceGate_ != nullptr) instanceGate_->close();
   stopReactNative();
-#if RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
   // A player the app left open ends in a task, and draws with this window's OpenGL until then.
   MainLoop::get().iterate();
 #endif

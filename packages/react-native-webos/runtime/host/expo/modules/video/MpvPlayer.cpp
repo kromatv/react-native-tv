@@ -18,7 +18,7 @@
 #include <string_view>
 #include <vector>
 
-#if RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
 #include "MpvGlFrames.h"
 #include "network/PackagedRoots.h"
 #endif
@@ -54,7 +54,7 @@ constexpr std::array kOptions{
 
 // ALSA complains on stderr at every load where the computer has no sound card.
 bool hasSound() {
-#if defined(__APPLE__) || defined(_WIN32) || RN_WEBOS_LINUX
+#if defined(__APPLE__) || defined(_WIN32) || RN_WEBOS_COMPUTER
   return true;
 #else
   return access("/dev/snd", F_OK) == 0 || std::getenv("PULSE_SERVER") != nullptr;
@@ -70,7 +70,7 @@ std::string proxyFor(std::string_view uri) {
   return {};
 }
 
-#if RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
 // Under the 30 s read ahead: a connection that died while the computer slept is replaced before the picture stops.
 constexpr const char *kNetworkTimeoutSeconds = "15";
 
@@ -118,7 +118,7 @@ std::unique_ptr<MpvPlayer> MpvPlayer::make(PlayerBackendListener &listener, int 
   if (handle == nullptr) return nullptr;
   for (const auto &option : kOptions) api->setOptionString(handle, option.name, option.value);
   if (!hasSound()) api->setOptionString(handle, "ao", "null");
-#if RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
   api->setOptionString(handle, "network-timeout", kNetworkTimeoutSeconds);
   // The sound server shows these, and mpv's own title is the address of the stream with its token.
   if (const char *name = SDL_GetHint(SDL_HINT_APP_NAME)) {
@@ -170,7 +170,7 @@ std::unique_ptr<MpvPictures> MpvPlayer::makePictures() {
     const auto &video = file_.media.video;
     if (loaded_) plane_.setFrame({.width = video.width, .height = video.height}, std::move(picture));
   };
-#if RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
   if (auto frames = MpvGlFrames::of(api_, player_, show)) {
     command(Nothing, {"set", "hwdec", "auto-safe"});
     return frames;

@@ -12,8 +12,14 @@ export const WEBOS_PLATFORM = 'webos';
 /** The platform name a bundle for a Linux computer, such as a Steam Deck, is requested with. */
 export const LINUX_PLATFORM = 'linux';
 
+/** The platform name a bundle for a Windows computer is requested with. */
+export const WINDOWS_PLATFORM = 'windows';
+
 /** A platform whose apps this package's runtime draws. */
-export type RuntimePlatform = typeof WEBOS_PLATFORM | typeof LINUX_PLATFORM;
+export type RuntimePlatform =
+  | typeof WEBOS_PLATFORM
+  | typeof LINUX_PLATFORM
+  | typeof WINDOWS_PLATFORM;
 
 /** The platform whose sources the bundle of a {@link RuntimePlatform} falls back to. */
 export const FALLBACK_PLATFORM = 'android';
@@ -61,7 +67,12 @@ export interface MetroConfigLike {
 const SOURCE_FILE = /^(.*?)(?:\.(?:android|native))?(\.[cm]?[jt]sx?)$/;
 const TWIN_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs'] as const;
 
+// A library's `.windows.*` file is react-native-windows', for native views this runtime does not have.
+const isOfAnotherWindows = (filePath: string, platform: RuntimePlatform) =>
+  platform === WINDOWS_PLATFORM && filePath.includes(`node_modules${sep}`);
+
 function twinOf(filePath: string, platform: RuntimePlatform): string | null {
+  if (isOfAnotherWindows(filePath, platform)) return null;
   const match = SOURCE_FILE.exec(filePath);
   if (match === null) return null;
   const stem = match[1] ?? '';

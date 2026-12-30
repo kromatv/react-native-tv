@@ -14,7 +14,7 @@ export function fakeLinuxApp(root: string, linux: Record<string, unknown> = {}):
   const expo = {
     name: 'Demo TV',
     version: '1.2.3',
-    plugins: [[LINUX_PLUGIN, { package: 'org.example.demo', ...linux }]],
+    plugins: [[LINUX_PLUGIN.name, { package: 'org.example.demo', ...linux }]],
   };
   return {
     root,

@@ -4,7 +4,7 @@
 #include "../logging/Log.h"
 #include "../threading/MainThread.h"
 #include "MainLoop.h"
-#if RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
 #include "SimulatorPad.h"
 #endif
 
@@ -168,7 +168,7 @@ void runRelaunch(const SimulatorControl::Host &host, std::string_view json) {
 void runCommand(const SimulatorControl::Host &host, std::string_view line) {
   const auto [command, arguments] = splitWord(line);
   if (command.starts_with("pointer-")) return runPointerCommand(command, arguments);
-#if RN_WEBOS_LINUX
+#if RN_WEBOS_COMPUTER
   if (command.starts_with("pad-")) {
     const auto [name, value] = splitWord(arguments);
     return runPadCommand(command, name, value);

@@ -2,6 +2,7 @@
 #include "intl/IcuData.h"
 #include "logging/Log.h"
 #include "platform/AppPaths.h"
+#include "platform/ComputerStart.h"
 #include "platform/LaunchParameters.h"
 #include "platform/MainLoop.h"
 #include "platform/TerminationSignals.h"
@@ -41,12 +42,18 @@ int main(int argc, char **argv) {
     });
   });
   const auto &resourceDir = appPaths().resource;
-  useIcuData(resourceDir);
   std::unique_ptr<ReactHost> host;
   try {
+#if RN_WEBOS_COMPUTER
+    if (!startOnComputer(resourceDir)) return 0;
+#endif
+    useIcuData(resourceDir);
     host = std::make_unique<ReactHost>(resourceDir, launchParametersOf(argc, argv));
   } catch (const std::exception &error) {
     log(LogLevel::Error, std::string("React Native failed to start: ") + error.what());
+#if RN_WEBOS_COMPUTER
+    tellStartFailed(error.what());
+#endif
     SDL_Quit();
     return 1;
   }
