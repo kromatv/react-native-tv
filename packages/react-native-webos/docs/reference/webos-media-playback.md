@@ -381,6 +381,14 @@ decodes, so a container that plays here can still fail on a set. A fake
 `com.webos.media` exists in the tests alone, where it replays the JSON of
 section 4 to `LunaMediaPlayer`.
 
+FFmpeg starts a playlist with no `#EXT-X-ENDLIST` three segments before its end
+(`live_start_index`, -3) and reads `#EXT-X-START` only with `prefer_x_start`, 0
+by default ([`libavformat/hls.c`](https://github.com/FFmpeg/FFmpeg/blob/n8.1.1/libavformat/hls.c)).
+`MpvPlayer` sets it to 1, so a film a server still converts starts where its
+playlist says. Measured on 2026-12-30 with the libmpv of a Linux app, twenty
+segments of 6 s, `TIME-OFFSET=0` and no end: it asked for the 18th segment first
+without the option, for the first one with it.
+
 ## Open questions
 
 Only a TV settles these.

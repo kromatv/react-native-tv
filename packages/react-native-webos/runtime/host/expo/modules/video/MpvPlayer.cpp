@@ -49,6 +49,8 @@ constexpr std::array kOptions{
     Option{"load-scripts", "no"},
     Option{"osd-level", "0"},
     Option{"cache-secs", "30"},
+    // FFmpeg joins a playlist with no end near its last segment, whatever the playlist asks for.
+    Option{"demuxer-lavf-o", "prefer_x_start=1"},
     Option{"tls-verify", "yes"},
 };
 
