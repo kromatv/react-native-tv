@@ -49,16 +49,43 @@ quit_app() {
   wait_until 'The app did not quit.' 20 is_closed
 }
 
+press() {
+  osascript -e "tell application \"System Events\" to key code $1"
+}
+
+try_film() {
+  local js; js="$(dirname "$0")/now-playing.js"
+  osascript -l JavaScript "$js" || true
+  open "$APP"; sleep 1
+  for _ in 1 2 3 4 5 6 7 8 9 10; do press 125; done
+  press 36; sleep 2
+  screencapture -x -t png "$PICTURES/pip-1.png"
+  osascript -l JavaScript "$js" move 830 600 || true
+  sleep 0.6
+  osascript -l JavaScript "$js" move 836 610 || true
+  sleep 0.6
+  screencapture -x -t png "$PICTURES/pip-2.png"
+  open -a TextEdit || true; sleep 2
+  screencapture -x -t png "$PICTURES/pip-3.png"
+  osascript -l JavaScript "$js" move 800 590 || true
+  sleep 1
+  screencapture -x -t png "$PICTURES/pip-4.png"
+  osascript -e 'quit app "TextEdit"' || true
+  open "$APP"; sleep 1
+  screencapture -x -t png "$PICTURES/pip-5.png"
+}
+
 show_app() {
   local picture="$PICTURES/$1" before
   before="$(mktemp)"
   open "$APP"
-  sleep 25
+  sleep 9
   is_running || fail 'The app ended by itself.'
   screencapture -x -t png "$before"
   sleep 2
   screencapture -x -t png "$picture"
   if cmp -s "$before" "$picture"; then fail 'The screen of the app stands still.'; fi
+  if [[ $1 == updated.png ]]; then try_film; fi
   quit_app
   grep -q 'Rendering with.*Metal' "$DATA/logs/log.txt" || fail 'The app does not draw with Metal.'
   if grep -q 'test picture' "$DATA/logs/log.txt"; then fail 'The film does not play.'; fi

@@ -1,0 +1,87 @@
+name: Try picture in picture
+on:
+  push:
+    branches: [feat/mac-app]
+permissions:
+  contents: read
+concurrency:
+  group: try-mac
+  cancel-in-progress: true
+jobs:
+  macos:
+    name: Mac app (Apple silicon)
+    runs-on: macos-latest
+    timeout-minutes: 120
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 1G
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALL_CLEANUP: '1'
+    defaults:
+      run:
+        working-directory: packages/react-native-webos
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+          no-cache: true
+      - run: bun install --frozen-lockfile
+        working-directory: .
+      - run: bun run build
+      - name: Install the build tools
+        run: |
+          for tool in cmake ninja ccache meson pkgconf minisign; do
+            brew list --versions "$tool" || brew install "$tool"
+          done
+          sw_vers
+          clang --version
+      - id: macos-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ github.workspace }}/.ccache
+            ~/.cache/react-native-webos/downloads
+            ~/.cache/react-native-webos/mpv
+          key: try-mac-${{ github.sha }}
+          restore-keys: try-mac-
+      - run: ccache --zero-stats
+      - name: Package the example, and its film screen alone
+        run: |
+          mkdir macos-app pictures
+          bun src/macos/main.ts package --project example
+          mv example/macos/release/*.app macos-app/
+          mv example/macos/release/*.dmg macos-app/example.dmg
+          bun src/macos/main.ts package --project example --entry example/src/screens/video/main.ts
+          COPYFILE_DISABLE=1 tar -czf macos-app/film.tgz -C example/macos/release "RN Mac Example.app"
+          minisign -G -E -W -p macos-app/film.pub -s "$RUNNER_TEMP/film.key"
+          minisign -S -s "$RUNNER_TEMP/film.key" -m macos-app/film.tgz -t $'file:film.tgz\tversion:99.0.0'
+          ls -l macos-app
+      - run: ccache --show-stats
+      - if: ${{ !cancelled() }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ github.workspace }}/.ccache
+            ~/.cache/react-native-webos/downloads
+            ~/.cache/react-native-webos/mpv
+          key: ${{ steps.macos-cache.outputs.cache-primary-key }}
+      - name: Start the example, let it update itself to the film
+        run: ./scripts/check-macos-app.sh "macos-app/RN Mac Example.app" macos-app/film.tgz macos-app/film.pub org.rnwebos.example pictures
+      - name: Look at both screens
+        run: |
+          for name in installed updated; do
+            bun ../../scripts/check-screenshot.ts "pictures/$name.png"
+          done
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-app-react-native-webos
+          path: |
+            packages/react-native-webos/macos-app/example.dmg
+            packages/react-native-webos/pictures/*.png
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 7
