@@ -52,6 +52,7 @@ function pinsFor(target: MpvTarget): Pins {
 
 function recipeKey(target: MpvTarget, pins: Pins): string {
   const hash = createHash('sha256').update(target).update(JSON.stringify(pins));
+  if (target === 'linux') hash.update(readFileSync(join(RUNTIME_DIR, 'linux', 'older_glibc.c')));
   for (const name of readdirSync(RECIPE_DIR).sort((a, b) => a.localeCompare(b))) {
     hash.update(`\0${name}\0`).update(readFileSync(join(RECIPE_DIR, name)));
   }

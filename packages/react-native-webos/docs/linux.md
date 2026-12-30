@@ -53,11 +53,11 @@ rn-linux run        # build the app and start it on this computer
 rn-linux package    # build the file you publish
 ```
 
-Both run on an x86-64 Linux computer, or in a container of one. Package on the
-oldest system you support: the file asks for the C library of the system that
-built it, and Ubuntu 24.04 covers SteamOS 3.8 and later. The first build names
-the packages the computer lacks, compiles the video player and the runtime, and
-takes from 20 minutes to an hour; after that it rebuilds what changed.
+Both run on an x86-64 Linux computer, or in a container of one, Ubuntu 24.04 for
+example. What they build runs from glibc 2.35 on: Ubuntu 22.04, Debian 12,
+Fedora 36, SteamOS 3.8 and later. The first build names the packages the
+computer lacks, compiles the video player and the runtime, and takes from 20
+minutes to an hour; after that it rebuilds what changed.
 
 `linux/release/` then holds all you publish:
 
