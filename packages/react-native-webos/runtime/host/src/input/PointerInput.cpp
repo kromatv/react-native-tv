@@ -20,8 +20,6 @@ using facebook::react::TouchEventEmitter;
 using facebook::react::ViewEvents;
 
 constexpr int kPointerId = 1;
-// A browser scrolls about this far for one notch of a wheel.
-constexpr float kWheelStep = 100;
 
 std::shared_ptr<const TouchEventEmitter> emitterOf(const ComponentView &view) {
   return std::dynamic_pointer_cast<const TouchEventEmitter>(view.eventEmitter());
@@ -36,6 +34,11 @@ bool listensTo(const ComponentView &view, ViewEvents::Offset bubbled, ViewEvents
 facebook::react::Point points(SkPoint pixels, const ComponentView &view) {
   const auto scale = view.layoutMetrics().pointScaleFactor > 0 ? view.layoutMetrics().pointScaleFactor : 1;
   return {.x = pixels.x() / scale, .y = pixels.y() / scale};
+}
+
+facebook::react::Point points(const WheelTravel &travel, const ComponentView &view) {
+  if (travel.unit == WheelTravel::Unit::Pixels) return points(travel.distance, view);
+  return {.x = travel.distance.x(), .y = travel.distance.y()};
 }
 
 facebook::react::PointerEvent pointerEvent(const ComponentView &view, SkPoint window, SkPoint local, bool down) {
@@ -84,12 +87,13 @@ std::vector<Tag> pathTo(const ComponentView *view) {
 
 } // namespace
 
-PointerInput::PointerInput(Scene &scene, ViewFinder findView) : scene_(scene), findView_(std::move(findView)) {}
+PointerInput::PointerInput(Scene &scene, ViewFinder findView) : scene_(scene), findView_(std::move(findView)) {
+  listenToWheels();
+}
 
 void PointerInput::scrollByDragging() {
   drag_ = std::make_unique<DragScroll>([this](SkPoint from, SkVector delta) {
-    const auto *view = targetAt(from).view;
-    return view != nullptr && scrollAt(from, points(delta, *view));
+    return scrollAt(from, {.distance = delta, .unit = WheelTravel::Unit::Pixels}) != nullptr;
   });
 }
 
@@ -122,7 +126,7 @@ bool PointerInput::handleEvent(const SDL_Event &event) {
       }
       return true;
     case SDL_EVENT_MOUSE_WHEEL:
-      wheel({event.wheel.mouse_x, event.wheel.mouse_y}, event.wheel.x, event.wheel.y);
+      wheel({event.wheel.mouse_x, event.wheel.mouse_y}, travelOf(event.wheel));
       return true;
     case SDL_EVENT_WINDOW_MOUSE_LEAVE:
       pointerLeft();
@@ -200,18 +204,25 @@ void PointerInput::release(SkPoint point, bool cancelled) {
   }
 }
 
-void PointerInput::wheel(SkPoint point, float dx, float dy) {
+void PointerInput::wheel(SkPoint point, WheelTravel travel) {
   position_ = point;
-  if (!scrollAt(point, {.x = -dx * kWheelStep, .y = -dy * kWheelStep})) return;
+  travel.distance = wheel_.follow(travel.distance, WheelScroll::Clock::now());
+  if (auto *held = wheel_.view() != 0 ? findView_(wheel_.view()) : nullptr) {
+    held->scrollByWheel(points(travel, *held));
+  } else if (const auto *scrolled = scrollAt(point, travel)) {
+    wheel_.hold(scrolled->tag());
+  } else {
+    return;
+  }
   // The content moved under a pointer that did not: another view is under it now.
   hover(targetAt(point), point);
 }
 
-bool PointerInput::scrollAt(SkPoint point, facebook::react::Point delta) const {
+const ComponentView *PointerInput::scrollAt(SkPoint point, const WheelTravel &travel) const {
   for (auto *view = targetAt(point).view; view != nullptr; view = view->parent()) {
-    if (view->scrollByWheel(delta)) return true;
+    if (view->scrollByWheel(points(travel, *view))) return view;
   }
-  return false;
+  return nullptr;
 }
 
 void PointerInput::pointerLeft() {
