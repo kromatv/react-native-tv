@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <string>
 
 namespace rnwebos {
@@ -18,7 +19,8 @@ struct AppPaths {
 struct AppPathSources {
   /// The directory the executable is in.
   std::string executableDirectory;
-  /// `RN_WEBOS_RESOURCE_DIR`: the resources' directory, or empty for `res` beside the executable.
+  /// `RN_WEBOS_RESOURCE_DIR`: the resources' directory, or empty for `res` beside the executable,
+  /// which a Mac app has in `Contents/Resources`.
   std::string resourceOverride;
   /// `RN_WEBOS_APP_DATA_DIR`: where `data` and `cache` go, or empty for `appdata` beside the executable.
   std::string dataOverride;
@@ -38,5 +40,8 @@ AppPaths resolveAppPaths(const AppPathSources &sources);
 /// programs instead, by the app's id. `RN_WEBOS_RESOURCE_DIR` and `RN_WEBOS_APP_DATA_DIR` override
 /// the first two lookups. Created at the first call; any thread.
 const AppPaths &appPaths();
+
+/// What holds `data` and `cache`: on a computer, the app's own directory among the user's.
+std::filesystem::path directoryOfUser();
 
 } // namespace rnwebos

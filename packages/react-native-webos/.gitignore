@@ -7,6 +7,7 @@ build/
 *.log
 
 /example/linux/
+/example/macos/
 /example/webos/
 /example/windows/
 .expo/

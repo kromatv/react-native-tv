@@ -5,12 +5,11 @@ import {
   windowConfig,
   type ComputerAppConfig,
 } from '../computer/computer-settings.ts';
+import { updatesConfig } from '../computer/updates.ts';
 import { FixableError } from '../errors.ts';
 import { WINDOWS_PLATFORM } from '../metro/runtime-platform.ts';
 import type { UpdatesConfig, WindowConfig } from '../package/runtime-config.ts';
 import { WINDOWS_PLUGIN } from './windows-settings.ts';
-
-const SEMANTIC_VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z.-]+)?$/;
 
 /** Everything the Windows app is built from, defaults applied. */
 export interface WindowsAppConfig extends ComputerAppConfig {
@@ -31,12 +30,6 @@ export interface WindowsProject extends ExpoApp {
 export function resolveWindowsConfig(root: string, expo: unknown): WindowsAppConfig {
   const { config, settings } = resolveSettings(WINDOWS_PLUGIN, root, expo);
   const { packageId, version } = config;
-  if (settings.updates !== undefined && !SEMANTIC_VERSION.test(version)) {
-    throw new FixableError(
-      `An app that updates itself needs a version such as 1.2.3 or 1.2.3-beta.4, not ${version}`,
-      WINDOWS_PLUGIN.hint,
-    );
-  }
   if (settings.replaces === packageId) {
     throw new FixableError(`${packageId} cannot take its own place`, WINDOWS_PLUGIN.hint);
   }
@@ -44,7 +37,7 @@ export function resolveWindowsConfig(root: string, expo: unknown): WindowsAppCon
     ...config,
     replaces: settings.replaces,
     window: windowConfig(config.title, settings.window),
-    updates: settings.updates && { ...settings.updates, version },
+    updates: updatesConfig(settings.updates, version, WINDOWS_PLUGIN.hint),
   };
 }
 

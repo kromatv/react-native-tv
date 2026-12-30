@@ -72,7 +72,7 @@ bool wantsPictures() {
 std::unique_ptr<PlayerBackend> decodingPlayer(PlayerBackendListener &listener, int number) {
   if (!wantsPictures()) return nullptr;
   if (auto player = MpvPlayer::make(listener, number)) return player;
-  playerLog(number, "libmpv does not load, so the video is a test picture: install libmpv 2", LogLevel::Warning);
+  playerLog(number, "the video is a test picture, for want of libmpv 2", LogLevel::Warning);
   return nullptr;
 }
 #endif

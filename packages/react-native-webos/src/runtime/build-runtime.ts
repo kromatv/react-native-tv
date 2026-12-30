@@ -13,7 +13,7 @@ import type { HermesHostCompilers } from './hermes-host.ts';
 import { locateLlvmDir } from './llvm-dir.ts';
 
 /** A computer an app is built for, rather than a TV. */
-export type ComputerTarget = 'linux' | 'windows';
+export type ComputerTarget = 'linux' | 'macos' | 'windows';
 
 /** The executable a package's `appinfo.json` names as `main`: Hermes, React Native, the host, Skia and SDL in one file. */
 export const RUNTIME_EXECUTABLE = 'react-native-webos';

@@ -1,7 +1,6 @@
-# ANGLE, the OpenGL ES driver of the simulator on a Mac and on Windows, which
-# have none: it draws with Metal or Direct3D 11. The libraries are the ones
-# Electron ships with, pinned by its version and SHA-256, since ANGLE itself
-# publishes no build. They go beside the executable, where dyld, Windows and SDL
+# ANGLE, the OpenGL ES driver on a Mac and on Windows, which have none: it
+# draws with Metal or Direct3D 11. The libraries are the ones Electron ships
+# with, pinned by its version and SHA-256, since ANGLE itself publishes no build. They go beside the executable, where dyld, Windows and SDL
 # look for them.
 
 set(_angle_pin_file "${CMAKE_CURRENT_LIST_DIR}/../angle/dependencies.json")
@@ -58,5 +57,7 @@ foreach(_library IN LISTS _angle_libraries)
   target_link_libraries(rn_webos_platform INTERFACE "${_angle_dir}/${_library}")
 endforeach()
 if(APPLE)
-  target_link_options(rn_webos_platform INTERFACE "LINKER:-rpath,@executable_path")
+  # The simulator has them beside its executable, and an app in its bundle's Frameworks.
+  target_link_options(rn_webos_platform INTERFACE
+    "LINKER:-rpath,@executable_path" "LINKER:-rpath,@executable_path/../Frameworks")
 endif()

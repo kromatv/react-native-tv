@@ -10,7 +10,6 @@ const WINDOWS_PACKAGES = [
   'bzip2',
   'meson',
   'nasm',
-  'python3-jinja2',
   // The installer.
   'nsis',
 ];

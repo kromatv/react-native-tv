@@ -1,8 +1,8 @@
 <#
 Installs a packaged app, one whose screen moves, starts it and takes a picture of the screen, then
 has it update itself to another build of the same app, starts that, takes its picture and removes
-it. Fails when the app ends by itself, stands still, does not close when asked, does not update, or
-leaves its program behind.
+it. Fails when the app ends by itself, stands still, shows a test picture for a film, does not close
+when asked, does not update, or leaves its program behind.
 
   check-windows-app.ps1 <setup.exe> <update.exe> <update.pub> <app id> <directory of the pictures>
 
@@ -57,6 +57,7 @@ function Show-App([string] $Program, [string] $Picture) {
   Start-Sleep -Seconds 25
   Get-Content $log -ErrorAction Continue
   if ($app.HasExited) { throw "The app ended by itself with $($app.ExitCode)." }
+  if (Select-String -Path $log -Pattern 'test picture' -Quiet) { throw 'The film does not play.' }
   $before = [System.IO.Path]::GetTempFileName()
   Save-Screen $before
   Start-Sleep -Seconds 2

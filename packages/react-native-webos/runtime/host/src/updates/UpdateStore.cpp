@@ -12,7 +12,11 @@ namespace fs = std::filesystem;
 
 namespace {
 
+#if defined(__APPLE__)
+constexpr std::string_view kInstaller = ".tgz";
+#else
 constexpr std::string_view kInstaller = ".exe";
+#endif
 constexpr std::string_view kDownload = ".part";
 constexpr std::string_view kTried = ".tried";
 

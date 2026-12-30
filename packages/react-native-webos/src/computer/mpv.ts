@@ -15,7 +15,11 @@ import { ensureLlvmMingw } from '../simulator/llvm-mingw.ts';
 import type { Task } from '../task.ts';
 
 /** The player's library on each computer it is built for, as the runtime opens it. */
-export const MPV_LIBRARY = { linux: 'libmpv.so.2', windows: 'libmpv-2.dll' } as const;
+export const MPV_LIBRARY = {
+  linux: 'libmpv.so.2',
+  macos: 'libmpv.2.dylib',
+  windows: 'libmpv-2.dll',
+} as const;
 
 /** A computer libmpv is built for. */
 export type MpvTarget = keyof typeof MPV_LIBRARY;
@@ -28,7 +32,7 @@ export interface MpvBuild {
 
 const RECIPE_DIR = join(RUNTIME_DIR, 'mpv');
 const WINDOWS_PINS_FILE = join(RUNTIME_DIR, 'windows', 'dependencies.json');
-const BUILT_IN = { linux: 'lib', windows: 'bin' } as const;
+const BUILT_IN = { linux: 'lib', macos: 'lib', windows: 'bin' } as const;
 
 type Pins = Readonly<Record<string, PinnedDependency>>;
 
@@ -36,8 +40,11 @@ function pinsFor(target: MpvTarget): Pins {
   const pins = {
     ...pinsIn(join(RECIPE_DIR, 'sources.json')),
     mbedtls: pinnedDependency('mbedtls'),
+    fast_float: pinnedDependency('fast_float'),
   };
   if (target === 'linux') return pins;
+  // SDL carries the headers of ANGLE.
+  if (target === 'macos') return { ...pins, sdl: pinnedDependency('sdl') };
   const { zlib } = pinsIn(WINDOWS_PINS_FILE);
   if (zlib === undefined) throw new Error(`${WINDOWS_PINS_FILE} pins no zlib`);
   return { ...pins, zlib, sdl: pinnedDependency('sdl') };
@@ -63,7 +70,7 @@ async function fetchArchives(pins: Pins, dir: string): Promise<void> {
 }
 
 async function buildEnvironment(task: Task, target: MpvTarget): Promise<NodeJS.ProcessEnv> {
-  if (target === 'linux') return process.env;
+  if (target !== 'windows') return process.env;
   return { ...process.env, LLVM_MINGW_DIR: await ensureLlvmMingw(task) };
 }
 

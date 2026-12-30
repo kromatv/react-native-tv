@@ -43,12 +43,15 @@ class AppUpdates final {
   /// Looks for updates from now on, on a thread of its own.
   void watch();
 
+  /// Looks once, downloads what is newer, and returns how long to wait before
+  /// the next look. A look that fails says why in the log.
+  std::chrono::seconds look(const std::stop_token &stop) const;
+
   /// Stops looking. With `install`, starts the installer of an update that waits.
   void finish(bool install);
 
  private:
   void run(const std::stop_token &stop) const;
-  std::chrono::seconds look(const std::stop_token &stop) const;
 
   const UpdateSource source_;
   const UpdateStore store_;

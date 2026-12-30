@@ -322,6 +322,8 @@ package of the example is 9.3 MB.
   a Steam Deck, with `rn-linux`
 - [Windows computers](docs/windows.md): the same app as an installer for
   Windows 10 and 11, with `rn-windows`
+- [Mac computers](docs/macos.md): the same app as a Mac app and its disk image,
+  with `rn-macos`
 - [The simulator](docs/simulator.md): a virtual TV on macOS, Linux or Windows
 - [The `webos` Node API](docs/webos-api.md): find TVs, install and launch from
   your own tools

@@ -19,6 +19,7 @@ and ends with what the facts mean for this package.
 | [webos-media-playback.md](webos-media-playback.md) | video: the TV's media pipeline, the video plane and the hole in the UI, formats, `expo-video` |
 | [steam-deck.md](steam-deck.md) | `src/linux/`, `runtime/linux/`, what `RN_WEBOS_COMPUTER` turns on: SteamOS, Steam's library and controller layouts, gamescope, sleep |
 | [windows-computer.md](windows-computer.md) | `src/windows/`, `runtime/windows/app/`, `runtime/mpv/windows.sh`, files of the host named `*Windows`: Windows 10 and 11, SDL's window there, ANGLE, installers |
+| [macos-computer.md](macos-computer.md) | `src/macos/`, `runtime/mpv/macos.sh`, `runtime/mpv/hwdec_mac_gl.c`, files of the host named `*Mac`: macOS 14 and later, SDL's window there, ANGLE over Metal, signatures |
 | [react-native-platform-contract.md](react-native-platform-contract.md) | the host: startup, Fabric mounting, events, TurboModules, TV events, the native animated driver |
 | [react-native-dev-tooling.md](react-native-dev-tooling.md) | `runtime/host/devsupport/`, `--dev-server`: the packager socket, HMR and Fast Refresh, logs in the dev server's terminal, DevSettings, LogBox, reload |
 | [expo-modules-contract.md](expo-modules-contract.md) | `globalThis.expo`, Expo native modules and views, `expo` startup |

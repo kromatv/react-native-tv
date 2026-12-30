@@ -24,6 +24,14 @@
         }
       ],
       [
+        "../dist/macos/plugin.js",
+        {
+          "package": "org.rnwebos.example",
+          "title": "RN Mac Example",
+          "locales": ["en", "fr"]
+        }
+      ],
+      [
         "../dist/windows/plugin.js",
         {
           "package": "org.rnwebos.example",

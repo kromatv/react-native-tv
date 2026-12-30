@@ -362,9 +362,27 @@ signature is minisign's and the feed is Tauri's, two formats with tools of their
 own, which also lets an app made with Tauri update into this one. Ed25519 and
 BLAKE2b come from Monocypher, since Mbed TLS has neither.
 
+## A Mac runs it too
+
+An app for the Mac is the runtime of the simulator for macOS, a release of it
+with `RN_WEBOS_COMPUTER`: SDL's window, ANGLE over Metal, and the libmpv of the
+other two, whose recipe gets one file of ours. mpv shows what VideoToolbox
+decodes through Apple's own OpenGL, and the runtime draws with ANGLE, so
+`runtime/mpv/hwdec_mac_gl.c` binds the same pictures as ANGLE's textures.
+Without it each frame of a 4K film would go through the processor's memory.
+
+It is not Mac Catalyst or react-native-macos, for the reasons there is no
+react-native-windows: one renderer draws the same on every screen.
+
+It is built on a Mac, unlike the other two: Apple's SDK is licensed for its own
+computers, and `codesign` and `hdiutil` are there. It serves Apple silicon only.
+
+The update is a `.tar.gz` of the app, which takes the place of the old one in one
+step, so there is no installer to write, and none to run.
+
 What a computer's apps share is in `src/computer/`: the settings, the runtime's
-build, the player and the icon. `src/linux/` and `src/windows/` hold
-what one system packs.
+build, the player and the icon. `src/linux/`, `src/windows/` and `src/macos/`
+hold what one system packs.
 
 ## The package ships JavaScript, and the CLI runs on Node
 

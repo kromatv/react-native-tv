@@ -2,10 +2,10 @@
 # they talk to its driver and its sound server.
 # shellcheck shell=bash disable=SC2034,SC2154
 
-export CC="${launcher[*]} clang" CXX="${launcher[*]} clang++"
+export CC="$launcher clang" CXX="$launcher clang++"
 export CFLAGS="$CFLAGS -fPIC"
 export CXXFLAGS="$CFLAGS"
-cmake_target=(-DCMAKE_C_COMPILER=clang)
+cmake_target+=(-DCMAKE_C_COMPILER=clang)
 
 with_libraries
 with_meson libdisplay-info
