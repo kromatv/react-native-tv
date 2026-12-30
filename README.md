@@ -162,17 +162,19 @@ All three packages are alphas.
 |---|---|---|
 | Samsung | Tizen 6.0 to 10.0, TVs from 2021 on | The Frame (2024), Tizen 9.0 |
 | LG | webOS TV 4 and later, TVs from 2018 on | Two TVs of LG's Cloud Test Lab, webOS 24 and webOS 25 |
-| Steam Deck, Linux computers | SteamOS 3.8 and later, x86-64 Linux with glibc 2.39 | A simulated screen, on SteamOS's own libraries; no Deck yet |
+| Steam Deck, Linux computers | SteamOS 3.8 and later, x86-64 Linux with glibc 2.35 (Ubuntu 22.04, Debian 12) | A simulated screen, on SteamOS's own libraries; no Deck yet |
 | Windows computers | Windows 10 and 11, x86-64 | GitHub's Windows machines, with no graphics card |
+| Mac computers | macOS 14 and later, Apple silicon | GitHub's Macs |
 | Apple TV, Android TV | What react-native-tvos supports | See [react-native-tvos](https://github.com/react-native-tvos/react-native-tvos) |
 
 On Samsung and LG there is no native focus engine yet: the app keeps the focused
 item in its state and moves it on remote events. Each package's README lists the
 other gaps, and what was checked on a TV or only in a simulator:
 [Samsung](packages/react-native-tizen#status), [LG](packages/react-native-webos#status).
-The LG package builds the [Steam Deck app](packages/react-native-webos/docs/linux.md),
-one file, and the [Windows app](packages/react-native-webos/docs/windows.md), an
-installer.
+The LG package builds the apps for computers:
+[Steam Deck and Linux](packages/react-native-webos/docs/linux.md), one file,
+[Windows](packages/react-native-webos/docs/windows.md), an installer, and
+[Mac](packages/react-native-webos/docs/macos.md), a disk image.
 
 ## Develop
 

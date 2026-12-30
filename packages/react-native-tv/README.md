@@ -29,8 +29,9 @@ Samsung Tizen from
 [`@kromatv/react-native-tizen`](https://github.com/kromatv/react-native-tv/tree/main/packages/react-native-tizen)
 and LG webOS from
 [`@kromatv/react-native-webos`](https://github.com/kromatv/react-native-tv/tree/main/packages/react-native-webos).
-The LG package also builds the app for a Steam Deck and other Linux computers,
-as [one file](https://github.com/kromatv/react-native-tv/blob/main/packages/react-native-webos/docs/linux.md).
+The LG package also builds the app for computers: [Windows](https://github.com/kromatv/react-native-tv/blob/main/packages/react-native-webos/docs/windows.md),
+[the Mac](https://github.com/kromatv/react-native-tv/blob/main/packages/react-native-webos/docs/macos.md),
+and [Linux, a Steam Deck included](https://github.com/kromatv/react-native-tv/blob/main/packages/react-native-webos/docs/linux.md).
 This package is the one dependency an app adds for all of them. It holds no
 platform code: it brings the Samsung and LG packages and react-native-tvos'
 config plugin, and sets them up together.
@@ -67,7 +68,9 @@ The command line of a platform is under its name too:
 ```sh
 npx rn-tv tizen simulator run     # rn-tizen simulator run
 npx rn-tv webos package           # rn-webos package
-npx rn-tv linux package           # rn-linux package, for a Steam Deck
+npx rn-tv linux package           # rn-linux package, for a Steam Deck and Linux computers
+npx rn-tv windows package         # rn-windows package
+npx rn-tv macos package           # rn-macos package
 npx rn-tv tizen doctor
 ```
 
@@ -94,7 +97,7 @@ npx rn-tv tizen doctor
 | Key | Goes to |
 |---|---|
 | `package`, `version`, `icon`, `locales` | every TV platform package the app has |
-| a platform's name: `tizen`, `webos`, `linux` | that platform's own props, over the shared ones |
+| a platform's name: `tizen`, `webos`, `linux`, `windows`, `macos` | that platform's own props, over the shared ones |
 | `tvos` | `@react-native-tvos/config-tv`, for Apple TV and Android TV, with `isTV` on, so no script needs `EXPO_TV=1` |
 
 Each platform package still validates its own props, and its command reads
