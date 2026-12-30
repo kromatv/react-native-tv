@@ -1,0 +1,46 @@
+name: Try
+on:
+  push:
+    branches: [ci/try-mac-player]
+permissions:
+  contents: read
+jobs:
+  see:
+    runs-on: macos-latest
+    timeout-minutes: 12
+    steps:
+      - name: Open the published app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -x
+          mkdir shots image
+          url=$(gh api repos/kromatv/kroma/releases/tags/macos-latest --jq '.assets[]|select(.name|endswith(".dmg"))|.browser_download_url')
+          curl -sSL -o KROMA.dmg "$url"
+          hdiutil attach -nobrowse -readonly -mountpoint "$PWD/image" KROMA.dmg >/dev/null
+          cp -R image/KROMA.app /Applications/
+          hdiutil detach image
+          spctl -a -vv /Applications/KROMA.app || true
+          xcrun stapler validate /Applications/KROMA.app || true
+          defaults read /Applications/KROMA.app/Contents/Info CFBundleShortVersionString
+          open /Applications/KROMA.app
+          sleep 14
+          click() { osascript -l JavaScript -e "ObjC.import('CoreGraphics'); for (const kind of [5, 1, 2]) { \$.CGEventPost(0, \$.CGEventCreateMouseEvent(null, kind, {x: $1, y: $2}, 0)); delay(0.15) }"; }
+          click 571 339 || true
+          sleep 3; screencapture -x shots/1.png
+          click 700 640 || true
+          sleep 1; osascript -e 'tell application "System Events" to key code 36' || true
+          sleep 6; screencapture -x shots/2.png
+          osascript -e 'tell application "System Events" to key code 53' || true
+          sleep 3; screencapture -x shots/3.png
+          osascript -e 'tell application "System Events" to key code 125' || true
+          sleep 1; osascript -e 'tell application "System Events" to key code 36' || true
+          sleep 5; screencapture -x shots/4.png
+          pgrep -fl KROMA || true
+          find ~/Library -name 'log*.txt' -mmin -5 2>/dev/null | while read -r log; do echo "== $log"; head -60 "$log"; done
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: shots
+          path: shots
+          retention-days: 3
