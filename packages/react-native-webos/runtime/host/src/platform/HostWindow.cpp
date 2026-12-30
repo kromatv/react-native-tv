@@ -173,6 +173,12 @@ void HostWindow::setGrip([[maybe_unused]] std::function<bool(SkPoint point)> isG
 #endif
 }
 
+void HostWindow::setColorScheme([[maybe_unused]] ColorScheme scheme) {
+#if RN_WEBOS_COMPUTER
+  if (desktop_) desktop_->setColorScheme(scheme);
+#endif
+}
+
 bool HostWindow::backAtRoot() {
 #if RN_WEBOS_COMPUTER
   if (desktop_) {

@@ -152,8 +152,9 @@ before.
 | Control, Command and F; the green button | | full screen, and back to the window |
 | Command and W, Command and Q | | close the window, which quits the app |
 
-The window opens where its owner left it, at the size it had. What is typed with
-no field on the screen comes as `keyPress`, as on
+The window opens where its owner left it, at the size it had. Its title bar is
+dark, as the app says it is, until `Appearance.setColorScheme('light')`. What is
+typed with no field on the screen comes as `keyPress`, as on
 [Windows](windows.md#typing): Option writes the third character of a key, and
 Command and Control make a shortcut, which sends none.
 

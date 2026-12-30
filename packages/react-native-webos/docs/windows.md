@@ -204,7 +204,8 @@ stays on the computer, and the new app does not read it.
 | | R1, R2 | `fastForward` |
 | F11, Alt and Enter | | full screen, and back to the window |
 
-The window opens where its owner left it, at the size it had.
+The window opens where its owner left it, at the size it had. Its title bar
+is dark, as the app says it is, until `Appearance.setColorScheme('light')`.
 
 ### Typing
 

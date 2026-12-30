@@ -82,17 +82,23 @@ SDL_WindowFlags DesktopWindow::flags() const {
 
 void DesktopWindow::adopt(SDL_Window *window) {
   window_ = window;
-  if (!hasBorders_) {
+  if (hasBorders_) {
+    dressTitleBar(window_, scheme_);
+    if (isFirstStart_) leaveRoomForBorders();
+  } else {
     dressBareWindow(window_);
     SDL_SetWindowHitTest(window_, hitTest, this);
-  } else if (isFirstStart_) {
-    leaveRoomForBorders();
   }
   SDL_SetWindowPosition(window_, place_.area.x, place_.area.y);
   const auto minimum = scaled(minimum_, SDL_GetDisplayForWindow(window_));
   SDL_SetWindowMinimumSize(window_, minimum.width, minimum.height);
   if (place_.fullscreen) SDL_SetWindowFullscreen(window_, true);
   SDL_AddEventWatch(drawWhileDragged, this);
+}
+
+void DesktopWindow::setColorScheme(ColorScheme scheme) {
+  scheme_ = scheme;
+  if (hasBorders_) dressTitleBar(window_, scheme_);
 }
 
 void DesktopWindow::leaveRoomForBorders() {
@@ -139,6 +145,10 @@ bool DesktopWindow::handleEvent(const SDL_Event &event) {
     case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
     case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
       remember();
+      return false;
+    case SDL_EVENT_SYSTEM_THEME_CHANGED:
+      // SDL gave the title bar the system's colors just before.
+      dressTitleBar(window_, scheme_);
       return false;
     default:
       return false;
