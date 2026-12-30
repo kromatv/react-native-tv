@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 
 /// The part of libmpv's client and render APIs the players on a computer use, as
 /// `mpv/client.h`, `mpv/render.h` and `mpv/render_gl.h` of its API 2 declare them: the library is
@@ -116,5 +117,8 @@ struct Api {
 /// The library's calls, or null where libmpv 2 is not installed. Loaded
 /// once and never closed.
 const Api *api();
+
+/// Why `api` is null.
+const std::string &loadProblem();
 
 } // namespace rnwebos::expo::mpv

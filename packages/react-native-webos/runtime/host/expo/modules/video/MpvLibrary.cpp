@@ -4,6 +4,7 @@
 
 #include <array>
 #include <bit>
+#include <string>
 
 namespace rnwebos::expo::mpv {
 
@@ -17,9 +18,16 @@ constexpr std::array kLibraries{"libmpv-2.dll"};
 constexpr std::array kLibraries{"libmpv.so.2"};
 #endif
 
+std::string &problem() {
+  static std::string text;
+  return text;
+}
+
+// The first name is the one an app brings, so its problem is the one worth telling.
 void *openLibrary() {
   for (const char *name : kLibraries) {
     if (void *library = dlopen(name, RTLD_NOW | RTLD_LOCAL)) return library;
+    if (const char *error = dlerror(); error != nullptr && problem().empty()) problem() = error;
   }
   return nullptr;
 }
@@ -27,6 +35,7 @@ void *openLibrary() {
 template <typename Function>
 bool bind(void *library, const char *name, Function &function) {
   function = std::bit_cast<Function>(dlsym(library, name));
+  if (function == nullptr) problem() = std::string("it has no ") + name;
   return function != nullptr;
 }
 
@@ -59,6 +68,10 @@ const Api *loadApi() {
 const Api *api() {
   static const Api *const loaded = loadApi();
   return loaded;
+}
+
+const std::string &loadProblem() {
+  return problem();
 }
 
 } // namespace rnwebos::expo::mpv

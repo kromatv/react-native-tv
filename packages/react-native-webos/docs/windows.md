@@ -93,8 +93,11 @@ key once, and keep `app.key` secret: whoever has it can put a program on every
 computer that has your app.
 
 ```sh
-minisign -G -p app.pub -s app.key
+minisign -G -E -p app.pub -s app.key
 ```
+
+`-E` asks for an Ed25519 key, the kind the app reads. A minisign older than 2.0
+makes no other and does not know the option: leave it out there.
 
 The last line of `app.pub` is the `publicKey` of the app:
 

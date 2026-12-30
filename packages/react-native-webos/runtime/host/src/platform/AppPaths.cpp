@@ -41,8 +41,15 @@ fs::path temporaryRoot() {
   return pattern;
 }
 
+#if defined(__APPLE__) && RN_WEBOS_COMPUTER
+// A signature covers everything beside the executable of a bundle as code.
+constexpr const char *kResources = "../Resources/res";
+#else
+constexpr const char *kResources = "res";
+#endif
+
 fs::path resourceDirectory(const AppPathSources &sources) {
-  return sources.resourceOverride.empty() ? fs::path(sources.executableDirectory) / "res" : fs::path(sources.resourceOverride);
+  return sources.resourceOverride.empty() ? fs::path(sources.executableDirectory) / kResources : fs::path(sources.resourceOverride);
 }
 
 #if RN_WEBOS_COMPUTER
@@ -96,6 +103,10 @@ AppPathSources sourcesOfProgram() {
 const AppPaths &appPaths() {
   static const AppPaths paths = resolveAppPaths(sourcesOfProgram());
   return paths;
+}
+
+fs::path directoryOfUser() {
+  return fs::path(appPaths().data).parent_path().parent_path();
 }
 
 } // namespace rnwebos

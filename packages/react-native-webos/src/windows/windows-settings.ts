@@ -1,19 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import {
-  COMPUTER_SETTINGS,
-  feedSchema,
-  type ComputerPlugin,
-} from '../computer/computer-settings.ts';
-
-const updatesSchema = z
-  .object({
-    feed: feedSchema,
-    publicKey: z
-      .string()
-      .regex(/^RW[A-Za-z0-9+/]{54}$/, 'expected the last line of the .pub file minisign wrote'),
-  })
-  .strict();
+import { COMPUTER_SETTINGS, type ComputerPlugin } from '../computer/computer-settings.ts';
+import { updatesSchema } from '../computer/updates.ts';
 
 const windowsSettingsSchema = z
   .object({

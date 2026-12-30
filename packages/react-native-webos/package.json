@@ -28,6 +28,7 @@
   ],
   "bin": {
     "rn-linux": "dist/linux/main.js",
+    "rn-macos": "dist/macos/main.js",
     "rn-webos": "dist/cli/main.js",
     "rn-windows": "dist/windows/main.js"
   },
@@ -41,6 +42,12 @@
         "platform": "linux",
         "cli": "rn-linux",
         "plugin": "./linux/plugin"
+      },
+      {
+        "metro": "./macos/metro",
+        "platform": "macos",
+        "cli": "rn-macos",
+        "plugin": "./macos/plugin"
       },
       {
         "metro": "./windows/metro",
@@ -62,6 +69,14 @@
     "./linux/plugin": {
       "types": "./dist/linux/plugin.d.ts",
       "default": "./dist/linux/plugin.js"
+    },
+    "./macos/metro": {
+      "types": "./dist/macos/metro.d.ts",
+      "default": "./dist/macos/metro.js"
+    },
+    "./macos/plugin": {
+      "types": "./dist/macos/plugin.d.ts",
+      "default": "./dist/macos/plugin.js"
     },
     "./webos": {
       "types": "./dist/webos/index.d.ts",

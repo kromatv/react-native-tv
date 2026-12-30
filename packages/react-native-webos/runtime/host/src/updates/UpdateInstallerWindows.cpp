@@ -1,8 +1,11 @@
 #include "UpdateInstaller.h"
 
+#include "../platform/ProgramPlaces.h"
+
 #include <windows.h>
 
 #include <string>
+#include <system_error>
 
 namespace rnwebos {
 
@@ -18,6 +21,11 @@ bool startUpdateInstaller(const std::filesystem::path &installer, AfterInstall a
   CloseHandle(process.hThread);
   CloseHandle(process.hProcess);
   return true;
+}
+
+bool canInstallUpdates() {
+  std::error_code error;
+  return std::filesystem::exists(executableDirectory() / "uninstall.exe", error);
 }
 
 bool isSessionEnding() {

@@ -48,6 +48,12 @@ struct Release : TestDirectory {
     });
   }
 
+  void hangUp() {
+    peer = std::jthread([this] {
+      if (const int socket = server.accept(500ms); socket >= 0) ::close(socket);
+    });
+  }
+
   UpdateSource source(std::string_view installed) const {
     return {.feed = server.url("http", "/latest.json"), .publicKey = kPublicKey, .installed = version(installed)};
   }
@@ -156,6 +162,28 @@ TEST_CASE_FIXTURE(Installed, "AppUpdates has nothing to install once the app is 
   CHECK_FALSE(app.installAtStart());
   app.finish(true);
   CHECK(started.empty());
+}
+
+TEST_CASE_FIXTURE(Installed, "AppUpdates looks again in some hours, and sooner where the network failed") {
+  const auto app = updates("1.2.0");
+
+  offer({});
+  const auto afterAnUpdate = app.look({});
+  CHECK(store.waiting() == version("1.3.0"));
+
+  offer({.version = "9.0.0"});
+  CHECK(app.look({}) == afterAnUpdate);
+
+  hangUp();
+  CHECK(app.look({}) < afterAnUpdate);
+}
+
+TEST_CASE_FIXTURE(Installed, "AppUpdates goes on where it cannot write what it downloads") {
+  const auto app = updates("1.2.0");
+  std::ofstream(path / "updates") << "a file where the directory goes";
+  offer({});
+
+  CHECK(app.look({}) >= 1h);
 }
 
 TEST_CASE_FIXTURE(Installed, "AppUpdates stops looking at once when the app closes") {

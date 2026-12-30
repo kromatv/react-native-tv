@@ -8,8 +8,8 @@
 
 namespace rnwebos {
 
-/// The updates an app holds, each the installer of one version, in a directory
-/// of their own. One that is there is whole and was checked.
+/// The updates an app holds, each the installer of one version, or its app on a
+/// Mac, in a directory of their own. One that is there is whole and was checked.
 class UpdateStore final {
  public:
   explicit UpdateStore(std::filesystem::path directory);

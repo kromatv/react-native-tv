@@ -113,9 +113,15 @@ struct MpvPlayer::Observed {
 
 std::unique_ptr<MpvPlayer> MpvPlayer::make(PlayerBackendListener &listener, int number) {
   const auto *api = mpv::api();
-  if (api == nullptr) return nullptr;
+  if (api == nullptr) {
+    playerLog(number, "libmpv does not load: " + mpv::loadProblem(), LogLevel::Warning);
+    return nullptr;
+  }
   auto *handle = api->create();
-  if (handle == nullptr) return nullptr;
+  if (handle == nullptr) {
+    playerLog(number, "libmpv makes no player", LogLevel::Warning);
+    return nullptr;
+  }
   for (const auto &option : kOptions) api->setOptionString(handle, option.name, option.value);
   if (!hasSound()) api->setOptionString(handle, "ao", "null");
 #if RN_WEBOS_COMPUTER
@@ -127,7 +133,8 @@ std::unique_ptr<MpvPlayer> MpvPlayer::make(PlayerBackendListener &listener, int 
   }
   if (const auto roots = trustedRootsFile(); !roots.empty()) api->setOptionString(handle, "tls-ca-file", roots.c_str());
 #endif
-  if (api->initialize(handle) < 0) {
+  if (const int result = api->initialize(handle); result < 0) {
+    playerLog(number, std::string("libmpv does not start: ") + api->errorString(result), LogLevel::Warning);
     api->terminateDestroy(handle);
     return nullptr;
   }

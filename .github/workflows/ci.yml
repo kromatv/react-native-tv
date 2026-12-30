@@ -123,6 +123,7 @@ jobs:
       simulator-macos: true
       linux: true
       windows: true
+      macos: true
     secrets:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 

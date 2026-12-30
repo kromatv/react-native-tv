@@ -16,7 +16,6 @@ const LINUX_PACKAGES = [
   'bzip2',
   'meson',
   'nasm',
-  'python3-jinja2',
   'hwdata',
   'libva-dev',
   'libdrm-dev',

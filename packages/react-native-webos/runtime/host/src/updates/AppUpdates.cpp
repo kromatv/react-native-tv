@@ -20,7 +20,11 @@ namespace {
 
 using namespace std::chrono_literals;
 
+#if defined(__APPLE__)
+constexpr const char *kPlatform = "darwin-aarch64";
+#else
 constexpr const char *kPlatform = "windows-x86_64";
+#endif
 
 // The app's own start has the network and the processor first.
 constexpr auto kFirstLook = 10s;

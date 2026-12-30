@@ -25,6 +25,10 @@ int main(int argc, char **argv) {
 #endif
   const auto tvSpeed = runAtTvSpeed(std::getenv("RN_WEBOS_SIMULATOR_SLOWNESS"));
 #endif
+#if defined(__APPLE__)
+  // ANGLE draws with Apple's own OpenGL unless it is told (docs/reference/macos-computer.md, section 2).
+  setenv("ANGLE_DEFAULT_PLATFORM", "metal", 0);
+#endif
   // Without the Back policy the TV keeps the key and closes the app itself
   // (docs/reference/webos-window-input.md, section 2).
   SDL_SetHint(SDL_HINT_WEBOS_ACCESS_POLICY_KEYS_BACK, "true");

@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { getDefaultConfig } from 'expo/metro-config';
 import { withLinux } from '../src/linux/metro.ts';
+import { withMacos } from '../src/macos/metro.ts';
 import { withTV } from '../src/metro/with-tv.ts';
 import { withWindows } from '../src/windows/metro.ts';
 
@@ -13,4 +14,4 @@ config.resolver.nodeModulesPaths = [
 ];
 config.resolver.unstable_enableSymlinks = true;
 
-export default withWindows(withLinux(withTV(config)));
+export default withWindows(withMacos(withLinux(withTV(config))));

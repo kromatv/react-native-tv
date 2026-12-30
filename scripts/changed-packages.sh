@@ -33,7 +33,7 @@ shared=(
   .github/workflows/simulator-windows.yml
 )
 
-named_for_the_mac='Mac(\.|[A-Z]|$)|[Mm]ac[Oo][Ss]|[Dd]arwin'
+named_for_the_mac='Mac(\.|[A-Z]|$)|[Mm]ac[Oo][Ss]|_mac_|[Dd]arwin'
 
 all=false
 mac=false

@@ -97,6 +97,15 @@ app, under `licenses`. The app carries these too:
 `libmpv-2.dll` is a shared library an owner of the app may replace:
 [`docs/windows.md`](docs/windows.md) says how.
 
+## In a Mac app only
+
+Its `libmpv.2.dylib` holds what the Linux app's library does, from the same
+sources, without libdisplay-info and libdrm, and with
+`runtime/mpv/hwdec_mac_gl.c` in place of mpv's file of that name. The app carries
+Monocypher and ANGLE too, under the licences of the tables around this one. The
+texts are in the app, under `Contents/Resources/licenses`, and
+[`docs/macos.md`](docs/macos.md) says how to replace the library.
+
 ## In a simulator runtime only
 
 The archive `rn-webos simulator pack` writes holds this file, the components of

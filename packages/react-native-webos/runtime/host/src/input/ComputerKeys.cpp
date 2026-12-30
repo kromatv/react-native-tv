@@ -18,11 +18,18 @@ constexpr RemoteKey kBack{.eventType = "back", .longEventType = {}, .isBack = tr
 constexpr SDL_Keycode kFirstPrinted = 0x20;
 constexpr SDL_Keycode kLastPrinted = 0x10FFFF;
 
+#if defined(__APPLE__)
+// Option writes the third character of a key.
+bool isShortcut(SDL_Keymod modifiers) {
+  return (modifiers & (SDL_KMOD_CTRL | SDL_KMOD_GUI)) != 0;
+}
+#else
 // AltGr writes the third character of a key, and Windows reports it as Ctrl and the right Alt.
 bool isShortcut(SDL_Keymod modifiers) {
   if ((modifiers & (SDL_KMOD_RALT | SDL_KMOD_MODE)) != 0) return false;
   return (modifiers & (SDL_KMOD_CTRL | SDL_KMOD_ALT | SDL_KMOD_GUI)) != 0;
 }
+#endif
 
 std::string utf8(SDL_Keycode character) {
   std::array<char, 5> text{};

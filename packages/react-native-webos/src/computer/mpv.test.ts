@@ -75,6 +75,15 @@ describe('ensureLibmpv', () => {
     );
   });
 
+  it('takes the headers of ANGLE for a Mac, and what macOS itself has from there', async () => {
+    const mac = await ensureLibmpv(buildTask(join('lib', 'libmpv.2.dylib')), 'macos');
+
+    const sources = vi.mocked(downloadVerified).mock.calls.map(([url]) => url);
+    expect(basename(mac.library)).toBe('libmpv.2.dylib');
+    expect(sources).toContainEqual(expect.stringContaining('SDL'));
+    expect(sources).not.toContainEqual(expect.stringContaining('zlib'));
+  });
+
   it('leaves no library behind a build that failed', async () => {
     const failing = recordingTask(() => Promise.reject(new Error('ninja failed')));
 
