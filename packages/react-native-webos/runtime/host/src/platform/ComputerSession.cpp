@@ -21,6 +21,7 @@ ComputerSession::ComputerSession(RemotePresses &keys, PointerInput &pointer, std
 }
 
 bool ComputerSession::handleEvent(const SDL_Event &event) {
+  pace_.handleEvent(event);
   cursor_.handleEvent(event);
   return nowPlaying_.handleEvent(event) || gamepad_.handleEvent(event);
 }

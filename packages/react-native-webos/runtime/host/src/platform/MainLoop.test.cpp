@@ -209,6 +209,33 @@ TEST_CASE("MainLoop keeps running frames a period apart, however late its timer 
   CHECK(typicalGap > 9.0);
 }
 
+TEST_CASE("MainLoop draws at the pace it is given, and at once when an event quickens it") {
+  const MainLoopScope scope;
+  auto &loop = MainLoop::get();
+  MainLoop::Clock::duration pace = std::chrono::hours(1);
+  std::vector<MainLoop::Clock::time_point> times;
+  loop.setPace([&pace](MainLoop::Clock::duration) { return pace; });
+  const auto callback = loop.addFrameCallback([&times, &loop](MainLoop::Clock::time_point frameTime) {
+    times.push_back(frameTime);
+    if (times.size() == 3) loop.quit();
+  });
+  std::size_t slowFrames = 0;
+  MainLoop::Clock::time_point quickened;
+  loop.addTimer(milliseconds(60), [&] {
+    slowFrames = times.size();
+    quickened = MainLoop::Clock::now();
+    pace = milliseconds(5);
+  });
+
+  loop.run();
+  loop.removeFrameCallback(callback);
+  loop.setPace(nullptr);
+
+  REQUIRE(times.size() == 3);
+  CHECK(slowFrames <= 2);
+  CHECK(times.back() - quickened < milliseconds(1000));
+}
+
 TEST_CASE("MainLoop wakes from its wait for a task posted by another thread, and tells its wait observer") {
   const MainLoopScope scope;
   auto &loop = MainLoop::get();

@@ -6,6 +6,7 @@
 #if defined(__linux__)
 #include "GameModeAwake.h"
 #endif
+#include "FramePace.h"
 #include "IdleCursor.h"
 #include "NowPlayingWatch.h"
 #include "SuspendWatch.h"
@@ -36,6 +37,7 @@ class ComputerSession final {
   void releaseKeys();
 
  private:
+  FramePace pace_;
   IdleCursor cursor_;
   GamepadInput gamepad_;
 #if defined(__linux__)
