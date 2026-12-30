@@ -1,8 +1,24 @@
 #pragma once
 
+#include <functional>
 #include <memory>
+#include <optional>
+#include <string>
 
 namespace rnwebos {
+
+/// What a now playing panel says of a film.
+struct NowPlaying {
+  std::string title;
+  std::string artist;
+  /// The address of its picture, or nothing.
+  std::string artwork;
+  double position{0};
+  /// 0 while it is not known.
+  double duration{0};
+  double rate{1};
+  bool playing{false};
+};
 
 /// A player the host can drive without JavaScript, as when the app leaves the
 /// foreground. Every method may be called from any thread.
@@ -13,6 +29,8 @@ class MediaSession {
   virtual bool isPlaying() const = 0;
   /// expo-video's `staysActiveInBackground`.
   virtual bool staysActiveInBackground() const = 0;
+  /// What it plays, while the app wants that shown: expo-video's `showNowPlayingNotification`.
+  virtual std::optional<NowPlaying> nowPlaying() const;
   virtual void play() = 0;
   virtual void pause() = 0;
   virtual void restart() = 0;
@@ -34,6 +52,13 @@ void markMediaSessionActive(const MediaSession *session);
 /// The session a command from outside the app is for: the one playing, else the one last
 /// played, else the one created last.
 std::shared_ptr<MediaSession> currentMediaSession();
+
+/// Calls `observer`, from any thread, when the answer of a session's `nowPlaying` is another one
+/// than time alone makes it. It takes the place of the observer before it; none stops the calls.
+void observeMediaSessions(std::function<void()> observer);
+
+/// Tells the observer that a session changed.
+void mediaSessionChanged();
 
 /// Pauses every playing session that may not stay active in the background, as
 /// expo-video does on Android when the app is backgrounded, logs the ones

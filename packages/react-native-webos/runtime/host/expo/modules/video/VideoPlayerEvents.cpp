@@ -42,6 +42,7 @@ void VideoPlayer::playerPlayingChanged(bool playing) {
     snapshot_.playing = playing;
   }
   if (playing) markMediaSessionActive(this);
+  mediaSessionChanged();
   emit("playingChange", folly::dynamic::object("isPlaying", playing)("oldIsPlaying", !playing));
 }
 
@@ -53,6 +54,7 @@ void VideoPlayer::playerLoaded(const LoadedMedia &media) {
     snapshot_.duration = media.duration;
     source = snapshot_.source;
   }
+  mediaSessionChanged();
   const auto audio = tracksPayload(TrackKind::Audio, media.audioTracks, media.audioTrack);
   const auto text = tracksPayload(TrackKind::Text, media.textTracks, media.textTrack);
   folly::dynamic video = folly::dynamic::array();

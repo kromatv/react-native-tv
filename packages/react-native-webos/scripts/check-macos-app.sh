@@ -66,8 +66,9 @@ show_app() {
 }
 
 publish_update() {
-  cp "$UPDATE" "$1/app.tgz"
-  cat > "$1/latest.json" << JSON
+  local feed="$1"
+  cp "$UPDATE" "$feed/app.tgz"
+  cat > "$feed/latest.json" << JSON
 {
   "version": "$UPDATE_VERSION",
   "platforms": {

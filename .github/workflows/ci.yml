@@ -112,7 +112,7 @@ jobs:
         clang lld llvm libclang-rt-dev cmake ninja-build generate-ninja pkg-config ccache python3
         libegl-dev libgles-dev libgl1-mesa-dri zlib1g-dev libicu-dev
         libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev
-        libxtst-dev libxkbcommon-dev libmpv2 fonts-dejavu-core fonts-noto-core
+        libxtst-dev libxkbcommon-dev libdbus-1-dev libmpv2 fonts-dejavu-core fonts-noto-core
       native-cache-paths: |
         ~/.cache/ccache
         ~/.cache/react-native-webos/downloads

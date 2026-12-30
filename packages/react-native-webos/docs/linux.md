@@ -127,3 +127,19 @@ profile 5 has none, and plays with wrong colours.
 
 To replace the library in an app you received, run the file with
 `--appimage-extract`, put yours at `usr/lib/libmpv.so.2`, and start `AppRun`.
+
+### What plays
+
+The desktop finds the film over MPRIS, and shows it with its picture and its
+buttons where it shows what plays: GNOME among the notifications, KDE Plasma in
+its panel. The media keys of a keyboard, and the buttons of headphones, move it
+from there whichever window is in front. A player asks for
+it as on a phone:
+
+```ts
+player.showNowPlayingNotification = true;
+player.replace({ uri, metadata: { title, artist, artwork } });
+```
+
+`artwork` is the address of a picture. The panel empties when the player is
+released, or once `showNowPlayingNotification` is `false`.

@@ -48,15 +48,18 @@ for directory in packages/*/; do
   package=$(basename "$directory")
   has_native=false
   [[ -f $directory/scripts/native-inputs.ts ]] && has_native=true
+  files=''
+  [[ $mac == true ]] || files=$(git -C "$directory" diff --name-only --relative "$BASE" HEAD)
+  for_the_mac=$mac
+  if grep -E "$named_for_the_mac" <<<"$files" >/dev/null; then for_the_mac=true; fi
 
   if [[ $all == true ]]; then
     echo "$package=true"
     echo "$package-native=$has_native"
-    echo "$package-mac=$mac"
+    echo "$package-mac=$for_the_mac"
     continue
   fi
 
-  files=$(git -C "$directory" diff --name-only --relative "$BASE" HEAD)
   if [[ -z $files ]]; then
     echo "$package=false"
     echo "$package-native=false"
@@ -64,11 +67,7 @@ for directory in packages/*/; do
     continue
   fi
   echo "$package=true"
-  if grep -E "$named_for_the_mac" <<<"$files" >/dev/null; then
-    echo "$package-mac=true"
-  else
-    echo "$package-mac=false"
-  fi
+  echo "$package-mac=$for_the_mac"
   if [[ $has_native == true ]]; then
     (cd "$directory" && bun scripts/native-inputs.ts <<<"$files") | sed "s/^native=/$package-native=/"
   else

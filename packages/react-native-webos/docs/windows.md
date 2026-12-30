@@ -203,3 +203,18 @@ tracks inside a file. The licences of all it holds are beside the app, under
 
 Dolby Vision profiles 7 and 8 play as the HDR10 or SDR picture inside them;
 profile 5 has none, and plays with wrong colours.
+
+### What plays
+
+The film is in Windows' own media controls, beside the volume, with its picture
+and its buttons. The media keys of a keyboard, and the buttons of headphones,
+move it from there whichever window is in front. A player asks for
+it as on a phone:
+
+```ts
+player.showNowPlayingNotification = true;
+player.replace({ uri, metadata: { title, artist, artwork } });
+```
+
+`artwork` is the address of a picture. The panel empties when the player is
+released, or once `showNowPlayingNotification` is `false`.

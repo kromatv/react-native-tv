@@ -66,7 +66,9 @@ static bool angle_load(struct angle *a)
 
 static bool angle_find_config(struct angle *a)
 {
-    EGLint id = 0, count = 0, target = 0;
+    EGLint id = 0;
+    EGLint count = 0;
+    EGLint target = 0;
     a->eglQueryContext(a->display, a->eglGetCurrentContext(), EGL_CONFIG_ID, &id);
     EGLint wanted[] = {EGL_CONFIG_ID, id, EGL_NONE};
     if (!a->eglChooseConfig(a->display, wanted, &a->config, 1, &count) || !count)
@@ -153,7 +155,8 @@ static bool map_plane(struct ra_hwdec_mapper *mapper, IOSurfaceRef surface, int 
     int h = IOSurfaceGetHeightOfPlane(surface, n);
 
     GLint internal_format;
-    GLenum format, type;
+    GLenum format;
+    GLenum type;
     ra_gl_get_format(fmt, &internal_format, &format, &type);
 
     EGLint attrs[] = {

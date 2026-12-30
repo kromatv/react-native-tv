@@ -87,7 +87,17 @@ goes on. `CLOCK_BOOTTIME` counts the time asleep and `CLOCK_MONOTONIC` does
 not, so their difference grows by the length of the sleep
 ([clock_gettime(2)](https://man7.org/linux/man-pages/man2/clock_gettime.2.html)).
 
-## 7. What this means for this package
+## 7. What plays
+
+| Fact | How it is known |
+|---|---|
+| A desktop finds a player by its name on the session bus, `org.mpris.MediaPlayer2.` and the player's own, with a second copy's number after it. The object `/org/mpris/MediaPlayer2` has the interfaces `org.mpris.MediaPlayer2` and `org.mpris.MediaPlayer2.Player` | documented, [MPRIS 2.2](https://specifications.freedesktop.org/mpris-spec/latest/) |
+| Times are in microseconds. `Position` moves by itself at `Rate` while `PlaybackStatus` is `Playing`, and its changes are never announced: `Seeked` tells a jump | documented, [the player's interface](https://specifications.freedesktop.org/mpris-spec/latest/Player_Interface.html) |
+| `SetPosition` names the film by its `mpris:trackid`, a path that no other film has, and is ignored when that is not the one that plays | documented, the same |
+| GNOME shows a player whose `CanPlay` is true, by the name and icon of its `DesktopEntry`, and drops it when its name leaves the bus | read, [`mpris.js`](https://github.com/GNOME/gnome-shell/blob/main/js/ui/mpris.js) |
+| libdbus answers a call no filter takes with the error `UnknownMethod`, and `Ping` by itself | read, [`dbus-connection.c`](https://gitlab.freedesktop.org/dbus/dbus/-/blob/main/dbus/dbus-connection.c), `dbus_connection_dispatch` |
+
+## 8. What this means for this package
 
 - The app is one AppImage in `~/Applications`, which no system update touches,
   with its own libmpv and C++ library inside, and the system's driver, libva and

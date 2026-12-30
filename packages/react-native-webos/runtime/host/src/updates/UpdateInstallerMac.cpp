@@ -3,6 +3,7 @@
 #include "../logging/Log.h"
 #include "../platform/ProgramPlaces.h"
 
+#include <crt_externs.h>
 #include <spawn.h>
 #include <sys/stdio.h>
 #include <sys/wait.h>
@@ -14,8 +15,6 @@
 #include <string>
 #include <system_error>
 #include <vector>
-
-extern "C" char **environ;
 
 namespace rnwebos {
 
@@ -34,7 +33,7 @@ bool run(std::vector<std::string> command) {
   for (auto &argument : command) arguments.push_back(argument.data());
   arguments.push_back(nullptr);
   pid_t child = 0;
-  if (posix_spawn(&child, arguments.front(), nullptr, nullptr, arguments.data(), environ) != 0) return false;
+  if (posix_spawn(&child, arguments.front(), nullptr, nullptr, arguments.data(), *_NSGetEnviron()) != 0) return false;
   int status = 0;
   while (waitpid(child, &status, 0) < 0) {
     if (errno != EINTR) return false;
@@ -65,8 +64,10 @@ class Workshop {
 
 fs::path bundleIn(const fs::path &directory) {
   std::error_code error;
-  for (fs::directory_iterator entry(directory, error); !error && entry != fs::directory_iterator(); entry.increment(error)) {
+  fs::directory_iterator entry(directory, error);
+  while (!error && entry != fs::directory_iterator()) {
     if (entry->path().extension() == ".app" && fs::exists(entry->path() / "Contents/Info.plist", error)) return entry->path();
+    entry.increment(error);
   }
   return {};
 }

@@ -57,7 +57,7 @@ export class Reporter {
   /** Runs one step, then prints it as done (with `summarize`'s text) or failed. */
   async step<T>(
     title: string,
-    work: (task: Task) => Promise<T>,
+    work: (task: Task) => Promise<T> | T,
     summarize?: (result: T) => string,
   ): Promise<T> {
     const started = performance.now();

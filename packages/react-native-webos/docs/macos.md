@@ -164,3 +164,18 @@ HEVC, VP9 and AV1 on the media engine where the chip has one for it, all common
 sounds, and the subtitle tracks inside a file. The licences of all it holds are
 in the app, under `Contents/Resources/licenses`. To replace the library, put
 yours at `Contents/Frameworks/libmpv.2.dylib` and sign the app again.
+
+### What plays
+
+The film is in Now Playing, in Control Center and the menu bar, with its picture
+and its buttons. The media keys of a keyboard, and the buttons of headphones,
+move it from there whichever window is in front. A player asks for
+it as on a phone:
+
+```ts
+player.showNowPlayingNotification = true;
+player.replace({ uri, metadata: { title, artist, artwork } });
+```
+
+`artwork` is the address of a picture. The panel empties when the player is
+released, or once `showNowPlayingNotification` is `false`.
