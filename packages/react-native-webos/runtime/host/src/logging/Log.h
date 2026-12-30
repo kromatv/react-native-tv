@@ -2,6 +2,7 @@
 
 #include <exception>
 #include <memory>
+#include <string>
 #include <string_view>
 
 namespace rnwebos {
@@ -19,6 +20,13 @@ class LogSink {
 /// Logs to standard error and to the installed sink, if any.
 /// Safe from any thread.
 void log(LogLevel level, std::string_view message);
+
+/// Leaves the query out of every address logged from now on: it may hold a key to a server, and a
+/// computer keeps its logs in a file that people send when they ask for help.
+void hideQueriesInLogs();
+
+/// `message` with the query of each address in it replaced by an ellipsis.
+std::string withoutQueries(std::string_view message);
 
 /// Logs `error` as an exception that reached `boundary`, such as "the main
 /// loop", where nothing above catches it.

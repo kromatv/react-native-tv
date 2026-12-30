@@ -86,7 +86,9 @@ too. What the app keeps for its user stays in `~/.local/share/<package>`.
 
 What the installed app writes goes to `~/.local/state/<package>`: `log.txt` for
 the last start and `log.previous.txt` for the one before. The Logs action of its
-menu entry opens that folder, for a user who reports a problem.
+menu entry opens that folder, for a user who reports a problem. The logs hold no
+letter that was typed, and an address in them stops at its question mark, since
+what follows may be a key.
 
 If the buttons do nothing in Game Mode, open the controller settings of the app
 and choose the "Gamepad" template.

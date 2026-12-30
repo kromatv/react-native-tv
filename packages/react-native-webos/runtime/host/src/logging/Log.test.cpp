@@ -75,6 +75,27 @@ TEST_CASE("log hands every level to the sink as it was given") {
   CHECK(sink->lines[3].first == LogLevel::Error);
 }
 
+TEST_CASE("an address loses its query, and what is around it stays") {
+  CHECK(withoutQueries("loading https://a.tv/clip.mp4?ticket=s3cret, then (http://b.tv/x?k=1)") ==
+        "loading https://a.tv/clip.mp4?... then (http://b.tv/x?...)");
+  CHECK(withoutQueries("https://a.tv/clip.mp4") == "https://a.tv/clip.mp4");
+  CHECK(withoutQueries("Is https://a.tv there?") == "Is https://a.tv there?");
+  CHECK(withoutQueries("no address? none") == "no address? none");
+}
+
+TEST_CASE("queries are left out of the log from when the host asks for it") {
+  auto sink = installRecordingSink();
+
+  log(LogLevel::Info, "https://a.tv/?k=1");
+  hideQueriesInLogs();
+  log(LogLevel::Info, "https://a.tv/?k=1");
+  setLogSink(nullptr);
+
+  REQUIRE(sink->lines.size() == 2);
+  CHECK(sink->lines[0].second == "https://a.tv/?k=1");
+  CHECK(sink->lines[1].second == "https://a.tv/?...");
+}
+
 TEST_CASE("logLevelName names every level") {
   CHECK(logLevelName(LogLevel::Debug) == "debug");
   CHECK(logLevelName(LogLevel::Info) == "info");

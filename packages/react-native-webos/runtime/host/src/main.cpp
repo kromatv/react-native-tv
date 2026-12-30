@@ -59,6 +59,7 @@ int main(int argc, char **argv) {
   try {
     auto config = loadHostConfig(resourceDir);
 #if RN_WEBOS_COMPUTER
+    hideQueriesInLogs();
     installer = InstallerRun::start(config, {argv, static_cast<std::size_t>(argc)});
     if (!startOnComputer(config)) return installer ? installer->exitCode() : 0;
 #endif

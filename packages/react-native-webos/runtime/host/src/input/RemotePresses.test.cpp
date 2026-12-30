@@ -1,5 +1,6 @@
 #include "RemotePresses.h"
 
+#include "../logging/Log.h"
 #include "../threading/MainLoop.test.h"
 
 #include <doctest/doctest.h>
@@ -8,6 +9,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -34,6 +36,13 @@ SDL_KeyboardEvent keyEvent(SDL_Scancode scancode, Uint64 milliseconds = 0, Uint1
 std::string describe(const RemoteEvent &event) {
   return std::string(event.eventType) + "/" + std::to_string(event.keyAction) + (event.isBack ? " back" : "");
 }
+
+class RecordingSink final : public LogSink {
+ public:
+  void write(LogLevel, std::string_view message) override { lines.emplace_back(message); }
+
+  std::vector<std::string> lines;
+};
 
 struct Remote {
   testing::MainLoopScope loop;
@@ -179,6 +188,19 @@ TEST_CASE("presses with no key filter report a key at its release, and nothing f
   }
 
   CHECK(events == std::vector<std::string>{"play/1"});
+}
+
+TEST_CASE_FIXTURE(Remote, "a key of the remote with no meaning is logged, and a letter never is") {
+  const auto sink = std::make_shared<RecordingSink>();
+  setLogSink(sink);
+  auto letter = keyEvent(SDL_SCANCODE_K, 0, 45);
+  letter.key = SDLK_K;
+
+  CHECK_FALSE(presses.keyDown(letter));
+  CHECK_FALSE(presses.keyDown(keyEvent(SDL_SCANCODE_UNKNOWN, 0, 747)));
+  setLogSink(nullptr);
+
+  CHECK(sink->lines == std::vector<std::string>{"Unmapped key: scancode 0, code 747"});
 }
 
 } // namespace rnwebos
