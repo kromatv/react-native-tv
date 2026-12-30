@@ -3,25 +3,18 @@
 #include "../logging/Log.h"
 #include "../threading/MainThread.h"
 #include "MainLoop.h"
+#include "WindowsRuntime.h"
 
 #include <SDL3/SDL_properties.h>
 #include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_video.h>
 
-#include <windows.h>
-
-// Windows' BYTE and boolean are one type here, and its headers describe a reference to each.
-#define ____FIReference_1_BYTE_INTERFACE_DEFINED__
-#include <roapi.h>
 #include <shcore.h>
 #include <systemmediatransportcontrolsinterop.h>
 #include <windows.media.h>
 #include <windows.storage.streams.h>
-#include <winstring.h>
-#include <wrl/client.h>
 
 #include <algorithm>
-#include <atomic>
 #include <chrono>
 #include <functional>
 #include <optional>
@@ -34,7 +27,6 @@ namespace {
 
 namespace media = ABI::Windows::Media;
 namespace streams = ABI::Windows::Storage::Streams;
-using ABI::Windows::Foundation::ITypedEventHandler;
 using ABI::Windows::Foundation::TimeSpan;
 using Microsoft::WRL::ComPtr;
 
@@ -43,85 +35,17 @@ constexpr std::chrono::seconds kPeriod{5};
 constexpr double kTicks = 10'000'000;
 constexpr double kSkipSeconds = 10;
 
-std::wstring wide(const std::string &text) {
-  const int length = static_cast<int>(text.size());
-  std::wstring result(static_cast<std::size_t>(MultiByteToWideChar(CP_UTF8, 0, text.data(), length, nullptr, 0)), L'\0');
-  MultiByteToWideChar(CP_UTF8, 0, text.data(), length, result.data(), static_cast<int>(result.size()));
-  return result;
-}
-
-/// A text in the form Windows' runtime takes it, for as long as this lives.
-class RuntimeText final {
- public:
-  explicit RuntimeText(std::wstring text) : text_(std::move(text)) {
-    WindowsCreateStringReference(text_.c_str(), static_cast<UINT32>(text_.size()), &header_, &string_);
-  }
-  RuntimeText(const RuntimeText &) = delete;
-  RuntimeText &operator=(const RuntimeText &) = delete;
-
-  HSTRING get() const {
-    return string_;
-  }
-
- private:
-  const std::wstring text_;
-  HSTRING_HEADER header_{};
-  HSTRING string_{nullptr};
-};
-
 TimeSpan timeOf(double seconds) {
   return {.Duration = static_cast<INT64>(seconds * kTicks)};
 }
 
-template <typename Interface>
-ComPtr<Interface> factoryOf(const wchar_t *name) {
-  ComPtr<Interface> factory;
-  RoGetActivationFactory(RuntimeText(std::wstring(name)).get(), IID_PPV_ARGS(&factory));
-  return factory;
-}
-
-/// Runs a function with the arguments of an event, on a thread of Windows'.
-template <typename Sender, typename Arguments, typename ArgumentsInterface>
-class EventHandler final : public ITypedEventHandler<Sender *, Arguments *> {
- public:
-  using Run = std::function<void(ArgumentsInterface &arguments)>;
-
-  explicit EventHandler(Run run) : run_(std::move(run)) {}
-  virtual ~EventHandler() = default;
-
-  HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void **object) override {
-    using Handler = ITypedEventHandler<Sender *, Arguments *>;
-    if (id != __uuidof(IUnknown) && id != __uuidof(IAgileObject) && id != __uuidof(Handler)) {
-      *object = nullptr;
-      return E_NOINTERFACE;
-    }
-    *object = this;
-    AddRef();
-    return S_OK;
-  }
-  ULONG STDMETHODCALLTYPE AddRef() override {
-    return ++references_;
-  }
-  ULONG STDMETHODCALLTYPE Release() override {
-    const ULONG left = --references_;
-    if (left == 0) delete this;
-    return left;
-  }
-  HRESULT STDMETHODCALLTYPE Invoke(media::ISystemMediaTransportControls *, ArgumentsInterface *arguments) override {
-    run_(*arguments);
-    return S_OK;
-  }
-
- private:
-  const Run run_;
-  std::atomic<ULONG> references_{1};
-};
-
 using ButtonPressed =
-    EventHandler<media::SystemMediaTransportControls, media::SystemMediaTransportControlsButtonPressedEventArgs,
+    EventHandler<media::SystemMediaTransportControls, media::ISystemMediaTransportControls,
+                 media::SystemMediaTransportControlsButtonPressedEventArgs,
                  media::ISystemMediaTransportControlsButtonPressedEventArgs>;
 using PositionAsked =
-    EventHandler<media::SystemMediaTransportControls, media::PlaybackPositionChangeRequestedEventArgs,
+    EventHandler<media::SystemMediaTransportControls, media::ISystemMediaTransportControls,
+                 media::PlaybackPositionChangeRequestedEventArgs,
                  media::IPlaybackPositionChangeRequestedEventArgs>;
 
 ComPtr<media::ISystemMediaTransportControls> controlsOfWindow() {
