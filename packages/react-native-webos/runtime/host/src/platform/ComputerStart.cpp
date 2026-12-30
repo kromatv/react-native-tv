@@ -3,7 +3,7 @@
 namespace rnwebos {
 
 // On Linux what starts the app does this (runtime/linux/app/AppRun).
-bool startOnComputer(std::string_view /*resourceDir*/) {
+bool startOnComputer(const HostConfig & /*config*/) {
   return true;
 }
 

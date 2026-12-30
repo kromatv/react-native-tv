@@ -17,6 +17,7 @@ has_desktop() {
 
 say() {
   message="$1"
+  [ -z "${quiet:-}" ] || return 0
   echo "$message"
   if has_desktop kdialog; then
     kdialog --title "$APP_NAME" --msgbox "$message" 2> /dev/null || true

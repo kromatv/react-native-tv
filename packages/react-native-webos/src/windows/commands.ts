@@ -41,9 +41,10 @@ export const packageCommand: Command = {
     const reporter = new Reporter({ verbose: flags.verbose ?? false });
     const root = resolve(context.cwd, flags.project ?? '.');
     const app = loadWindowsProject(root, entryPath(flags, context));
-    const installer = await windowsPackageSteps(reporter, app);
+    const [installer = '', msi] = await windowsPackageSteps(reporter, app);
     reporter.line();
     reporter.field('App', formatPath(installer, context.cwd));
+    if (msi !== undefined) reporter.field('Package', formatPath(msi, context.cwd));
     reporter.note(
       'Open it on a computer with Windows 10 or 11: it installs the app and starts it.',
     );

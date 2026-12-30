@@ -8,6 +8,8 @@
 
 #include <mutex>
 #include <optional>
+#include <string>
+#include <string_view>
 #include <utility>
 
 namespace rnwebos {
@@ -22,8 +24,7 @@ std::string hint(const char *name) {
 /// The app as a player on the session bus, there while it has a film.
 class MprisPanel final : public NowPlayingPanel {
  public:
-  explicit MprisPanel(Buttons buttons)
-      : id_(hint(SDL_HINT_APP_ID)), name_(hint(SDL_HINT_APP_NAME)), buttons_(std::move(buttons)) {}
+  explicit MprisPanel(Buttons buttons) : buttons_(std::move(buttons)) {}
 
   void show(const NowPlaying &film, const std::filesystem::path &artwork) override;
   void clear() override {
@@ -32,12 +33,12 @@ class MprisPanel final : public NowPlayingPanel {
 
  private:
   std::optional<MprisFilm> shown();
-  DBusDictionary properties(const std::string &interface);
-  bool call(const std::string &interface, const std::string &member, const DBusObject::Arguments &arguments);
-  bool move(const std::string &member, const DBusObject::Arguments &arguments);
+  DBusDictionary properties(std::string_view interface);
+  bool call(std::string_view interface, std::string_view member, const DBusObject::Arguments &arguments);
+  bool move(std::string_view member, const DBusObject::Arguments &arguments);
 
-  const std::string id_;
-  const std::string name_;
+  const std::string id_{hint(SDL_HINT_APP_ID)};
+  const std::string name_{hint(SDL_HINT_APP_NAME)};
   const Buttons buttons_;
   std::mutex mutex_;
   std::optional<MprisFilm> film_;
@@ -67,8 +68,9 @@ void MprisPanel::show(const NowPlaying &film, const std::filesystem::path &artwo
         });
     return;
   }
-  auto changed = mprisPlayer(next);
-  if (!before || mprisPlayer(*before) != changed) player_->propertiesChanged(kMprisPlayer, std::move(changed));
+  if (auto changed = mprisPlayer(next); !before || mprisPlayer(*before) != changed) {
+    player_->propertiesChanged(kMprisPlayer, std::move(changed));
+  }
   if (before && before->jumpedTo(next)) player_->emit(kMprisPlayer, "Seeked", {mprisTime(film.position)});
 }
 
@@ -77,17 +79,16 @@ std::optional<MprisFilm> MprisPanel::shown() {
   return film_;
 }
 
-DBusDictionary MprisPanel::properties(const std::string &interface) {
+DBusDictionary MprisPanel::properties(std::string_view interface) {
   if (interface == kMprisApp) return mprisApp(name_, id_);
   const auto film = shown();
   if (interface != kMprisPlayer || !film) return {};
   auto player = mprisPlayer(*film);
-  player.push_back({"Position", mprisTime(film->positionAt(MprisFilm::Clock::now()))});
+  player.emplace_back("Position", mprisTime(film->positionAt(MprisFilm::Clock::now())));
   return player;
 }
 
-bool MprisPanel::call(const std::string &interface, const std::string &member,
-                      const DBusObject::Arguments &arguments) {
+bool MprisPanel::call(std::string_view interface, std::string_view member, const DBusObject::Arguments &arguments) {
   if (interface != kMprisPlayer) return false;
   if (member == "Play") {
     runOnMainThread(buttons_.play);
@@ -101,7 +102,7 @@ bool MprisPanel::call(const std::string &interface, const std::string &member,
   return true;
 }
 
-bool MprisPanel::move(const std::string &member, const DBusObject::Arguments &arguments) {
+bool MprisPanel::move(std::string_view member, const DBusObject::Arguments &arguments) {
   if (arguments.empty()) return member == "Next" || member == "Previous";
   const auto *time = std::get_if<std::int64_t>(&arguments.back());
   if (time == nullptr) return false;
@@ -111,9 +112,8 @@ bool MprisPanel::move(const std::string &member, const DBusObject::Arguments &ar
     return true;
   }
   if (member != "SetPosition") return false;
-  const auto film = shown();
   // A place in the film before this one is out of date.
-  if (film && arguments.front() == DBusValue(film->path()) && film->holds(seconds)) {
+  if (const auto film = shown(); film && arguments.front() == DBusValue(film->path()) && film->holds(seconds)) {
     runOnMainThread([seekTo = buttons_.seekTo, seconds] { seekTo(seconds); });
   }
   return true;

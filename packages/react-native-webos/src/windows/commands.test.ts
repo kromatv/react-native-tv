@@ -36,11 +36,15 @@ describe('rn-windows build-runtime', () => {
 
 describe('rn-windows package', () => {
   it('builds the app of the project it is given and says where the installer is', async () => {
-    vi.mocked(windowsPackageSteps).mockResolvedValue(join(CWD, 'windows', 'Demo-setup.exe'));
+    vi.mocked(windowsPackageSteps).mockResolvedValue([
+      join(CWD, 'windows', 'Demo-setup.exe'),
+      join(CWD, 'windows', 'Demo.msi'),
+    ]);
 
     await packageCommand.run(['--project', 'app'], { cwd: CWD });
 
     expect(loadWindowsProject).toHaveBeenCalledWith(join(CWD, 'app'), undefined);
     expect(output.stdout()).toContain('windows/Demo-setup.exe');
+    expect(output.stdout()).toContain('windows/Demo.msi');
   });
 });

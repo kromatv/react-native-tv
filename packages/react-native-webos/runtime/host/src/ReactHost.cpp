@@ -25,8 +25,8 @@ constexpr auto kDeviceAnswerBudget = std::chrono::milliseconds(500);
 
 } // namespace
 
-ReactHost::ReactHost(const std::string &resourceDir, const LaunchParameters &launch)
-    : config_(loadHostConfig(resourceDir)),
+ReactHost::ReactHost(HostConfig config, const LaunchParameters &launch)
+    : config_(std::move(config)),
       lifetime_(std::make_shared<ReactHost *>(this)),
       weakHost_(lifetime_) {
   try {
@@ -63,6 +63,7 @@ void ReactHost::start(const LaunchParameters &launch) {
   input_.pointerInput = std::make_unique<PointerInput>(*scene_, [this](facebook::react::Tag tag) {
     return presenter_ ? presenter_->mountingManager().findView(tag) : nullptr;
   });
+  window_->setGrip([this](SkPoint point) { return !input_.pointerInput->isPressable(point); });
 #if RN_WEBOS_COMPUTER
   input_.computer = std::make_unique<ComputerSession>(*input_.remotePresses, *input_.pointerInput, [this] {
     log(LogLevel::Info, "The computer slept");

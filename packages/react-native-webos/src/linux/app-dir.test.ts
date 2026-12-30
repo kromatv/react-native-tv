@@ -70,6 +70,7 @@ describe('stageLinuxApp', () => {
         "export APP_NAME='Demo TV'",
         "export APP_FILE='Demo-TV.AppImage'",
         `export APP_UPDATES='${feed}'`,
+        "export APP_INSTALLER=''",
         '',
       ].join('\n'),
     );

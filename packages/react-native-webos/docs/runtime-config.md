@@ -22,6 +22,7 @@ starts. `rn-webos package` and `rn-webos run` write it; you do not edit it.
 | `development` | no, default `false` | A fatal JavaScript error shows a red error screen with its stack, and Back closes the app. In a release build the app closes after logging the error, as React Native does on Android and iOS. |
 | `log` | no | Stream every log line, JavaScript and native, to this host and port, where `rn-webos run` or `rn-webos logs` prints them. A retail TV does not let a developer read its system log, so a development build needs this. A native crash is streamed here too. |
 | `window` | no | An app on a computer opens in a window: its `title`, `width`, `height`, `minWidth` and `minHeight`, in points. Without it the app fills the screen, as on a TV. `rn-windows` and `rn-macos` write it, and `rn-linux` for an app that asks for a window. |
+| `installer` | no | The app's own installer on a computer: the `appKey` of its component, and the `width` and `height` of its window, in points ([installer.md](installer.md)). The runtime shows it when it is started with `--setup`. |
 | `updates` | no | Where an installed app for Windows or the Mac finds its next version: the address of its `feed`, the `publicKey` its updates are signed with, and the `version` it is ([windows.md](windows.md#updates)). |
 
 The runtime refuses a file that is missing, larger than 64 KiB, or whose fields

@@ -1,6 +1,6 @@
 #include "ComputerStart.h"
 
-#include "../HostConfig.h"
+#include "../installer/InstallerRun.h"
 #include "../logging/LogFile.h"
 #include "../updates/ConfiguredUpdates.h"
 #include "AppPaths.h"
@@ -40,16 +40,17 @@ void bringToFront(const std::wstring &windowClass) {
 
 } // namespace
 
-bool startOnComputer(std::string_view resourceDir) {
-  const auto config = loadHostConfig(std::string(resourceDir));
-  const auto id = wide(config.packageId);
+bool startOnComputer(const HostConfig &config) {
+  const bool isInstaller = InstallerRun::current() != nullptr;
+  const auto name = isInstaller ? config.packageId + ".setup" : config.packageId;
+  const auto id = wide(name);
   if (!isFirstCopy(id)) {
     bringToFront(id);
     return false;
   }
-  keepLogsIn(directoryOfUser() / "logs");
+  keepLogsIn(directoryOfUser() / (isInstaller ? "logs/installer" : "logs"));
   if (startUpdates(config, directoryOfUser() / "updates")) return false;
-  SDL_RegisterApp(config.packageId.c_str(), CS_OWNDC, nullptr);
+  SDL_RegisterApp(name.c_str(), CS_OWNDC, nullptr);
   // The volume mixer shows it.
   if (config.window) SDL_SetHint(SDL_HINT_APP_NAME, config.window->title.c_str());
   return true;

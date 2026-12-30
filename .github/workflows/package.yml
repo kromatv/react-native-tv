@@ -451,7 +451,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends \
-            clang lld llvm cmake ninja-build make patch meson nasm pkg-config ccache git python3 xz-utils bzip2 nsis minisign
+            clang lld llvm cmake ninja-build make patch meson nasm pkg-config ccache git python3 xz-utils bzip2 nsis minisign wixl
       - id: windows-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -469,6 +469,7 @@ jobs:
           mkdir windows-app
           bun src/windows/main.ts package --project example
           mv example/windows/release/*.exe windows-app/example.exe
+          mv example/windows/release/*.msi windows-app/example.msi
           bun src/windows/main.ts package --project example --entry example/src/screens/video/main.ts
           mv example/windows/release/*.exe windows-app/film.exe
           minisign -G -W -p windows-app/film.pub -s "$RUNNER_TEMP/film.key"
@@ -515,9 +516,11 @@ jobs:
       - run: mkdir pictures
       - name: Install the example, let it update itself to the film, remove it
         run: ./scripts/check-windows-app.ps1 windows-app/example.exe windows-app/film.exe windows-app/film.pub org.rnwebos.example pictures 'H.264 MP4, 1080p (Jellyfin)'
-      - name: Look at both screens
+      - name: Install it from its own window, then from its package
+        run: ./scripts/check-windows-installers.ps1 windows-app/example.exe windows-app/example.msi org.rnwebos.example 'RN Windows Example' pictures
+      - name: Look at the screens
         run: |
-          foreach ($name in 'installed', 'updated') {
+          foreach ($name in 'installed', 'updated', 'installer-window', 'installer-app', 'package-window', 'package-app') {
             bun ../../scripts/check-screenshot.ts "pictures/$name.png"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
@@ -594,9 +597,11 @@ jobs:
           key: ${{ steps.macos-cache.outputs.cache-primary-key }}
       - name: Start the example, let it update itself to the film
         run: ./scripts/check-macos-app.sh "macos-app/RN Mac Example.app" macos-app/film.tgz macos-app/film.pub org.rnwebos.example pictures
-      - name: Look at both screens
+      - name: Install it from its own window
+        run: ./scripts/check-macos-installer.sh macos-app/example.dmg org.rnwebos.example pictures
+      - name: Look at the screens
         run: |
-          for name in installed updated; do
+          for name in installed updated installer-window installer-done installer-app; do
             bun ../../scripts/check-screenshot.ts "pictures/$name.png"
           done
       - if: ${{ !cancelled() }}

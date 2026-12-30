@@ -4,8 +4,8 @@
 
 namespace rnwebos {
 
-/// The calls of the desktop's own libdbus-1 this program makes, opened and never linked.
-struct DBusLibrary {
+/// The calls of libdbus-1 on a connection to a bus, and on the errors it gives.
+struct DBusConnectionCalls {
   decltype(&dbus_bus_get_private) busGetPrivate{nullptr};
   decltype(&dbus_bus_request_name) busRequestName{nullptr};
   decltype(&dbus_connection_add_filter) addFilter{nullptr};
@@ -20,6 +20,10 @@ struct DBusLibrary {
   decltype(&dbus_connection_unref) unref{nullptr};
   decltype(&dbus_error_free) errorFree{nullptr};
   decltype(&dbus_error_init) errorInit{nullptr};
+};
+
+/// The calls of libdbus-1 on one message.
+struct DBusMessageCalls {
   decltype(&dbus_message_get_interface) interfaceOf{nullptr};
   decltype(&dbus_message_get_member) memberOf{nullptr};
   decltype(&dbus_message_get_path) pathOf{nullptr};
@@ -37,6 +41,9 @@ struct DBusLibrary {
   decltype(&dbus_message_new_signal) newSignal{nullptr};
   decltype(&dbus_message_unref) messageUnref{nullptr};
 };
+
+/// The calls of the desktop's own libdbus-1 this program makes, opened and never linked.
+struct DBusLibrary : DBusConnectionCalls, DBusMessageCalls {};
 
 /// Null where the desktop has none, or an older one without a call above.
 const DBusLibrary *dbusLibrary();

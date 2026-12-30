@@ -14,6 +14,7 @@ import { appSetupSteps, dataFileSteps } from '../pipeline/package-steps.ts';
 import { stageWindowsApp } from './app-dir.ts';
 import { writeExecutableResources, type ExecutableResources } from './executable-resources.ts';
 import { writeInstaller } from './installer.ts';
+import { writePackageFile } from './package-file.ts';
 import { requireWindowsBuild } from './requirements.ts';
 import type { WindowsProject } from './windows-project.ts';
 
@@ -35,7 +36,7 @@ export async function windowsRuntimeSteps(
   app: WindowsProject,
 ): Promise<WindowsRuntime> {
   claimGeneratedDir(app.windowsDir, PROGRAM);
-  await reporter.step('Computer', (task) => requireWindowsBuild(task));
+  await reporter.step('Computer', (task) => requireWindowsBuild(task, app.config));
   const resources = await writeExecutableResources(app, join(app.windowsDir, 'build', 'resources'));
   const runtime = await computerRuntimeSteps(reporter, app, {
     target: 'windows',
@@ -70,12 +71,13 @@ async function appDirSteps(
 
 /**
  * Builds the app, from scratch or incrementally, into one program that
- * installs it, and returns its path.
+ * installs it and, for an app with `msi` settings, a Windows Installer
+ * package. Returns their paths, the program first.
  */
 export async function windowsPackageSteps(
   reporter: Reporter,
   app: WindowsProject,
-): Promise<string> {
+): Promise<string[]> {
   const { config, windowsDir } = app;
   await appSetupSteps(reporter, app, WINDOWS_PLATFORM, (root) =>
     platformMetroIssue(root, WINDOWS_PLATFORM, METRO_HINT),
@@ -85,11 +87,19 @@ export async function windowsPackageSteps(
   const release = join(windowsDir, 'release');
   await rm(release, { recursive: true, force: true });
   await mkdir(release, { recursive: true });
-  const installer = join(release, `${fileTitle(config)}-${config.version}-x64-setup.exe`);
+  const name = join(release, `${fileTitle(config)}-${config.version}-x64`);
+  const installer = `${name}-setup.exe`;
   await reporter.step(
     'Installer',
     (task) => writeInstaller(task, { app, appDir, resources }, installer),
     () => sizeOf(installer),
   );
-  return installer;
+  if (config.msi === undefined) return [installer];
+  const msi = `${name}.msi`;
+  await reporter.step(
+    'Installer package',
+    (task) => writePackageFile(task, { app, appDir, resources }, msi),
+    () => sizeOf(msi),
+  );
+  return [installer, msi];
 }

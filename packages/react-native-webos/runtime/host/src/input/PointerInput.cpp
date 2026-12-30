@@ -99,6 +99,14 @@ PointerInput::Target PointerInput::targetAt(SkPoint point) const {
   return target;
 }
 
+bool PointerInput::isPressable(SkPoint point) const {
+  using enum ViewEvents::Offset;
+  for (const auto *view = targetAt(point).view; view != nullptr; view = view->parent()) {
+    if (listensTo(*view, StartShouldSetResponder, StartShouldSetResponderCapture) || listensTo(*view, Click, ClickCapture)) return true;
+  }
+  return false;
+}
+
 bool PointerInput::handleEvent(const SDL_Event &event) {
   switch (event.type) {
     case SDL_EVENT_MOUSE_MOTION:

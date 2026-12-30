@@ -2,14 +2,24 @@
 ; it. `/S` installs without a window, as an update does, and starts the app only with `/R` or when it
 ; had to close it. An app it cannot unpack or cannot close stays as it was.
 ;
+; With APP_WINDOW the app shows its own installer instead of this one's window: a copy of it, unpacked
+; for that alone without the file APP_WINDOW names, which installs with `/S /SETUP`. Should that window
+; not open, this one's does.
+;
 ; `src/windows/installer.ts` defines APP_ID, APP_NAME, APP_VERSION, APP_EXECUTABLE, APP_DIR,
-; APP_ICON and OUTPUT, and REPLACED_APP for an app that takes the place of another.
+; APP_ICON and OUTPUT, REPLACED_APP for an app that takes the place of another, and
+; PACKAGE_CODE, the UpgradeCode of the packages this installer takes the place of.
 
 Unicode true
 ManifestDPIAware true
 ManifestSupportedOS Win10
 RequestExecutionLevel user
-SetCompressor /SOLID lzma
+!ifdef APP_WINDOW
+  ; Packed as one, all of it is unpacked before the first line runs, with a window that says so.
+  SetCompressor lzma
+!else
+  SetCompressor /SOLID lzma
+!endif
 SetCompressorDictSize 64
 
 !include FileFunc.nsh
@@ -27,6 +37,7 @@ SetCompressorDictSize 64
 !define NEW_FILES "$INSTDIR\update"
 
 Var AppIsWanted
+Var AnswersAppWindow
 
 Name "${APP_NAME}"
 OutFile "${OUTPUT}"
@@ -112,6 +123,40 @@ Function un.onInit
   !insertmacro RunAlone
 FunctionEnd
 
+Function StartApp
+  ${If} $AppIsWanted = 1
+  ${AndIf} $AnswersAppWindow = 0
+  ${AndIf} ${FileExists} "$INSTDIR\${APP_EXECUTABLE}"
+    Exec '"$INSTDIR\${APP_EXECUTABLE}"'
+  ${EndIf}
+FunctionEnd
+
+!ifdef APP_WINDOW
+; It has a name of its own: CloseApp ends the programs that have the app's.
+Function ShowAppWindow
+  InitPluginsDir
+  SetOutPath "$PLUGINSDIR\app"
+  File /r /x "${APP_WINDOW}" "${APP_DIR}/*"
+  Rename "$PLUGINSDIR\app\${APP_EXECUTABLE}" "$PLUGINSDIR\app\setup.exe"
+  ClearErrors
+  ExecWait '"$PLUGINSDIR\app\setup.exe" --setup "$EXEPATH"' $0
+  ${If} ${Errors}
+    StrCpy $0 1
+  ${EndIf}
+  SetOutPath "$TEMP"
+  RMDir /r "$PLUGINSDIR\app"
+  ; InstallerAnswer in runtime/host/src/installer/InstallerSteps.h.
+  ${If} $0 = 0
+    Call StartApp
+    SetErrorLevel 0
+    Quit
+  ${ElseIf} $0 = 3
+    SetErrorLevel 1
+    Quit
+  ${EndIf}
+FunctionEnd
+!endif
+
 Function .onInit
   ${IfNot} ${AtLeastWin10}
   ${OrIfNot} ${RunningX64}
@@ -119,8 +164,8 @@ Function .onInit
     SetErrorLevel 1
     Quit
   ${EndIf}
-  !insertmacro RunAlone
   StrCpy $AppIsWanted 1
+  StrCpy $AnswersAppWindow 0
   ${If} ${Silent}
     ${GetParameters} $0
     ClearErrors
@@ -128,14 +173,23 @@ Function .onInit
     ${If} ${Errors}
       StrCpy $AppIsWanted 0
     ${EndIf}
+    ClearErrors
+    ${GetOptions} $0 "/SETUP" $1
+    ${IfNot} ${Errors}
+      StrCpy $AnswersAppWindow 1
+    ${EndIf}
+  !ifdef APP_WINDOW
+  ${Else}
+    ; Tauri's updater, which asked already: the installer shows how far it is, and no more.
+    ${GetParameters} $0
+    ClearErrors
+    ${GetOptions} $0 "/P" $1
+    ${If} ${Errors}
+      Call ShowAppWindow
+    ${EndIf}
+  !endif
   ${EndIf}
-FunctionEnd
-
-Function StartApp
-  ${If} $AppIsWanted = 1
-  ${AndIf} ${FileExists} "$INSTDIR\${APP_EXECUTABLE}"
-    Exec '"$INSTDIR\${APP_EXECUTABLE}"'
-  ${EndIf}
+  !insertmacro RunAlone
 FunctionEnd
 
 ; Puts what is new in the place of what was there, a rename each.
@@ -182,6 +236,22 @@ Function RemoveReplacedApp
 FunctionEnd
 !endif
 
+!ifdef PACKAGE_CODE
+; An app installed for every user of the computer: Windows asks for an administrator, unless
+; nobody is there to answer.
+Function RemovePackage
+  System::Call 'msi::MsiEnumRelatedProductsW(w "${PACKAGE_CODE}", i 0, i 0, w .r1) i .r0'
+  ${If} $0 = 0
+    ${If} ${Silent}
+    ${AndIf} $AnswersAppWindow = 0
+      ExecWait 'msiexec.exe /x $1 /qn /norestart'
+    ${Else}
+      ExecWait 'msiexec.exe /x $1 /passive /norestart'
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+!endif
+
 Section
   RMDir /r "${NEW_FILES}"
   SetOutPath "${NEW_FILES}"
@@ -198,6 +268,9 @@ Section
   ${If} $0 == ""
     !ifdef REPLACED_APP
       Call RemoveReplacedApp
+    !endif
+    !ifdef PACKAGE_CODE
+      Call RemovePackage
     !endif
     CreateShortCut "${START_MENU}" "$INSTDIR\${APP_EXECUTABLE}"
     CreateShortCut "${DESKTOP_ICON}" "$INSTDIR\${APP_EXECUTABLE}"

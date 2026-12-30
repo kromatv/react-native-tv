@@ -17,6 +17,10 @@ case "${1:-}" in
   --logs) mkdir -p "$logs" && exec xdg-open "$logs" ;;
 esac
 
+export SDL_APP_ID="$APP_ID" SDL_APP_NAME="$APP_NAME"
+export RN_WEBOS_RESOURCE_DIR="$here/usr/share/app"
+export RN_WEBOS_APP_DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/$APP_ID"
+
 # In Game Mode Steam started it, and there is no one to ask.
 if [ -n "${APPIMAGE:-}" ] && [ $# -eq 0 ] && [ -z "${GAMESCOPE_WAYLAND_DISPLAY:-}" ]; then
   answer=0
@@ -24,12 +28,9 @@ if [ -n "${APPIMAGE:-}" ] && [ $# -eq 0 ] && [ -z "${GAMESCOPE_WAYLAND_DISPLAY:-
   case "$answer" in
     0) exec "$here/usr/share/setup/install.sh" ;;
     2) exit 0 ;;
+    3) exec "$HOME/Applications/$APP_FILE" ;;
   esac
 fi
-
-export SDL_APP_ID="$APP_ID" SDL_APP_NAME="$APP_NAME"
-export RN_WEBOS_RESOURCE_DIR="$here/usr/share/app"
-export RN_WEBOS_APP_DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/$APP_ID"
 
 "$here/usr/share/setup/update.sh" $$ > /dev/null 2>&1 &
 

@@ -46,6 +46,7 @@ react-native-macos, whose native views are not here.
 | `icon` | a square PNG, 1024 pixels for a sharp one, drawn as it is: give it the shape and the margins of a Mac icon | `expo.icon` |
 | `locales` | the locales `Intl` formats in | those of a TV app |
 | `window` | `width`, `height`, `minWidth` and `minHeight` of the window, in points | 1280x800, no smaller than 960x600 |
+| `installer` | `component`, `width` and `height` of a screen of yours that installs the app, see [The installer](installer.md) | the disk image shows its two icons |
 | `updates` | `feed`, the https address the app reads, and `publicKey`, see [Updates](#updates) | the app never updates itself |
 | `infoPlist` | what goes in the app's `Info.plist` beside what the build writes | nothing |
 

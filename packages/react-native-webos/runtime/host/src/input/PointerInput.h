@@ -35,6 +35,9 @@ class PointerInput final {
   /// The pointer is also a finger on a touch screen: dragging it scrolls.
   void scrollByDragging();
 
+  /// Whether something at `point` of the window answers a press.
+  bool isPressable(SkPoint point) const;
+
   /// Takes a mouse event of the window; true when it was one.
   bool handleEvent(const SDL_Event &event);
 

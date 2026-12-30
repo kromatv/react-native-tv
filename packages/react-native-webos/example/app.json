@@ -20,6 +20,7 @@
         {
           "package": "org.rnwebos.example",
           "title": "RN Linux Example",
+          "installer": { "component": "installer", "width": 640, "height": 400 },
           "locales": ["en", "fr"]
         }
       ],
@@ -28,6 +29,7 @@
         {
           "package": "org.rnwebos.example",
           "title": "RN Mac Example",
+          "installer": { "component": "installer", "width": 640, "height": 400 },
           "locales": ["en", "fr"]
         }
       ],
@@ -36,6 +38,8 @@
         {
           "package": "org.rnwebos.example",
           "title": "RN Windows Example",
+          "msi": { "upgradeCode": "6F0B1C52-3A7E-4D0C-9B1F-2D5E8A7C4410" },
+          "installer": { "component": "installer", "width": 640, "height": 400 },
           "locales": ["en", "fr"]
         }
       ],

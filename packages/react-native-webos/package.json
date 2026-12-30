@@ -62,6 +62,10 @@
       "types": "./dist/metro/index.d.ts",
       "default": "./dist/metro/index.js"
     },
+    "./installer": {
+      "types": "./dist/api/installer.d.ts",
+      "default": "./dist/api/installer.js"
+    },
     "./linux/metro": {
       "types": "./dist/linux/metro.d.ts",
       "default": "./dist/linux/metro.js"
@@ -112,9 +116,9 @@
     "node": ">=22.13.0"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && tsc -p src/api/tsconfig.build.json",
     "prepare": "bun run build",
-    "typecheck": "tsc -p tsconfig.json && tsc -p example/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p src/api/tsconfig.json && tsc -p example/tsconfig.json",
     "test": "vitest run",
     "test:runtime": "bun scripts/test-runtime.ts",
     "lint": "oxlint --ignore-path .gitignore --deny-warnings .",

@@ -8,6 +8,10 @@ namespace rnwebos {
 /// window is open (docs/decisions.md, "One logical 1920x1080 screen").
 inline constexpr facebook::react::Size kDesignScreenSize{.width = 1920, .height = 1080};
 
+/// Designs what this program draws for a screen of `size` points instead, such as a small window's own.
+/// Call it before the window opens.
+void setDesignScreen(facebook::react::Size size);
+
 /// Device pixels per point in a window of `windowSize` pixels: the largest
 /// scale at which the design's screen fits, 2/3 in a 1280x720 window.
 facebook::react::Float pointScaleFactor(facebook::react::Size windowSize);

@@ -8,20 +8,30 @@ namespace rnwebos {
 
 namespace {
 
-std::atomic<facebook::react::Size> &currentScreen() {
+std::atomic<facebook::react::Size> &designScreen() {
   static std::atomic screen{kDesignScreenSize};
+  return screen;
+}
+
+std::atomic<facebook::react::Size> &currentScreen() {
+  static std::atomic screen{designScreen().load()};
   return screen;
 }
 
 } // namespace
 
+void setDesignScreen(facebook::react::Size size) {
+  designScreen().store(size);
+}
+
 facebook::react::Float pointScaleFactor(facebook::react::Size windowSize) {
   if (windowSize.width <= 0 || windowSize.height <= 0) return 1;
-  return std::min(windowSize.width / kDesignScreenSize.width, windowSize.height / kDesignScreenSize.height);
+  const auto design = designScreen().load();
+  return std::min(windowSize.width / design.width, windowSize.height / design.height);
 }
 
 facebook::react::Size logicalScreenSize(facebook::react::Size windowSize) {
-  if (windowSize.width <= 0 || windowSize.height <= 0) return kDesignScreenSize;
+  if (windowSize.width <= 0 || windowSize.height <= 0) return designScreen().load();
   const auto scale = pointScaleFactor(windowSize);
   return {.width = std::round(windowSize.width / scale), .height = std::round(windowSize.height / scale)};
 }

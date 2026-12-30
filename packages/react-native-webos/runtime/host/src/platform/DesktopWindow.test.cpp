@@ -95,4 +95,22 @@ TEST_CASE_FIXTURE(Desktop, "DesktopWindow keeps F11 and Alt with Enter from the 
   CHECK_FALSE(place.handleEvent(keyEvent(SDL_SCANCODE_ESCAPE)));
 }
 
+TEST_CASE_FIXTURE(Desktop, "DesktopWindow without borders keeps its size, takes no key and forgets where it was") {
+  auto bare = config;
+  bare.hasBorders = false;
+  {
+    DesktopWindow place(bare, file);
+    auto *window = SDL_CreateWindow("Demo", 640, 400, place.flags());
+    REQUIRE(window != nullptr);
+    place.adopt(window);
+    place.show();
+    const auto flags = SDL_GetWindowFlags(window);
+    CHECK((flags & SDL_WINDOW_BORDERLESS) != 0);
+    CHECK((flags & SDL_WINDOW_RESIZABLE) == 0);
+    CHECK_FALSE(place.handleEvent(keyEvent(SDL_SCANCODE_F11)));
+  }
+
+  CHECK_FALSE(fs::exists(file));
+}
+
 } // namespace rnwebos

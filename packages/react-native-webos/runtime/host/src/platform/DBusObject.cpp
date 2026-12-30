@@ -68,7 +68,7 @@ class DBusObject::Connection final {
   static DBusHandlerResult received(DBusConnection *connection, DBusMessage *message, void *self);
   bool take(const std::string &name, Failure &failure);
   bool answerCall(DBusMessage *call);
-  bool answerProperties(DBusMessage *call, const std::string &member, const Arguments &arguments);
+  bool answerProperties(DBusMessage *call, std::string_view member, const Arguments &arguments);
   void reply(DBusMessage *message);
 
   const DBusLibrary &dbus_;
@@ -148,7 +148,7 @@ bool DBusObject::Connection::answerCall(DBusMessage *call) {
   return true;
 }
 
-bool DBusObject::Connection::answerProperties(DBusMessage *call, const std::string &member, const Arguments &arguments) {
+bool DBusObject::Connection::answerProperties(DBusMessage *call, std::string_view member, const Arguments &arguments) {
   const auto properties = members_.properties(textAt(arguments, 0));
   auto *answer = dbus_.newReturn(call);
   DBusMessageIter to;
@@ -158,8 +158,8 @@ bool DBusObject::Connection::answerProperties(DBusMessage *call, const std::stri
     reply(answer);
     return true;
   }
-  const auto found = std::ranges::find(properties, textAt(arguments, 1), &DBusEntry::name);
-  if (member == "Get" && found != properties.end()) {
+  if (const auto found = std::ranges::find(properties, textAt(arguments, 1), &DBusEntry::name);
+      member == "Get" && found != properties.end()) {
     appendVariant(dbus_, to, found->value);
     reply(answer);
     return true;
@@ -182,7 +182,7 @@ DBusObject::~DBusObject() {
 void DBusObject::emit(std::string interface, std::string member, Arguments arguments) {
   {
     const std::scoped_lock lock(mutex_);
-    signals_.push_back({std::move(interface), std::move(member), std::move(arguments)});
+    signals_.emplace_back(std::move(interface), std::move(member), std::move(arguments));
   }
   waker_.wake();
 }

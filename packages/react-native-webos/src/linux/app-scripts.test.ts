@@ -147,6 +147,63 @@ describe.skipIf(process.platform !== 'linux')('the first start of a downloaded a
   });
 });
 
+describe.skipIf(process.platform !== 'linux')(
+  'the first start of an app with its own installer',
+  () => {
+    const WINDOW = `#!/bin/sh
+if [ "$1" != --setup ]; then env; exit; fi
+[ "$ANSWER" != 0 ] || "$2" --quiet || true
+exit "$ANSWER"`;
+    const answered = (answer: string) => ({ DISPLAY: ':0', ANSWER: answer });
+
+    beforeEach(async () => {
+      const settings = { installer: { component: 'installer' } };
+      await stageLinuxApp(fakeInputs(root, settings, WINDOW), join(root, 'AppDir'));
+      writeProgram(programs, 'kdialog', `echo "$*" >> "${home}/dialogs"\nexit 2`);
+    });
+
+    it('opens what its window installed, with no other window', async () => {
+      await start(appImage, [], answered('0'));
+
+      expect(text(installed)).toBe(text(appImage));
+      expect(text(log())).toContain('RN_WEBOS_RESOURCE_DIR=');
+      expect(existsSync(inHome('dialogs'))).toBe(false);
+    });
+
+    it('opens it as it is, or closes, as its window says', async () => {
+      expect(await start(appImage, [], answered('4'))).toContain('RN_WEBOS_RESOURCE_DIR=');
+      expect(await start(appImage, [], answered('3'))).toBe('');
+      expect(existsSync(installed)).toBe(false);
+      expect(existsSync(inHome('dialogs'))).toBe(false);
+    });
+
+    it("asks in the desktop's own window when that one does not open", async () => {
+      expect(await start(appImage, [], answered('1'))).toBe('');
+
+      expect(text(inHome('dialogs'))).toContain('Install Demo TV on this computer?');
+    });
+  },
+);
+
+describe.skipIf(process.platform !== 'linux')('install without a word', () => {
+  const quietly = () =>
+    start(join(root, 'AppDir', 'usr', 'share', 'setup', 'install.sh'), ['--quiet'], {
+      APPIMAGE: appImage,
+      DISPLAY: ':0',
+    });
+
+  it('says nothing, and that Steam has the app by its exit code', async () => {
+    writeProgram(programs, 'kdialog', `echo "$*" >> "${home}/dialogs"`);
+    expect(await quietly()).toBe('');
+
+    const shortcut = { appid: APP_ID, AppName: 'Demo TV', Exe: `"${installed}"` };
+    writeSteam(home, programs, shortcut);
+
+    await expect(quietly()).rejects.toMatchObject({ code: 10, stdout: '' });
+    expect(existsSync(inHome('dialogs'))).toBe(false);
+  });
+});
+
 describe.skipIf(process.platform !== 'linux')('the logs', () => {
   it('keep what the installed app wrote, this start and the one before', async () => {
     await start(appImage, ['--install']);

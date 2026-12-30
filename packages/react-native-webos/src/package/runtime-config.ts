@@ -25,6 +25,15 @@ const windowSchema = z.object({
 /** The window of an app on a computer, in points; without one it fills the screen. */
 export type WindowConfig = z.infer<typeof windowSchema>;
 
+const installerSchema = z.object({
+  appKey: z.string().min(1),
+  width: pointsSchema,
+  height: pointsSchema,
+});
+
+/** The component an app registered for its installer, and the size of its window in points. */
+export type InstallerConfig = z.infer<typeof installerSchema>;
+
 const updatesSchema = z.object({
   feed: z.url(),
   publicKey: z.string().min(1),
@@ -38,6 +47,7 @@ export type UpdatesConfig = z.infer<typeof updatesSchema>;
 export interface RuntimeAppConfig {
   readonly packageId: string;
   readonly window?: WindowConfig;
+  readonly installer?: InstallerConfig | undefined;
   readonly updates?: UpdatesConfig;
 }
 
@@ -49,6 +59,7 @@ const runtimeConfigSchema = z.object({
   development: z.boolean(),
   log: z.object({ host: z.string().min(1), port: z.number().int().min(1).max(65535) }).optional(),
   window: windowSchema.optional(),
+  installer: installerSchema.optional(),
   updates: updatesSchema.optional(),
 });
 
@@ -73,6 +84,7 @@ export function runtimeConfig(
     development: log !== null,
     ...(log === null ? {} : { log: { host: log.host, port: log.port } }),
     window: config.window,
+    installer: config.installer,
     updates: config.updates,
   });
 }

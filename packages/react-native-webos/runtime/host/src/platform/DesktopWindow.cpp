@@ -1,6 +1,7 @@
 #include "DesktopWindow.h"
 
 #include "../logging/Log.h"
+#include "BareWindow.h"
 #include "MainLoop.h"
 
 #include <SDL3/SDL.h>
@@ -54,8 +55,8 @@ bool drawWhileDragged(void * /*window*/, SDL_Event *event) {
 } // namespace
 
 DesktopWindow::DesktopWindow(const WindowConfig &config, std::filesystem::path file)
-    : minimum_(config.minimum), file_(std::move(file)) {
-  if (const auto left = readWindowPlace(file_); left && isReachable(left->area, usableAreas())) {
+    : minimum_(config.minimum), hasBorders_(config.hasBorders), file_(std::move(file)) {
+  if (const auto left = readWindowPlace(file_); hasBorders_ && left && isReachable(left->area, usableAreas())) {
     place_ = *left;
   } else {
     isFirstStart_ = true;
@@ -67,7 +68,7 @@ DesktopWindow::DesktopWindow(const WindowConfig &config, std::filesystem::path f
 DesktopWindow::~DesktopWindow() {
   SDL_RemoveEventWatch(drawWhileDragged, this);
   remember();
-  writeWindowPlace(file_, place_);
+  if (hasBorders_) writeWindowPlace(file_, place_);
 }
 
 PixelSize DesktopWindow::size() const {
@@ -75,12 +76,18 @@ PixelSize DesktopWindow::size() const {
 }
 
 SDL_WindowFlags DesktopWindow::flags() const {
+  if (!hasBorders_) return SDL_WINDOW_HIDDEN | bareWindowFlags();
   return SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN | (place_.maximized ? SDL_WINDOW_MAXIMIZED : 0);
 }
 
 void DesktopWindow::adopt(SDL_Window *window) {
   window_ = window;
-  if (isFirstStart_) leaveRoomForBorders();
+  if (!hasBorders_) {
+    dressBareWindow(window_);
+    SDL_SetWindowHitTest(window_, hitTest, this);
+  } else if (isFirstStart_) {
+    leaveRoomForBorders();
+  }
   SDL_SetWindowPosition(window_, place_.area.x, place_.area.y);
   const auto minimum = scaled(minimum_, SDL_GetDisplayForWindow(window_));
   SDL_SetWindowMinimumSize(window_, minimum.width, minimum.height);
@@ -102,7 +109,23 @@ void DesktopWindow::show() {
   SDL_RaiseWindow(window_);
 }
 
+void DesktopWindow::finishPicture(SkCanvas &canvas, PixelSize size) const {
+  if (!hasBorders_) cutCorners(canvas, size, SDL_GetWindowDisplayScale(window_));
+}
+
+void DesktopWindow::setGrip(Grip isGrip) {
+  isGrip_ = std::move(isGrip);
+}
+
+SDL_HitTestResult DesktopWindow::hitTest(SDL_Window *window, const SDL_Point *area, void *self) {
+  const auto &desktop = *static_cast<DesktopWindow *>(self);
+  const float density = SDL_GetWindowPixelDensity(window);
+  const SkPoint point{static_cast<float>(area->x) * density, static_cast<float>(area->y) * density};
+  return desktop.isGrip_ && desktop.isGrip_(point) ? SDL_HITTEST_DRAGGABLE : SDL_HITTEST_NORMAL;
+}
+
 bool DesktopWindow::handleEvent(const SDL_Event &event) {
+  if (!hasBorders_) return false;
   switch (event.type) {
     case SDL_EVENT_KEY_DOWN:
     case SDL_EVENT_KEY_UP:

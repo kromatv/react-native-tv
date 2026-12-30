@@ -40,9 +40,9 @@ class DevSupport;
 /// on the main thread.
 class ReactHost final {
  public:
-  /// Reads the config in `resourceDir` and starts the app the TV launched with
-  /// `launch`; throws std::runtime_error when it cannot.
-  explicit ReactHost(const std::string &resourceDir, const LaunchParameters &launch = {});
+  /// Starts the app of `config` the TV launched with `launch`; throws
+  /// std::runtime_error when it cannot.
+  explicit ReactHost(HostConfig config, const LaunchParameters &launch = {});
   ~ReactHost();
 
   ReactHost(const ReactHost &) = delete;

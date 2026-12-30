@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import { MPV_LIBRARY } from '../computer/mpv.ts';
 import { RUNTIME_DIR } from '../package-paths.ts';
 import type { Task } from '../task.ts';
 import { executableName } from './app-dir.ts';
@@ -24,7 +25,7 @@ export async function writeInstaller(
   { app, appDir, resources }: InstallerInputs,
   target: string,
 ): Promise<void> {
-  const { packageId, title, version, replaces } = app.config;
+  const { packageId, title, version, replaces, installer, msi } = app.config;
   const definitions = {
     APP_ID: packageId,
     APP_NAME: title,
@@ -34,6 +35,9 @@ export async function writeInstaller(
     APP_ICON: resources.icon,
     OUTPUT: target,
     ...(replaces !== undefined && { REPLACED_APP: replaces }),
+    ...(msi !== undefined && { PACKAGE_CODE: `{${msi.upgradeCode.toUpperCase()}}` }),
+    // The installer's window plays no video.
+    ...(installer !== undefined && { APP_WINDOW: MPV_LIBRARY.windows }),
   };
   await task.run([
     'makensis',

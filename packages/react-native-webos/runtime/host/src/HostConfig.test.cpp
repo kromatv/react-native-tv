@@ -82,6 +82,22 @@ TEST_CASE_FIXTURE(ResourceDirectory, "loadHostConfig reads the window of an app 
   CHECK_THROWS_AS(load("{" + required + R"(, "window": 1280})"), HostConfigError);
 }
 
+TEST_CASE_FIXTURE(ResourceDirectory, "loadHostConfig reads the installer an app draws itself, which most have none of") {
+  const std::string required = R"("appKey": "main", "bundleFile": "index.bundle")";
+
+  const auto config = load("{" + required + R"(, "installer": {"appKey": "setup", "width": 880, "height": 560}})");
+
+  REQUIRE(config.installer.has_value());
+  CHECK(config.installer->appKey == "setup");
+  CHECK(config.installer->size == PixelSize{.width = 880, .height = 560});
+  CHECK_FALSE(load("{" + required + "}").installer.has_value());
+  CHECK_THROWS_WITH_AS(
+      load("{" + required + R"(, "installer": {"appKey": "setup", "width": 880}})"),
+      "react-native-webos.json: `installer.height` must be a number of points",
+      HostConfigError);
+  CHECK_THROWS_AS(load("{" + required + R"(, "installer": "setup"})"), HostConfigError);
+}
+
 TEST_CASE_FIXTURE(ResourceDirectory, "loadHostConfig reads where an app on a computer finds its updates") {
   const std::string required = R"("appKey": "main", "bundleFile": "index.bundle")";
 
