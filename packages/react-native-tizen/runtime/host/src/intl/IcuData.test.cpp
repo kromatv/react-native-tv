@@ -61,6 +61,7 @@ TEST_CASE_FIXTURE(FreshIcu, "useIcuData points ICU at the package's data file an
 
   CHECK(std::string(u_getDataDirectory()) == kIcuDataDirectory);
   CHECK(std::string(uloc_getDefault()) == "fr_FR");
+  CHECK(deviceLanguageTag() == "fr-FR");
 }
 
 TEST_CASE_FIXTURE(FreshIcu, "useIcuData picks a shipped locale when the package has none for the device's language") {
@@ -71,6 +72,7 @@ TEST_CASE_FIXTURE(FreshIcu, "useIcuData picks a shipped locale when the package 
   const std::string fallback = uloc_getDefault();
   CHECK(fallback != "xx_XX");
   CHECK(isShipped(fallback));
+  CHECK(deviceLanguageTag() == "xx-XX");
 }
 
 } // namespace rntizen

@@ -1,5 +1,6 @@
 #include "DeviceInfoModule.h"
 
+#include "../intl/IcuData.h"
 #include "DeviceProfile.h"
 #include "TurboModuleTest.test.h"
 
@@ -17,7 +18,7 @@ folly::dynamic dimensions(int width, int height) {
   auto runtime = testing::makeRuntime();
   auto &rt = *runtime;
   ModuleContext context{};
-  context.device = {.modelName = "", .platformVersion = "", .buildString = "", .screenWidth = width, .screenHeight = height};
+  context.device = {.modelName = "", .platformVersion = "", .buildString = "", .locale = "", .screenWidth = width, .screenHeight = height};
   DeviceInfoModule module(std::make_shared<testing::QueuedInvoker>(), context);
   return facebook::jsi::dynamicFromValue(rt, testing::call(rt, module, "getConstants"))["Dimensions"];
 }
@@ -46,6 +47,7 @@ TEST_CASE("readDeviceProfile reads the model, the platform and the screen from s
   CHECK(profile.modelName == "Simulator");
   CHECK(profile.platformVersion == "9.0");
   CHECK(profile.buildString == "rn-tizen-simulator");
+  CHECK(profile.locale == deviceLanguageTag());
   CHECK(profile.screenWidth == 1920);
   CHECK(profile.screenHeight == 1080);
 

@@ -238,7 +238,7 @@ Specs live in `RN/src/private/specs_DEPRECATED/modules/`.
 | `BlobModule` | get | none, but it changes `fetch` (below) | `Blob`, `URL.createObjectURL` | yes, see Blob below |
 | `FileReaderModule` | getEnforcing | none | `FileReader`, `response.blob()` | yes |
 | `LinkingManager` | get | `url` `{url}` | `Linking` on any `Platform.OS` that is not `android` | yes: `getInitialURL` answers the launching app control's URI; `openURL` rejects, `canOpenURL` answers false |
-| `I18nManager` | get | none | RTL; JS falls back to LTR constants | no |
+| `I18nManager` | get | none | RTL; JS falls back to LTR constants | yes: `isRTL` false, `doLeftAndRightSwapInRTL` true, `localeIdentifier` the language of the TV's menus (`fr_FR`); the setters do nothing |
 | `StatusBarManager` | getEnforcing, at module scope | none | importing `StatusBar` (expo-status-bar does) | yes, height 0, setters do nothing |
 | `DevSettings` | getEnforcing | `didPressMenuItem` | dev bundles | development runtime: reload and Fast Refresh; no developer menu |
 | `TVNavigationEventEmitter` | get | `onHWKeyEvent` | `TVEventHandler`, `TVEventControl` | events only, as device events |

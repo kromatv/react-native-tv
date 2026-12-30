@@ -15,7 +15,7 @@ TEST_CASE("PlatformConstants describes the TV in Android's shape, with React Nat
   auto &rt = *runtime;
   ModuleContext context{};
   context.device = {
-      .modelName = "QE55Q80", .platformVersion = "9.0", .buildString = "T-PTMDEUC-1234", .screenWidth = 1920, .screenHeight = 1080};
+      .modelName = "QE55Q80", .platformVersion = "9.0", .buildString = "T-PTMDEUC-1234", .locale = "en-GB", .screenWidth = 1920, .screenHeight = 1080};
   PlatformConstantsModule module(std::make_shared<testing::QueuedInvoker>(), context);
 
   const auto constants = facebook::jsi::dynamicFromValue(rt, call(rt, module, "getConstants"));
