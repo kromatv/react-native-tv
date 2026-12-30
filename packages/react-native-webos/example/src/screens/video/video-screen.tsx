@@ -2,12 +2,13 @@ import {
   createVideoPlayer,
   type VideoContentFit,
   type VideoPlayer,
+  type VideoSource,
   type VideoTrack,
   VideoView,
 } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View, useTVEventHandler } from 'react-native';
-import { SAMPLES } from './sources.ts';
+import { SAMPLES, type VideoSample } from './sources.ts';
 import { usePlayerReport } from './use-player-report.ts';
 
 const FITS: readonly VideoContentFit[] = ['contain', 'cover', 'fill'];
@@ -26,9 +27,14 @@ const ACTIONS = [
   'Swap to a new player',
 ] as const;
 
-function openPlayer(uri: string): VideoPlayer {
-  const player = createVideoPlayer({ uri });
+function sourceOf({ name, uri }: VideoSample): VideoSource {
+  return { uri, metadata: { title: name } };
+}
+
+function openPlayer(sample: VideoSample): VideoPlayer {
+  const player = createVideoPlayer(sourceOf(sample));
   player.timeUpdateEventInterval = 1;
+  player.showNowPlayingNotification = true;
   player.play();
   return player;
 }
@@ -72,7 +78,7 @@ function seconds(value: number): string {
 
 export function VideoScreen() {
   const [sample, setSample] = useState(0);
-  const [player, setPlayer] = useState(() => openPlayer(SAMPLES[0]!.uri));
+  const [player, setPlayer] = useState(() => openPlayer(SAMPLES[0]!));
   const [backdrop, setBackdrop] = useState(false);
   const [fit, setFit] = useState<VideoContentFit>('contain');
   const [small, setSmall] = useState(false);
@@ -100,7 +106,7 @@ export function VideoScreen() {
   const switchSample = (step: number) => {
     const index = (sample + step + SAMPLES.length) % SAMPLES.length;
     setSample(index);
-    player.replace({ uri: SAMPLES[index]!.uri });
+    player.replace(sourceOf(SAMPLES[index]!));
     player.play();
   };
 
@@ -139,12 +145,12 @@ export function VideoScreen() {
       case 'Probe seek and audio track at READY':
         probing.current = true;
         player.pause();
-        player.replace({ uri });
+        player.replace(sourceOf(SAMPLES[sample]!));
         return;
       case 'Swap to a new player': {
         const retired = player;
         retired.pause();
-        setPlayer(openPlayer(uri));
+        setPlayer(openPlayer(SAMPLES[sample]!));
         setTimeout(() => retired.release(), 1000);
         return;
       }
