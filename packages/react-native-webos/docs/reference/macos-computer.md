@@ -63,6 +63,7 @@ shares the window's ([`MpvGlFrames`](../../runtime/host/expo/modules/video/MpvGl
 |---|---|
 | `MPNowPlayingInfoCenter` shows an app in Now Playing. On a Mac alone the app also sets its `playbackState` each time it starts or stops, "otherwise remote control functionality may not work as expected" | documented, [`playbackState`](https://developer.apple.com/documentation/mediaplayer/mpnowplayinginfocenter/playbackstate) |
 | The system works the elapsed time out from the last one it was given and the rate | documented, [`MPNowPlayingInfoPropertyElapsedPlaybackTime`](https://developer.apple.com/documentation/mediaplayer/mpnowplayinginfopropertyelapsedplaybacktime) |
+| The system then names the film as what plays, and its own pause and play reach the app | seen on macOS 26.7, 2026-12-30, by asking `MediaRemote` from `osascript` |
 | The media keys and the buttons of headphones come as commands of `MPRemoteCommandCenter` | documented, [`MPRemoteCommandCenter`](https://developer.apple.com/documentation/mediaplayer/mpremotecommandcenter) |
 
 ## 5. Updates
