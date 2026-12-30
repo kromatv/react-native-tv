@@ -166,6 +166,34 @@ TEST_CASE("scrollBy takes over from an animated scroll where it is") {
   CHECK(list.scroll.contentOffset().y == doctest::Approx(reached + 10));
 }
 
+TEST_CASE("notches of a wheel add up to one glide, which passes between the offsets") {
+  List list;
+
+  CHECK(list.scroll.glideByWheel({.x = 0, .y = 100}));
+  CHECK(list.scroll.contentOffset() == Point{});
+  CHECK(list.scroll.glideByWheel({.x = 0, .y = 100}));
+  std::this_thread::sleep_for(std::chrono::milliseconds(40));
+  MainLoop::get().iterate(true);
+  const auto midway = list.scroll.contentOffset().y;
+  list.runUntilStill();
+
+  CHECK(midway > 0);
+  CHECK(midway < 200);
+  CHECK(list.scroll.contentOffset() == Point{.x = 0, .y = 200});
+}
+
+TEST_CASE("a notch at the edge is left to the view around, also while the last one glides there") {
+  List list;
+
+  CHECK_FALSE(list.scroll.glideByWheel({.x = 0, .y = -100}));
+  CHECK_FALSE(list.scroll.glideByWheel({.x = 100, .y = 0}));
+  CHECK(list.scroll.glideByWheel({.x = 0, .y = 5000}));
+  CHECK_FALSE(list.scroll.glideByWheel({.x = 0, .y = 100}));
+  list.runUntilStill();
+
+  CHECK(list.scroll.contentOffset() == Point{.x = 0, .y = 900});
+}
+
 TEST_CASE("the offset follows the contentOffset prop and comes back inside content that shrank") {
   List list;
 

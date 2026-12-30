@@ -14,6 +14,9 @@ struct WheelTravel {
 
   SkVector distance{};
   Unit unit{Unit::Points};
+  /// Whole notches of a wheel, far apart: the content glides over them. What comes in small
+  /// steps is followed as it is.
+  bool isNotched{false};
 };
 
 /// Has every wheel event told apart from now on, for `travelOf`.

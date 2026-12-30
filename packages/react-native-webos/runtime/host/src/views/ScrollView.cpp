@@ -105,6 +105,14 @@ bool ScrollView::scrollByWheel(facebook::react::Point delta) {
   return scrollBy(delta.x, delta.y);
 }
 
+bool ScrollView::glideByWheel(facebook::react::Point delta) {
+  const auto from = animation_.isRunning() ? animation_.target() : contentOffset_;
+  const auto target = clamped({.x = from.x + delta.x, .y = from.y + delta.y});
+  if (target == from) return false;
+  scrollTo(target, true);
+  return true;
+}
+
 void ScrollView::settleSoon() {
   cancelSettle();
   settleTimer_ = MainLoop::get().addTimer(kSettleDelay, [this] {

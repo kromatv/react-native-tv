@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../platform/MainLoop.h"
 #include "../render/Scene.h"
 #include "DragScroll.h"
 #include "WheelScroll.h"
@@ -30,6 +31,7 @@ class PointerInput final {
 
   /// `findView` resolves a mounted view, or null once it is gone.
   PointerInput(Scene &scene, ViewFinder findView);
+  ~PointerInput();
 
   PointerInput(const PointerInput &) = delete;
   PointerInput &operator=(const PointerInput &) = delete;
@@ -61,6 +63,9 @@ class PointerInput final {
   /// Scrolls the nearest view at `point` that has room to, which it returns, or null.
   const ComponentView *scrollAt(SkPoint point, const WheelTravel &travel) const;
   void hover(const Target &target, SkPoint point);
+  /// Hovers what is under the pointer, which did not move, once the content that glides did.
+  void hoverOnceStill();
+  void forgetGlide();
 
   Scene &scene_;
   const ViewFinder findView_;
@@ -69,6 +74,7 @@ class PointerInput final {
   SkPoint position_{};
   std::unique_ptr<DragScroll> drag_;
   WheelScroll wheel_;
+  MainLoop::Id glideTimer_{0};
 };
 
 } // namespace rnwebos

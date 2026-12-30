@@ -72,6 +72,8 @@ class ComponentView : public SceneLayer {
   /// Scrolls by `delta` points when the view scrolls and has room to; false
   /// to leave the wheel to an ancestor.
   virtual bool scrollByWheel(facebook::react::Point delta);
+  /// The same over a few frames, each call adding to where the last one goes.
+  virtual bool glideByWheel(facebook::react::Point delta);
 
  protected:
   Scene &scene() const;

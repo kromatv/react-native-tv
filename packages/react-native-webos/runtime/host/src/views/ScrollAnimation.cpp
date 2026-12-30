@@ -36,6 +36,10 @@ bool ScrollAnimation::isRunning() const {
   return frameCallback_ != 0;
 }
 
+facebook::react::Point ScrollAnimation::target() const {
+  return to_;
+}
+
 facebook::react::Point ScrollAnimation::offsetAt(facebook::react::Point from, facebook::react::Point to, double position) {
   const auto progress =
       static_cast<facebook::react::Float>(std::sin(std::clamp(position, 0.0, 1.0) * std::numbers::pi / 2));

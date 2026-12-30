@@ -23,6 +23,13 @@ TEST_CASE("a notch towards the user goes 100 points down, and one to the right 1
   CHECK(travelOf(turned(1, 0)).unit == WheelTravel::Unit::Points);
 }
 
+TEST_CASE("only whole notches are far enough apart to glide between") {
+  CHECK(travelOf(turned(0, -1)).isNotched);
+  CHECK(travelOf(turned(0, 3)).isNotched);
+  CHECK_FALSE(travelOf(turned(0, -0.1F)).isNotched);
+  CHECK_FALSE(travelOf(turned(0.5F, 0)).isNotched);
+}
+
 TEST_CASE("Shift turns the wheel sideways, and leaves alone one that already goes there") {
   SDL_SetModState(SDL_KMOD_LSHIFT);
   CHECK(travelOf(turned(0, -1)).distance == SkVector{100, 0});

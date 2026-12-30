@@ -305,6 +305,10 @@ bool ComponentView::scrollByWheel(facebook::react::Point) {
   return false;
 }
 
+bool ComponentView::glideByWheel(facebook::react::Point) {
+  return false;
+}
+
 bool ComponentView::hitTestLocal(SkPoint outer, ComponentView *&hit, SkPoint *local) {
   if (layoutMetrics_.displayType == facebook::react::DisplayType::None) return false;
   using facebook::react::PointerEventsMode;

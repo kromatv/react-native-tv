@@ -148,9 +148,10 @@ LG's remote has a pointer, and an app that ignores it feels broken on an LG
 TV. It reaches the app as a mouse: moving it sends W3C pointer enter and leave
 events, which `Pressable` reports as `onHoverIn` and `onHoverOut`; its button
 sends touches, which React Native's responder system turns into presses; its
-wheel scrolls the nearest scroll view, along one axis at a time. On a computer
-the content follows the fingers on a trackpad, and Shift turns a wheel sideways
-on Windows and Linux, as in a browser. react-native-tizen has no counterpart.
+wheel scrolls the nearest scroll view, along one axis at a time, gliding over
+each notch. On a computer the content follows the fingers on a trackpad, and
+Shift turns a wheel sideways on Windows and Linux, as in a browser.
+react-native-tizen has no counterpart.
 
 Consequence: there is still no native focus engine: `focusable`,
 `hasTVPreferredFocus` and `TVFocusGuideView` do nothing, and an app keeps its
