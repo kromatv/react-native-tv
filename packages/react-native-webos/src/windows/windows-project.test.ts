@@ -5,6 +5,11 @@ import withReactNativeWindows from './plugin.ts';
 import { loadWindowsProject, resolveWindowsConfig } from './windows-project.ts';
 import { WINDOWS_PLUGIN } from './windows-settings.ts';
 
+const UPDATES = {
+  feed: 'https://example.com/tv/latest.json',
+  publicKey: 'RWRLVL34s6tnGz4IOevd5CSXjNGS2C04nnT6HU5nlUPWC9H2SXdIYqvC',
+};
+
 const settings = (windows: unknown) => ({
   name: 'Demo',
   plugins: [[WINDOWS_PLUGIN.name, windows]],
@@ -42,6 +47,36 @@ describe('resolveWindowsConfig', () => {
       width: 1600,
       height: 800,
     });
+  });
+
+  it('names the version an update must be newer than', () => {
+    const windows = { package: 'org.example.demo', version: '1.2.3-beta.4', updates: UPDATES };
+
+    expect(resolveWindowsConfig('/app', settings(windows)).updates).toEqual({
+      ...UPDATES,
+      version: '1.2.3-beta.4',
+    });
+    expect(
+      resolveWindowsConfig('/app', settings({ package: 'org.example.demo' })).updates,
+    ).toBeUndefined();
+  });
+
+  it.each([
+    ['a version no update can be compared with', { version: '1.2' }, '1.2.3-beta.4, not 1.2'],
+    [
+      'a feed that is not https',
+      { updates: { ...UPDATES, feed: 'http://example.com/a.json' } },
+      'updates.feed',
+    ],
+    [
+      'a key minisign did not write',
+      { updates: { ...UPDATES, publicKey: 'untrusted' } },
+      'updates.publicKey',
+    ],
+  ])('refuses updates with %s', (_mistake, change, message) => {
+    const windows = { package: 'org.example.demo', updates: UPDATES, ...change };
+
+    expect(() => resolveWindowsConfig('/app', settings(windows))).toThrow(message);
   });
 
   it('refuses a window nothing fits in', () => {

@@ -38,7 +38,9 @@ function pinsFor(target: MpvTarget): Pins {
     mbedtls: pinnedDependency('mbedtls'),
   };
   if (target === 'linux') return pins;
-  return { ...pins, ...pinsIn(WINDOWS_PINS_FILE), sdl: pinnedDependency('sdl') };
+  const { zlib } = pinsIn(WINDOWS_PINS_FILE);
+  if (zlib === undefined) throw new Error(`${WINDOWS_PINS_FILE} pins no zlib`);
+  return { ...pins, zlib, sdl: pinnedDependency('sdl') };
 }
 
 function recipeKey(target: MpvTarget, pins: Pins): string {

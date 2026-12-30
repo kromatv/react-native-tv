@@ -71,10 +71,10 @@ export async function linuxPackageSteps(reporter: Reporter, app: LinuxProject): 
     (task) => writeAppImage(task, appDir, appImage),
     () => sizeOf(appImage),
   );
-  const { updates } = config;
-  if (updates !== undefined) {
+  const { feed } = config;
+  if (feed !== undefined) {
     await reporter.step('Installer and feed', () =>
-      writeReleaseFiles({ ...config, updates }, appImage, release),
+      writeReleaseFiles({ ...config, feed }, appImage, release),
     );
   }
   return appImage;

@@ -353,6 +353,15 @@ computer's app but a Mac's. The installer works for one user, in
 `%LOCALAPPDATA%\Programs`: no question about an administrator at the first
 install, and none at an update.
 
+The app updates itself with that installer, once its owner closes it, because
+Windows keeps the files of a program that runs and a restart nobody asked for
+stops a film. It takes only an installer signed with the key it was built with:
+https says which server answered, not who made the file, and a server that serves
+downloads is easier to break into than a key that never leaves its owner. The
+signature is minisign's and the feed is Tauri's, two formats with tools of their
+own, which also lets an app made with Tauri update into this one. Ed25519 and
+BLAKE2b come from Monocypher, since Mbed TLS has neither.
+
 What a computer's apps share is in `src/computer/`: the settings, the runtime's
 build, the player and the icon. `src/linux/` and `src/windows/` hold
 what one system packs.

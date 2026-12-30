@@ -53,6 +53,7 @@ int main(int argc, char **argv) {
     log(LogLevel::Error, std::string("React Native failed to start: ") + error.what());
 #if RN_WEBOS_COMPUTER
     tellStartFailed(error.what());
+    endOnComputer();
 #endif
     SDL_Quit();
     return 1;
@@ -60,5 +61,8 @@ int main(int argc, char **argv) {
   const int exitCode = loop.run();
   host.reset();
   SDL_Quit();
+#if RN_WEBOS_COMPUTER
+  endOnComputer();
+#endif
   return exitCode;
 }

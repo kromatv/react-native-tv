@@ -1,5 +1,6 @@
 ; Installs the app for the user who opens this, with no question and no administrator, and starts
-; it. `/S` installs without a window, as an update does, and `/R` then starts the app again.
+; it. `/S` installs without a window, as an update does, and starts the app only with `/R` or when it
+; had to close it. An app it cannot unpack or cannot close stays as it was.
 ;
 ; `src/windows/installer.ts` defines APP_ID, APP_NAME, APP_VERSION, APP_EXECUTABLE, APP_DIR,
 ; APP_ICON and OUTPUT.
@@ -14,12 +15,16 @@ SetCompressorDictSize 64
 !include FileFunc.nsh
 !include LogicLib.nsh
 !include MUI2.nsh
+!include Win\WinError.nsh
 !include WinVer.nsh
 !include x64.nsh
 
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_ID}"
 !define START_MENU "$SMPROGRAMS\${APP_NAME}.lnk"
 !define DESKTOP_ICON "$DESKTOP\${APP_NAME}.lnk"
+!define NEW_FILES "$INSTDIR\update"
+
+Var AppIsWanted
 
 Name "${APP_NAME}"
 OutFile "${OUTPUT}"
@@ -74,6 +79,7 @@ Function ${prefix}CloseApp
     ${If} $0 = 0
       FindWindow $1 "${APP_ID}"
       ${If} $1 <> 0
+        StrCpy $AppIsWanted 1
         SendMessage $1 ${WM_CLOSE} 0 0 /TIMEOUT=1000
       ${EndIf}
     ${ElseIf} $0 = 25
@@ -91,6 +97,19 @@ FunctionEnd
 !insertmacro CloseApp ""
 !insertmacro CloseApp "un."
 
+; An app that is asked to close installs the update it holds, which is not the time for it.
+!macro RunAlone
+  System::Call 'kernel32::CreateMutexW(p 0, i 0, w "Local\${APP_ID}.installer") p .r0 ?e'
+  Pop $0
+  ${If} $0 = ${ERROR_ALREADY_EXISTS}
+    Quit
+  ${EndIf}
+!macroend
+
+Function un.onInit
+  !insertmacro RunAlone
+FunctionEnd
+
 Function .onInit
   ${IfNot} ${AtLeastWin10}
   ${OrIfNot} ${RunningX64}
@@ -98,14 +117,62 @@ Function .onInit
     SetErrorLevel 1
     Quit
   ${EndIf}
+  !insertmacro RunAlone
+  StrCpy $AppIsWanted 1
+  ${If} ${Silent}
+    ${GetParameters} $0
+    ClearErrors
+    ${GetOptions} $0 "/R" $1
+    ${If} ${Errors}
+      StrCpy $AppIsWanted 0
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+
+Function StartApp
+  ${If} $AppIsWanted = 1
+  ${AndIf} ${FileExists} "$INSTDIR\${APP_EXECUTABLE}"
+    Exec '"$INSTDIR\${APP_EXECUTABLE}"'
+  ${EndIf}
+FunctionEnd
+
+; Puts what is new in the place of what was there, a rename each.
+Function TakeNewFiles
+  FindFirst $0 $1 "${NEW_FILES}\*"
+  ${DoWhile} $1 != ""
+    ${If} $1 != "."
+    ${AndIf} $1 != ".."
+      StrCpy $2 0
+      ${Do}
+        RMDir /r "$INSTDIR\$1"
+        Delete "$INSTDIR\$1"
+        ClearErrors
+        Rename "${NEW_FILES}\$1" "$INSTDIR\$1"
+        ${IfNot} ${Errors}
+          ${Break}
+        ${EndIf}
+        ${If} $2 = 50
+          SetErrorLevel 2
+          Abort
+        ${EndIf}
+        IntOp $2 $2 + 1
+        Sleep 200
+      ${Loop}
+    ${EndIf}
+    FindNext $0 $1
+  ${Loop}
+  FindClose $0
 FunctionEnd
 
 Section
-  Call CloseApp
-  RMDir /r "$INSTDIR\res"
-  RMDir /r "$INSTDIR\licenses"
-  SetOutPath "$INSTDIR"
+  RMDir /r "${NEW_FILES}"
+  SetOutPath "${NEW_FILES}"
+  AllowSkipFiles off
   File /r "${APP_DIR}/*"
+  SetOutPath "$INSTDIR"
+  Call CloseApp
+  Call TakeNewFiles
+  RMDir /r "${NEW_FILES}"
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
   ; An update leaves the shortcuts as their user has them.
@@ -128,13 +195,12 @@ Section
 SectionEnd
 
 Function .onInstSuccess
-  ${GetParameters} $0
-  ClearErrors
-  ${GetOptions} $0 "/R" $1
-  ${IfNot} ${Errors}
-  ${OrIfNot} ${Silent}
-    Exec '"$INSTDIR\${APP_EXECUTABLE}"'
-  ${EndIf}
+  Call StartApp
+FunctionEnd
+
+Function .onInstFailed
+  RMDir /r "${NEW_FILES}"
+  Call StartApp
 FunctionEnd
 
 ; What the app keeps for its user stays, so a later install finds it.
@@ -142,6 +208,8 @@ Section "Uninstall"
   Call un.CloseApp
   RMDir /r "$INSTDIR\res"
   RMDir /r "$INSTDIR\licenses"
+  RMDir /r "${NEW_FILES}"
+  RMDir /r "$LOCALAPPDATA\${APP_ID}\updates"
   Delete "$INSTDIR\*.dll"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"

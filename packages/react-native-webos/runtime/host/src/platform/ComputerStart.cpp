@@ -17,6 +17,9 @@ bool startOnComputer(const std::string & /*resourceDir*/) {
   return true;
 }
 
+// `rn-linux`'s script updates the app beside it (runtime/linux/app/AppRun).
+void endOnComputer() {}
+
 void tellStartFailed([[maybe_unused]] const std::string &reason) {
 #if defined(__APPLE__)
   SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "The app could not start", reason.c_str(), nullptr);

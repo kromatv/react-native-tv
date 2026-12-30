@@ -77,6 +77,17 @@ std::optional<WindowConfig> optionalWindow(const folly::dynamic &config) {
   };
 }
 
+std::optional<UpdatesConfig> optionalUpdates(const folly::dynamic &config) {
+  const auto *updates = config.get_ptr("updates");
+  if (updates == nullptr || updates->isNull()) return std::nullopt;
+  if (!updates->isObject()) throw HostConfigError(std::string(kConfigFile) + ": `updates` must be an object");
+  return UpdatesConfig{
+      .feed = requireString(*updates, "feed"),
+      .publicKey = requireString(*updates, "publicKey"),
+      .version = requireString(*updates, "version"),
+  };
+}
+
 } // namespace
 
 HostConfig loadHostConfig(const std::string &resourceDir) {
@@ -89,6 +100,7 @@ HostConfig loadHostConfig(const std::string &resourceDir) {
       .bundleUrl = optionalString(config, "bundleUrl"),
       .logEndpoint = optionalLogEndpoint(config),
       .window = optionalWindow(config),
+      .updates = optionalUpdates(config),
       .development = optionalBool(config, "development"),
       .resourceDir = resourceDir,
   };

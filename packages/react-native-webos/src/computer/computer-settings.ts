@@ -13,6 +13,15 @@ const titleSchema = z
 
 const versionSchema = z.string().regex(/^\d[\w.+-]{0,63}$/, 'expected a version such as 1.2.3');
 
+/** Where an app reads whether there is a newer one, in a shell script too. */
+export const feedSchema = z
+  .string()
+  .max(512)
+  .regex(
+    /^https:\/\/[\w.-]+(\/[\w.~-]+)+$/,
+    'expected an https URL such as https://example.com/tv/latest.json',
+  );
+
 /** The settings an app has on every computer. */
 export const COMPUTER_SETTINGS = {
   package: appIdSchema,

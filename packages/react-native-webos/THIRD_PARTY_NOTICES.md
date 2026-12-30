@@ -89,6 +89,7 @@ app, under `licenses`. The app carries these too:
 | Component | Version | Licence | Copyright |
 |---|---|---|---|
 | win-iconv | 0.0.10 | public domain | Yukihiro Nakadaira |
+| Monocypher | 4.0.2 | BSD-2-Clause or CC0-1.0, used under CC0-1.0 | Loup Vaillant, Michael Savage and Fabio Scotoni |
 | zlib | 1.3.2 | Zlib | Jean-loup Gailly and Mark Adler |
 | ANGLE, and the C and C++ runtimes of the table below | | | |
 | the installer's own code, NSIS | 3 | zlib/libpng | the NSIS contributors |

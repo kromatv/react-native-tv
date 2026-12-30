@@ -21,7 +21,7 @@ async function released(): Promise<string[]> {
   const appImage = join(dir, 'Demo-TV-1.2.3-x86_64.AppImage');
   writeFileSync(appImage, 'the app');
   const { config } = fakeLinuxApp(dir);
-  return writeReleaseFiles({ ...config, updates: UPDATES }, appImage, dir);
+  return writeReleaseFiles({ ...config, feed: UPDATES }, appImage, dir);
 }
 
 describe('writeReleaseFiles', () => {

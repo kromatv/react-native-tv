@@ -37,6 +37,7 @@ export async function writeInstaller(
   await task.run([
     'makensis',
     '-V2',
+    '-WX',
     '-INPUTCHARSET',
     'UTF8',
     ...Object.entries(definitions).map(([name, value]) => `-D${name}=${value}`),

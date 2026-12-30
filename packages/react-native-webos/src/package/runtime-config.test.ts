@@ -23,6 +23,17 @@ describe('runtimeConfig', () => {
     });
   });
 
+  it('says how an app on a computer opens and updates itself', () => {
+    const computer = {
+      window: { title: 'Demo', width: 1280, height: 800, minWidth: 960, minHeight: 600 },
+      updates: { feed: 'https://example.com/latest.json', publicKey: 'RWR', version: '1.2.3' },
+    };
+
+    expect(runtimeConfig('index.windows.hbc', null, { ...app, ...computer })).toMatchObject(
+      computer,
+    );
+  });
+
   it('names the dev server a build loads its bundle from', () => {
     const url = 'http://192.168.1.20:8081/.expo/.virtual-metro-entry.bundle?platform=webos';
 

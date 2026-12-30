@@ -60,16 +60,16 @@ describe('stageLinuxApp', () => {
   });
 
   it("gives the scripts the app's name, file and feed", async () => {
-    const updates = 'https://example.com/tv/latest.json';
+    const feed = 'https://example.com/tv/latest.json';
 
-    await stageLinuxApp(fakeInputs(root, { updates }), dir);
+    await stageLinuxApp(fakeInputs(root, { updates: feed }), dir);
 
     expect(read('usr', 'share', 'setup', 'app.env')).toBe(
       [
         "export APP_ID='org.example.demo'",
         "export APP_NAME='Demo TV'",
         "export APP_FILE='Demo-TV.AppImage'",
-        `export APP_UPDATES='${updates}'`,
+        `export APP_UPDATES='${feed}'`,
         '',
       ].join('\n'),
     );

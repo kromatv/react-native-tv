@@ -19,12 +19,16 @@ if(NOT RN_WEBOS_COMPUTER)
   list(FILTER _host_sources EXCLUDE REGEX
     "/(platform/(SimulatorPad|ComputerStart(Windows)?)|modules/video/(MpvGlFrames|Gl(Textures|Worker(Windows)?)|SharedGlContext))\\.cpp$")
   if(NOT RN_WEBOS_TESTS OR NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    set(_computer_only "/(input/GamepadInput|logging/LogFile|platform/(Computer(Session|Windows)?|DesktopWindow|EmulatedInput|GameModeAwake|IdleCursor|SuspendWatch|WindowPlace))(\\.test)?\\.cpp$")
+    set(_computer_only "/(updates/[A-Za-z]+|input/GamepadInput|logging/LogFile|platform/(Computer(Session|Windows)?|DesktopWindow|EmulatedInput|GameModeAwake|IdleCursor|SuspendWatch|WindowPlace))(\\.test)?\\.cpp$")
     list(FILTER _host_sources EXCLUDE REGEX "${_computer_only}")
   endif()
 elseif(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
   # Game Mode is SteamOS's.
   list(FILTER _host_sources EXCLUDE REGEX "/platform/(EmulatedInput|GameModeAwake)\\.cpp$")
+endif()
+if(RN_WEBOS_COMPUTER AND NOT WIN32)
+  # A Linux app's own script updates it (runtime/linux/app/AppRun).
+  list(FILTER _host_sources EXCLUDE REGEX "/updates/[A-Za-z]+\\.cpp$")
 endif()
 if(NOT RN_WEBOS_SIMULATOR)
   list(FILTER _host_sources EXCLUDE REGEX
@@ -78,6 +82,10 @@ endif()
 target_link_libraries(rn_webos_host PUBLIC
   ${_react_native_roots} rn_webos_skia SDL3::SDL3-static CURL::libcurl rn_webos_platform Threads::Threads
   ${CMAKE_DL_LIBS})
+
+if(TARGET rn_webos_monocypher)
+  target_link_libraries(rn_webos_host PUBLIC rn_webos_monocypher)
+endif()
 
 add_executable(react-native-webos src/main.cpp)
 if(WIN32)

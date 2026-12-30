@@ -1,8 +1,12 @@
 #include "ComputerStart.h"
 
 #include "../HostConfig.h"
+#include "../logging/Log.h"
 #include "../logging/LogFile.h"
+#include "../updates/AppUpdates.h"
+#include "../updates/UpdateInstaller.h"
 #include "AppPaths.h"
+#include "ProgramPlaces.h"
 
 #define SDL_MAIN_HANDLED
 #include <SDL3/SDL_hints.h>
@@ -12,8 +16,11 @@
 #include <windows.h>
 
 #include <filesystem>
+#include <memory>
 
 namespace rnwebos {
+
+namespace fs = std::filesystem;
 
 namespace {
 
@@ -37,6 +44,26 @@ void bringToFront(const std::wstring &windowClass) {
   SetForegroundWindow(window);
 }
 
+fs::path directoryOfApp() {
+  return fs::path(appPaths().data).parent_path().parent_path();
+}
+
+std::unique_ptr<AppUpdates> updates;
+
+/// A program that no installer put where it is stays as it is.
+std::unique_ptr<AppUpdates> updatesOf(const HostConfig &config) {
+  std::error_code error;
+  if (!config.updates || !fs::exists(executableDirectory() / "uninstall.exe", error)) return nullptr;
+  const auto version = SemanticVersion::parse(config.updates->version);
+  if (!version) {
+    log(LogLevel::Warning, "No updates: " + config.updates->version + " is not a version such as 1.2.3");
+    return nullptr;
+  }
+  return std::make_unique<AppUpdates>(
+      UpdateSource{.feed = config.updates->feed, .publicKey = config.updates->publicKey, .installed = *version},
+      directoryOfApp() / "updates", startUpdateInstaller);
+}
+
 } // namespace
 
 bool startOnComputer(const std::string &resourceDir) {
@@ -46,11 +73,18 @@ bool startOnComputer(const std::string &resourceDir) {
     bringToFront(id);
     return false;
   }
-  keepLogsIn(std::filesystem::path(appPaths().data).parent_path().parent_path() / "logs");
+  keepLogsIn(directoryOfApp() / "logs");
+  updates = updatesOf(config);
+  if (updates && updates->installAtStart()) return false;
+  if (updates) updates->watch();
   SDL_RegisterApp(config.packageId.c_str(), CS_OWNDC, nullptr);
   // The volume mixer shows it.
   if (config.window) SDL_SetHint(SDL_HINT_APP_NAME, config.window->title.c_str());
   return true;
+}
+
+void endOnComputer() {
+  if (updates) updates->finish(!isSessionEnding());
 }
 
 void tellStartFailed(const std::string &reason) {

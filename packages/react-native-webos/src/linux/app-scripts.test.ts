@@ -65,7 +65,7 @@ async function publish(version: string): Promise<string[]> {
   const file = join(served, 'Demo-TV-1.2.3-x86_64.AppImage');
   writeFakeAppImage(file, version);
   const { config } = fakeLinuxApp(root);
-  return writeReleaseFiles({ ...config, updates: UPDATES }, file, served);
+  return writeReleaseFiles({ ...config, feed: UPDATES }, file, served);
 }
 
 beforeEach(async () => {

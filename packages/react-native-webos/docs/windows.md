@@ -46,6 +46,7 @@ react-native-windows, whose native views are not here.
 | `icon` | a square PNG, 256 pixels or more | `expo.icon` |
 | `locales` | the locales `Intl` formats in | those of a TV app |
 | `window` | `width`, `height`, `minWidth` and `minHeight` of the window, in points | 1280x800, no smaller than 960x600 |
+| `updates` | `feed`, the https address the app reads, and `publicKey`, see [Updates](#updates) | the app never updates itself |
 
 ## Build
 
@@ -68,13 +69,76 @@ Open the installer: it asks nothing, needs no administrator, puts the app in
 the desktop, and starts it. Opened again with a newer version, it closes the app
 and replaces it, and leaves the shortcuts as their owner has them.
 
-`/S` installs without a window, and `/S /R` starts the app afterwards. The app is
+`/S` installs without a window, and `/S /R` starts the app afterwards, as `/S`
+alone does when it had to close it. A new version is unpacked before the app is
+closed, so one that cannot be leaves the app as it was. The app is
 removed from Windows' settings, under Installed apps. What it keeps for its user
 stays in `%LOCALAPPDATA%\<package>`, where `logs\log.txt` is what the last start
 wrote and `logs\log.previous.txt` the one before.
 
 Windows warns about an installer nobody signed. Sign it after the build, with
 your own certificate.
+
+## Updates
+
+An installed app with `updates` looks for a newer version ten seconds after it
+starts and every six hours. It downloads the installer while it runs, checks who
+signed it, and installs it once its owner closes it, in a few seconds and with no
+window. When the computer was shut down before that, the next start installs it
+first.
+
+The signature is one of [minisign](https://jedisct1.github.io/minisign/). Make a
+key once, and keep `app.key` secret: whoever has it can put a program on every
+computer that has your app.
+
+```sh
+minisign -G -p app.pub -s app.key
+```
+
+The last line of `app.pub` is the `publicKey` of the app:
+
+```json
+["@kromatv/react-native-webos/windows/plugin", {
+  "package": "com.example.myapp",
+  "updates": {
+    "feed": "https://example.com/windows/latest.json",
+    "publicKey": "RWRLVL34s6tnGz4IOevd5CSXjNGS2C04nnT6HU5nlUPWC9H2SXdIYqvC"
+  }
+}]
+```
+
+For each release, sign the installer, after any certificate of yours is on it:
+
+```sh
+minisign -S -s app.key -m My-App-1.3.0-x64-setup.exe -t "$(printf 'file:My-App\tversion:1.3.0')"
+base64 -w0 My-App-1.3.0-x64-setup.exe.minisig
+```
+
+Then upload the installer, and the feed last, with what the second command
+printed as `signature`:
+
+```json
+{
+  "version": "1.3.0",
+  "platforms": {
+    "windows-x86_64": {
+      "url": "https://example.com/windows/My-App-1.3.0-x64-setup.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6..."
+    }
+  }
+}
+```
+
+The app takes a version that is newer than its own as
+[semver.org](https://semver.org) orders them, so `1.3.0-beta.2` comes before
+`1.3.0`. When the comment signed with `-t` names a version, as above, the app
+refuses the file under any other: nobody can offer an old release as a new one.
+
+The feed and the signature are those of
+[Tauri's updater](https://v2.tauri.app/plugin/updater/#static-json-file), so
+what signs and publishes a Tauri app does it for this one, `tauri signer` and its
+key included. What stays in the log is one line that starts with "No update" when
+the feed cannot be read or a file is refused.
 
 ## Keys
 
