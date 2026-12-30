@@ -9,7 +9,7 @@ import { updatesConfig } from '../computer/updates.ts';
 import { FixableError } from '../errors.ts';
 import { WINDOWS_PLATFORM } from '../metro/runtime-platform.ts';
 import type { UpdatesConfig, WindowConfig } from '../package/runtime-config.ts';
-import { WINDOWS_PLUGIN } from './windows-settings.ts';
+import { WINDOWS_PLUGIN, type MsiSettings } from './windows-settings.ts';
 
 /** Everything the Windows app is built from, defaults applied. */
 export interface WindowsAppConfig extends ComputerAppConfig {
@@ -17,6 +17,8 @@ export interface WindowsAppConfig extends ComputerAppConfig {
   readonly updates: UpdatesConfig | undefined;
   /** The registry's name of the installed app this one takes the place of. */
   readonly replaces: string | undefined;
+  /** The package for company computers; without it the build writes the installer only. */
+  readonly msi: MsiSettings | undefined;
 }
 
 /** An Expo app and its Windows settings. */
@@ -36,6 +38,7 @@ export function resolveWindowsConfig(root: string, expo: unknown): WindowsAppCon
   return {
     ...config,
     replaces: settings.replaces,
+    msi: settings.msi,
     window: windowConfig(config.title, settings.window),
     updates: updatesConfig(settings.updates, version, WINDOWS_PLUGIN.hint),
   };

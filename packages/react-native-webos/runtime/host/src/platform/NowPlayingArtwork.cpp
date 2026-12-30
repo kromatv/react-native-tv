@@ -17,6 +17,11 @@ namespace {
 
 constexpr PixelSize kLargest{.width = 512, .height = 512};
 
+class ArtworkError final : public std::runtime_error {
+ public:
+  using std::runtime_error::runtime_error;
+};
+
 ImageDecodeRequest requestOf(const std::string &url, const std::stop_token &stop) {
   ImageDecodeRequest request{.fit = ImageFit::Contain, .box = kLargest};
   if (auto path = pathOfFileUri(url)) {
@@ -31,10 +36,10 @@ ImageDecodeRequest requestOf(const std::string &url, const std::stop_token &stop
 
 void fetchArtwork(const std::string &url, const std::filesystem::path &file, const std::stop_token &stop) {
   const auto picture = decodeImageNow(requestOf(url, stop));
-  if (picture.image == nullptr) throw std::runtime_error(picture.error);
+  if (picture.image == nullptr) throw ArtworkError(picture.error);
   SkFILEWStream written(file.string().c_str());
   const auto png = SkPngEncoder::Encode(nullptr, picture.image.get(), {});
-  if (png == nullptr || !written.write(png->data(), png->size())) throw std::runtime_error("cannot write " + file.string());
+  if (png == nullptr || !written.write(png->data(), png->size())) throw ArtworkError("cannot write " + file.string());
 }
 
 } // namespace rnwebos

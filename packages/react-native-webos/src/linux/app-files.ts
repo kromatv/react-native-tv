@@ -19,6 +19,7 @@ export function appEnvironment(config: LinuxAppConfig): string {
     APP_NAME: config.title,
     APP_FILE: installedFile(config),
     APP_UPDATES: config.feed ?? '',
+    APP_INSTALLER: config.installer === undefined ? '' : 'yes',
   };
   return Object.entries(variables)
     .map(([name, value]) => `export ${name}='${value}'\n`)

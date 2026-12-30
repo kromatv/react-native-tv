@@ -91,6 +91,18 @@ describe('resolveWindowsConfig', () => {
     ).toThrow('replaces');
   });
 
+  it('draws its own installer in a small window, and has a package, where it asks for them', () => {
+    const msi = { upgradeCode: '6F0B1C52-3A7E-4D0C-9B1F-2D5E8A7C4410' };
+
+    const asked = settings({ package: 'org.example.demo', installer: { component: 'setup' }, msi });
+    const config = resolveWindowsConfig(PACKAGE_ROOT, asked);
+    const plain = resolveWindowsConfig(PACKAGE_ROOT, settings({ package: 'org.example.demo' }));
+
+    expect(config.installer).toEqual({ appKey: 'setup', width: 880, height: 560 });
+    expect(config.msi).toEqual(msi);
+    expect(plain).toMatchObject({ installer: undefined, msi: undefined });
+  });
+
   it('refuses a window nothing fits in', () => {
     const windows = { package: 'org.example.demo', window: { minWidth: 10 } };
 

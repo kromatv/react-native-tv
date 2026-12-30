@@ -17,7 +17,7 @@
 namespace rnwebos {
 
 inline std::wstring wide(const std::string &text) {
-  const int length = static_cast<int>(text.size());
+  const auto length = static_cast<int>(text.size());
   std::wstring result(static_cast<std::size_t>(MultiByteToWideChar(CP_UTF8, 0, text.data(), length, nullptr, 0)), L'\0');
   MultiByteToWideChar(CP_UTF8, 0, text.data(), length, result.data(), static_cast<int>(result.size()));
   return result;
@@ -56,7 +56,7 @@ class EventHandler final : public ABI::Windows::Foundation::ITypedEventHandler<S
   using Run = std::function<void(ArgumentsInterface &arguments)>;
 
   explicit EventHandler(Run run) : run_(std::move(run)) {}
-  virtual ~EventHandler() = default;
+  ~EventHandler() = default;
 
   HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void **object) override {
     using Handler = ABI::Windows::Foundation::ITypedEventHandler<Sender *, Arguments *>;

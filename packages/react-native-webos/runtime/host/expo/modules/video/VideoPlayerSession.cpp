@@ -22,8 +22,10 @@ bool VideoPlayer::staysActiveInBackground() const {
 
 std::optional<NowPlaying> VideoPlayer::nowPlaying() const {
   std::lock_guard lock(mutex_);
-  const auto *shown = snapshot_.stored.get_ptr("showNowPlayingNotification");
-  if (shown == nullptr || !shown->isBool() || !shown->getBool()) return std::nullopt;
+  if (const auto *shown = snapshot_.stored.get_ptr("showNowPlayingNotification");
+      shown == nullptr || !shown->isBool() || !shown->getBool()) {
+    return std::nullopt;
+  }
   if (snapshot_.status == PlayerStatus::Idle) return std::nullopt;
   const auto *metadata = snapshot_.source.isObject() ? snapshot_.source.get_ptr("metadata") : nullptr;
   return NowPlaying{

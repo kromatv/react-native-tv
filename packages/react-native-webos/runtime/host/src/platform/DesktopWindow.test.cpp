@@ -2,6 +2,9 @@
 
 #include <doctest/doctest.h>
 
+#include "include/core/SkBitmap.h"
+#include "include/core/SkCanvas.h"
+
 #include <SDL3/SDL.h>
 #include <unistd.h>
 
@@ -93,6 +96,44 @@ TEST_CASE_FIXTURE(Desktop, "DesktopWindow keeps F11 and Alt with Enter from the 
   CHECK(place.handleEvent(keyEvent(SDL_SCANCODE_RETURN, SDL_KMOD_LALT)));
   CHECK_FALSE(place.handleEvent(keyEvent(SDL_SCANCODE_RETURN)));
   CHECK_FALSE(place.handleEvent(keyEvent(SDL_SCANCODE_ESCAPE)));
+}
+
+TEST_CASE_FIXTURE(Desktop, "DesktopWindow without borders keeps its size, takes no key and forgets where it was") {
+  auto bare = config;
+  bare.hasBorders = false;
+  {
+    DesktopWindow place(bare, file);
+    auto *window = SDL_CreateWindow("Demo", 640, 400, place.flags());
+    REQUIRE(window != nullptr);
+    place.adopt(window);
+    place.show();
+    const auto flags = SDL_GetWindowFlags(window);
+    CHECK((flags & SDL_WINDOW_BORDERLESS) != 0);
+    CHECK((flags & SDL_WINDOW_RESIZABLE) == 0);
+    CHECK_FALSE(place.handleEvent(keyEvent(SDL_SCANCODE_F11)));
+  }
+
+  CHECK_FALSE(fs::exists(file));
+}
+
+TEST_CASE_FIXTURE(Desktop, "DesktopWindow cuts the corners of its picture only without borders") {
+  auto bare = config;
+  bare.hasBorders = false;
+  const auto cornerOf = [this](const WindowConfig &wanted) {
+    DesktopWindow place(wanted, file);
+    auto *window = SDL_CreateWindow("Demo", 640, 400, place.flags());
+    place.adopt(window);
+    SkBitmap picture;
+    picture.allocN32Pixels(640, 400);
+    picture.eraseColor(SK_ColorRED);
+    SkCanvas canvas(picture);
+    place.finishPicture(canvas, {.width = 640, .height = 400});
+    CHECK(picture.getColor(320, 200) == SK_ColorRED);
+    return picture.getColor(0, 0);
+  };
+
+  CHECK(cornerOf(config) == SK_ColorRED);
+  CHECK(cornerOf(bare) == SK_ColorTRANSPARENT);
 }
 
 } // namespace rnwebos

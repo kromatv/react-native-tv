@@ -43,6 +43,7 @@ Then add the settings to `app.json`:
 | `icon` | a square PNG | `expo.icon` |
 | `locales` | the locales `Intl` formats in | those of a TV app |
 | `window` | the app opens in a window on a desktop: `width`, `height`, `minWidth` and `minHeight` of it, in points; `{}` is 1280x800, no smaller than 960x600 | the app fills the screen |
+| `installer` | `component`, `width` and `height` of a screen of yours that installs the app, see [The installer](installer.md) | a question of the desktop's |
 | `updates` | the https address of the app's feed, see [Updates](#updates) | the app never updates itself |
 | `steam` | pictures for the Steam library: `portrait` (600x900), `landscape` (920x430), `hero` (1920x620), `logo` (transparent) | none |
 
@@ -73,7 +74,8 @@ three to the folder that address is in.
 ## Install
 
 On a Steam Deck, in Desktop Mode: download the AppImage with the browser, open
-it, then choose Launch and Continue. It asks whether to install the app. Install
+it, then choose Launch and Continue. It asks whether to install the app, with a
+screen of yours when it has an [`installer`](installer.md). Install
 puts it in `~/Applications`, gives it a menu entry, adds it to the Steam library
 with its pictures, and chooses the gamepad layout. The app is then in Game Mode,
 under Non-Steam.

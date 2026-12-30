@@ -28,7 +28,7 @@ class Loader final {
   bool complete_{true};
 };
 
-void bindConnection(Loader &loader, DBusLibrary &dbus) {
+void bindConnection(Loader &loader, DBusConnectionCalls &dbus) {
   loader.bind("dbus_bus_get_private", dbus.busGetPrivate)
       .bind("dbus_bus_request_name", dbus.busRequestName)
       .bind("dbus_connection_add_filter", dbus.addFilter)
@@ -45,7 +45,7 @@ void bindConnection(Loader &loader, DBusLibrary &dbus) {
       .bind("dbus_error_init", dbus.errorInit);
 }
 
-void bindMessages(Loader &loader, DBusLibrary &dbus) {
+void bindMessages(Loader &loader, DBusMessageCalls &dbus) {
   loader.bind("dbus_message_get_interface", dbus.interfaceOf)
       .bind("dbus_message_get_member", dbus.memberOf)
       .bind("dbus_message_get_path", dbus.pathOf)

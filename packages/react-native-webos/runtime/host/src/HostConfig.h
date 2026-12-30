@@ -21,6 +21,16 @@ struct WindowConfig {
   /// What it opens at until its owner changes it.
   PixelSize size;
   PixelSize minimum;
+  /// Without them it has no title bar either, and keeps its size.
+  bool hasBorders{true};
+};
+
+/// The installer an app draws itself, for a program started to install it.
+struct InstallerConfig {
+  /// What the app registers its component as.
+  std::string appKey;
+  /// The size of its window, in points.
+  PixelSize size;
 };
 
 /// Where an app on a computer finds its updates (docs/windows.md, Updates).
@@ -46,6 +56,8 @@ struct HostConfig {
   std::optional<LogEndpoint> logEndpoint;
   /// Without it the app fills the screen, as on a television.
   std::optional<WindowConfig> window;
+  /// Without it the app is installed by a window that is not its own.
+  std::optional<InstallerConfig> installer;
   /// Without it the app never updates itself.
   std::optional<UpdatesConfig> updates;
   bool development;

@@ -57,11 +57,11 @@ std::optional<LogEndpoint> optionalLogEndpoint(const folly::dynamic &config) {
   return LogEndpoint{.host = requireString(*value, "host"), .port = static_cast<std::uint16_t>(port->getInt())};
 }
 
-int requireLength(const folly::dynamic &window, const char *field) {
+int requireLength(const folly::dynamic &window, const char *owner, const char *field) {
   constexpr int kLongest = 16'384;
   const auto *value = window.get_ptr(field);
   if (value == nullptr || !value->isInt() || value->getInt() <= 0 || value->getInt() > kLongest) {
-    throw HostConfigError(std::string(kConfigFile) + ": `window." + field + "` must be a number of points");
+    throw HostConfigError(std::string(kConfigFile) + ": `" + owner + "." + field + "` must be a number of points");
   }
   return static_cast<int>(value->getInt());
 }
@@ -72,8 +72,20 @@ std::optional<WindowConfig> optionalWindow(const folly::dynamic &config) {
   if (!window->isObject()) throw HostConfigError(std::string(kConfigFile) + ": `window` must be an object");
   return WindowConfig{
       .title = requireString(*window, "title"),
-      .size = {.width = requireLength(*window, "width"), .height = requireLength(*window, "height")},
-      .minimum = {.width = requireLength(*window, "minWidth"), .height = requireLength(*window, "minHeight")},
+      .size = {.width = requireLength(*window, "window", "width"), .height = requireLength(*window, "window", "height")},
+      .minimum = {.width = requireLength(*window, "window", "minWidth"), .height = requireLength(*window, "window", "minHeight")},
+  };
+}
+
+std::optional<InstallerConfig> optionalInstaller(const folly::dynamic &config) {
+  const auto *installer = config.get_ptr("installer");
+  if (installer == nullptr || installer->isNull()) return std::nullopt;
+  if (!installer->isObject()) throw HostConfigError(std::string(kConfigFile) + ": `installer` must be an object");
+  return InstallerConfig{
+      .appKey = requireString(*installer, "appKey"),
+      .size = {
+          .width = requireLength(*installer, "installer", "width"),
+          .height = requireLength(*installer, "installer", "height")},
   };
 }
 
@@ -100,6 +112,7 @@ HostConfig loadHostConfig(const std::string &resourceDir) {
       .bundleUrl = optionalString(config, "bundleUrl"),
       .logEndpoint = optionalLogEndpoint(config),
       .window = optionalWindow(config),
+      .installer = optionalInstaller(config),
       .updates = optionalUpdates(config),
       .development = optionalBool(config, "development"),
       .resourceDir = resourceDir,

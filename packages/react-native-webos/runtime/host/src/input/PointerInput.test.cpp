@@ -146,6 +146,18 @@ TEST_CASE_FIXTURE(Tree, "a finger that slides over a list scrolls it, and presse
   pointer.pointerLeft();
 }
 
+TEST_CASE_FIXTURE(Tree, "what answers a press is pressable, and so is what it holds") {
+  CHECK_FALSE(pointer.isPressable({60, 60}));
+
+  place(list, viewProps([](facebook::react::ViewProps &props) {
+          props.events[facebook::react::ViewEvents::Offset::Click] = true;
+        }),
+        frameAt(50, 50, 200, 200));
+
+  CHECK(pointer.isPressable({60, 60}));
+  CHECK_FALSE(pointer.isPressable({10, 10}));
+}
+
 TEST_CASE_FIXTURE(Tree, "an event that is not the pointer's is left to the host") {
   SDL_Event key{};
   key.type = SDL_EVENT_KEY_DOWN;

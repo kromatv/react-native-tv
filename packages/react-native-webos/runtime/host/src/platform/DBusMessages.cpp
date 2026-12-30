@@ -53,17 +53,18 @@ class Writer final {
     basic(DBUS_TYPE_OBJECT_PATH, value.path.c_str());
   }
   void operator()(const std::vector<std::string> &values) const {
-    container(DBUS_TYPE_ARRAY, "s", [&](DBusMessageIter &inside) {
+    container(DBUS_TYPE_ARRAY, "s", [this, &values](DBusMessageIter &inside) {
       for (const auto &value : values) Writer(dbus_, inside)(value);
     });
   }
   void operator()(const DBusDictionary &entries) const {
-    container(DBUS_TYPE_ARRAY, "{sv}", [&](DBusMessageIter &inside) {
+    container(DBUS_TYPE_ARRAY, "{sv}", [this, &entries](DBusMessageIter &inside) {
       for (const auto &entry : entries) Writer(dbus_, inside).entry(entry);
     });
   }
   void variant(const DBusValue &value) const {
-    container(DBUS_TYPE_VARIANT, signatureOf(value), [&](DBusMessageIter &inside) { append(dbus_, inside, value); });
+    container(DBUS_TYPE_VARIANT, signatureOf(value),
+              [this, &value](DBusMessageIter &inside) { append(dbus_, inside, value); });
   }
 
  private:
@@ -79,7 +80,7 @@ class Writer final {
     dbus_.closeContainer(&to_, &inside);
   }
   void entry(const DBusEntry &entry) const {
-    container(DBUS_TYPE_DICT_ENTRY, nullptr, [&](DBusMessageIter &inside) {
+    container(DBUS_TYPE_DICT_ENTRY, nullptr, [this, &entry](DBusMessageIter &inside) {
       Writer(dbus_, inside)(entry.name);
       appendVariant(dbus_, inside, entry.value);
     });

@@ -3,6 +3,7 @@
 #include "../network/FileUri.h"
 
 #include <cmath>
+#include <format>
 
 namespace rnwebos {
 
@@ -12,9 +13,9 @@ constexpr double kJumpSeconds = 1;
 
 DBusDictionary metadataOf(const MprisFilm &shown) {
   DBusDictionary metadata{{"mpris:trackid", shown.path()}, {"xesam:title", shown.film.title}};
-  if (shown.film.duration > 0) metadata.push_back({"mpris:length", mprisTime(shown.film.duration)});
-  if (!shown.film.artist.empty()) metadata.push_back({"xesam:artist", std::vector{shown.film.artist}});
-  if (!shown.artwork.empty()) metadata.push_back({"mpris:artUrl", fileUri(shown.artwork.string())});
+  if (shown.film.duration > 0) metadata.emplace_back("mpris:length", mprisTime(shown.film.duration));
+  if (!shown.film.artist.empty()) metadata.emplace_back("xesam:artist", std::vector{shown.film.artist});
+  if (!shown.artwork.empty()) metadata.emplace_back("mpris:artUrl", fileUri(shown.artwork.string()));
   return metadata;
 }
 
@@ -34,7 +35,7 @@ bool MprisFilm::holds(double seconds) const {
 }
 
 DBusPath MprisFilm::path() const {
-  return {"/film/" + std::to_string(number)};
+  return {std::format("/film/{}", number)};
 }
 
 DBusDictionary mprisApp(const std::string &name, const std::string &desktopEntry) {

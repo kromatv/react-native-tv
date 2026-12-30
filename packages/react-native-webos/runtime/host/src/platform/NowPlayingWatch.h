@@ -9,6 +9,7 @@
 #include <memory>
 #include <stop_token>
 #include <string>
+#include <string_view>
 #include <thread>
 
 namespace rnwebos {
@@ -37,7 +38,7 @@ class NowPlayingWatch final {
   void update();
   void show(const NowPlaying &film);
   void lookForArtwork();
-  void artworkFetched(const std::string &url, const std::filesystem::path &file);
+  void artworkFetched(std::string_view url, const std::filesystem::path &file);
 
   const std::filesystem::path directory_;
   const MakePanel makePanel_;

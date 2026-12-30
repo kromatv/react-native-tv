@@ -32,4 +32,13 @@ TEST_CASE("the logical screen follows the window the app is in") {
   CHECK(currentLogicalScreen() == kDesignScreenSize);
 }
 
+TEST_CASE("a small window is designed for a screen of its own") {
+  setDesignScreen({.width = 880, .height = 560});
+
+  CHECK(pointScaleFactor({.width = 1760, .height = 1120}) == 2);
+  CHECK(logicalScreenSize({.width = 880, .height = 560}) == facebook::react::Size{.width = 880, .height = 560});
+
+  setDesignScreen(kDesignScreenSize);
+}
+
 } // namespace rnwebos

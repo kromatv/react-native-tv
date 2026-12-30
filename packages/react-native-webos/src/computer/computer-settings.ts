@@ -5,7 +5,7 @@ import { localeSchema, pngPathSchema } from '../config/webos-config.ts';
 import { pluginProps } from '../config/webos-settings.ts';
 import { FixableError } from '../errors.ts';
 import { DEFAULT_INTL_LOCALES } from '../metro/intl-locale-data.ts';
-import type { WindowConfig } from '../package/runtime-config.ts';
+import type { InstallerConfig, WindowConfig } from '../package/runtime-config.ts';
 
 // It is written into shell scripts, a desktop entry and an installer, where other characters have a meaning.
 const titleSchema = z
@@ -30,6 +30,15 @@ const windowSchema = z
   .partial()
   .strict();
 
+// A window that a small laptop shows whole.
+const installerSchema = z
+  .object({
+    component: z.string().regex(/^[\w.-]{1,64}$/, 'expected the name of a registered component'),
+    width: pixels.max(1200).default(880),
+    height: pixels.max(720).default(560),
+  })
+  .strict();
+
 const WINDOW = { width: 1280, height: 800, minWidth: 960, minHeight: 600 };
 
 /** The window an app opens in, before its user changes it: `asked` over a common size. */
@@ -40,6 +49,14 @@ export function windowConfig(
   return { title, ...WINDOW, ...asked };
 }
 
+function installerConfig(
+  asked: z.infer<typeof installerSchema> | undefined,
+): InstallerConfig | undefined {
+  if (asked === undefined) return undefined;
+  const { component, width, height } = asked;
+  return { appKey: component, width, height };
+}
+
 /** The settings an app has on every computer. */
 export const COMPUTER_SETTINGS = {
   package: appIdSchema,
@@ -48,6 +65,7 @@ export const COMPUTER_SETTINGS = {
   icon: pngPathSchema.optional(),
   locales: z.array(localeSchema).min(1).optional(),
   window: windowSchema.optional(),
+  installer: installerSchema.optional(),
 };
 
 type ComputerSettings = z.infer<z.ZodObject<typeof COMPUTER_SETTINGS>>;
@@ -69,6 +87,8 @@ export interface ComputerAppConfig {
   readonly icon: string | undefined;
   /** The locales `Intl` formats in, besides the root locale ICU always keeps. */
   readonly locales: readonly string[];
+  /** The app's own installer; without it the system's plain windows install the app. */
+  readonly installer: InstallerConfig | undefined;
 }
 
 /** The config plugin that holds an app's settings for one computer. */
@@ -145,6 +165,7 @@ export function resolveSettings<Settings extends ComputerSettings>(
       version: settings.version ?? base.data.version,
       icon: settings.icon ?? base.data.icon,
       locales: [...new Set(settings.locales ?? DEFAULT_INTL_LOCALES)],
+      installer: installerConfig(settings.installer),
     },
   };
 }

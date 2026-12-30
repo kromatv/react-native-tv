@@ -33,6 +33,7 @@ SDL 3, `src/video/windows`:
 | The icon of the window is the first icon resource of the program | read, `SDL_windowsevents.c`, `SDL_RegisterApp` |
 | `SDL_RegisterApp` names the window's class, by which another program finds the window | read, the same |
 | Built without `SDL_OPENGL`, SDL makes its contexts with EGL and loads `libEGL.dll` from beside the program | read, `SDL_windowsopengles.c` |
+| Windows 11 gives round corners to a window that asks for them with `DWMWA_WINDOW_CORNER_PREFERENCE`, one with no frame included; Windows 10 has none | documented, [Apply rounded corners](https://learn.microsoft.com/en-us/windows/apps/desktop/modernize/ui/apply-rounded-corners) |
 
 ## 3. The program and its installer
 
@@ -43,6 +44,20 @@ SDL 3, `src/video/windows`:
 | Windows lists a program its user can remove from the values of `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\<id>`: `DisplayName`, `DisplayVersion`, `DisplayIcon`, `UninstallString`, `QuietUninstallString`, `EstimatedSize` in KiB | documented, [Uninstall registry key](https://learn.microsoft.com/en-us/windows/win32/msi/uninstall-registry-key) |
 | An installer nobody signed shows "Windows protected your PC" until enough people opened it: More info, then Run anyway | documented, [SmartScreen reputation](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) |
 | Installing for one user under `%LOCALAPPDATA%\Programs` asks for no administrator | documented, with the folder above |
+| NSIS unpacks an installer compressed as one block before its first line runs, behind a window that says so; without `/SOLID`, each file is unpacked where the script takes it | documented, [SetCompressor](https://nsis.sourceforge.io/Reference/SetCompressor); the window seen under Wine |
+
+### The .msi
+
+| Fact | How it is known |
+|---|---|
+| Two packages are versions of one product when they have the same `UpgradeCode`; `RemoveExistingProducts` then takes the others away | documented, [Major upgrades](https://learn.microsoft.com/en-us/windows/win32/msi/major-upgrades) |
+| A version counts by its first three numbers, below 256, 256 and 65536 | documented, [ProductVersion](https://learn.microsoft.com/en-us/windows/win32/msi/productversion) |
+| `UILevel` is 5 when a person opens the package, 2 under `/qn`, 3 under `/qb` | documented, [UILevel](https://learn.microsoft.com/en-us/windows/win32/msi/uilevel) |
+| `msiexec /a` with `TARGETDIR` unpacks a package and installs nothing, with no administrator where the directory needs none | documented, [Administrative installation](https://learn.microsoft.com/en-us/windows/win32/msi/administrative-installation) |
+| A custom action that returns `ERROR_NO_MORE_ITEMS` ends the installation there, as one that went well | documented, [Custom action return values](https://learn.microsoft.com/en-us/windows/win32/msi/custom-action-return-values) |
+| While a custom action of the interface sequence runs, Windows Installer keeps a window of its own, titled with the `ProductName`, that says to wait | seen on Windows Server 2025 |
+| `MsiEnumRelatedProducts` names the installed products of one `UpgradeCode` | documented, [MsiEnumRelatedProducts](https://learn.microsoft.com/en-us/windows/win32/api/msi/nf-msi-msienumrelatedproductsw) |
+| A program opens in front only when the one in front, or the last to get a key or a click, started it or allowed it with `AllowSetForegroundWindow`; what was allowed is lost at the next key or click in another window. The installer's window opens the app itself and closes after | documented, [SetForegroundWindow](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow); seen on Windows Server 2025, on 2026-12-30: allowed and opened after the window had closed, the app of a package came up behind another in one trial of several |
 
 ## 4. Video
 

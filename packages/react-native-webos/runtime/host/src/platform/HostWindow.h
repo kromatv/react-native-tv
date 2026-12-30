@@ -6,6 +6,7 @@
 
 #include "include/core/SkBitmap.h"
 #include "include/core/SkCanvas.h"
+#include "include/core/SkPoint.h"
 #include "include/core/SkSurface.h"
 #include "include/gpu/ganesh/GrDirectContext.h"
 
@@ -13,6 +14,7 @@
 #include <SDL3/SDL_video.h>
 
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -62,6 +64,8 @@ class HostWindow final {
   bool handleEvent(const SDL_Event &event);
   /// Whether it is one among others on a computer, and not the whole screen of a television.
   bool isOnDesktop() const;
+  /// Which points of a window without borders, in its pixels, it is dragged by.
+  void setGrip(std::function<bool(SkPoint point)> isGrip);
   /// Back on the app's first screen. True when the window stays open, as one on a desktop does.
   bool backAtRoot();
 

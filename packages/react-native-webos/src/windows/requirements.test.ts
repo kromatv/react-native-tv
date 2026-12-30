@@ -4,6 +4,8 @@ import { requireWindowsBuild } from './requirements.ts';
 
 vi.mock('../doctor/find-program.ts', () => ({ findProgram: () => '/bin/dpkg-query' }));
 
+const NO_PACKAGE = { msi: undefined };
+
 const dpkg = (missing: string) =>
   recordingTask(([, , , , ...names]) =>
     names
@@ -24,15 +26,25 @@ describe('requireWindowsBuild', () => {
   it('names what makes the installer when this computer lacks it', async () => {
     on('linux', 'x64');
 
-    await expect(requireWindowsBuild(dpkg('nsis'))).rejects.toMatchObject({
+    await expect(requireWindowsBuild(dpkg('nsis'), NO_PACKAGE)).rejects.toMatchObject({
       hint: 'sudo apt-get install -y --no-install-recommends nsis',
     });
-    await expect(requireWindowsBuild(dpkg(''))).resolves.toBeUndefined();
+    await expect(requireWindowsBuild(dpkg(''), NO_PACKAGE)).resolves.toBeUndefined();
+  });
+
+  it('asks for what writes a package only of an app that has one', async () => {
+    on('linux', 'x64');
+    const msi = { upgradeCode: '6F0B1C52-3A7E-4D0C-9B1F-2D5E8A7C4410' };
+
+    await expect(requireWindowsBuild(dpkg('wixl'), NO_PACKAGE)).resolves.toBeUndefined();
+    await expect(requireWindowsBuild(dpkg('wixl'), { msi })).rejects.toMatchObject({
+      hint: 'sudo apt-get install -y --no-install-recommends wixl',
+    });
   });
 
   it('refuses to build on Windows itself', async () => {
     on('win32', 'x64');
 
-    await expect(requireWindowsBuild(dpkg(''))).rejects.toThrow('built on Linux');
+    await expect(requireWindowsBuild(dpkg(''), NO_PACKAGE)).rejects.toThrow('built on Linux');
   });
 });

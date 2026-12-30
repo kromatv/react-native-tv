@@ -28,7 +28,7 @@ void toggle(MediaSession &session) {
 }
 
 NowPlayingPanel::Buttons buttonsOfSessions(const std::shared_ptr<MediaKeyOnce> &keys) {
-  const auto button = [&keys](void (*act)(MediaSession &session)) {
+  const auto button = [&keys](auto act) {
     return [keys, act] {
       if (!keys->windowHad()) onShownSession(act);
     };
@@ -117,7 +117,7 @@ void NowPlayingWatch::lookForArtwork() {
   });
 }
 
-void NowPlayingWatch::artworkFetched(const std::string &url, const std::filesystem::path &file) {
+void NowPlayingWatch::artworkFetched(std::string_view url, const std::filesystem::path &file) {
   fetching_ = false;
   if (url != artworkUrl_) {
     lookForArtwork();

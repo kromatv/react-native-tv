@@ -47,6 +47,8 @@ react-native-windows, whose native views are not here.
 | `locales` | the locales `Intl` formats in | those of a TV app |
 | `window` | `width`, `height`, `minWidth` and `minHeight` of the window, in points | 1280x800, no smaller than 960x600 |
 | `updates` | `feed`, the https address the app reads, and `publicKey`, see [Updates](#updates) | the app never updates itself |
+| `installer` | `component`, `width` and `height` of a screen of yours that installs the app, see [The installer](installer.md) | the app installs with no window |
+| `msi` | `upgradeCode`, for a second installer that a company's tools take, see [The .msi](#the-msi) | none |
 | `replaces` | the app this one takes the place of, see [Take the place of another app](#take-the-place-of-another-app) | none |
 
 ## Build
@@ -61,7 +63,8 @@ build names the packages the computer lacks, downloads the compiler for
 Windows, compiles the video player and the runtime, and takes from 20 minutes to
 an hour; after that it rebuilds what changed.
 
-`windows/release/` then holds what you publish: `<Title>-<version>-x64-setup.exe`.
+`windows/release/` then holds what you publish: `<Title>-<version>-x64-setup.exe`,
+and `<Title>-<version>-x64.msi` with the `msi` setting.
 
 ## Install
 
@@ -77,8 +80,34 @@ removed from Windows' settings, under Installed apps. What it keeps for its user
 stays in `%LOCALAPPDATA%\<package>`, where `logs\log.txt` is what the last start
 wrote and `logs\log.previous.txt` the one before.
 
+With the [`installer`](installer.md) setting, a person who opens it sees your
+screen, and nothing is installed before that screen asks.
+
 Windows warns about an installer nobody signed. Sign it after the build, with
 your own certificate.
+
+### The .msi
+
+A company installs its programs with Windows Installer. For that, give the app an
+`upgradeCode`, a GUID by which Windows knows its versions from one another. Make
+it once with `uuidgen | tr a-f A-F` and never change it:
+
+```json
+"msi": { "upgradeCode": "6F0B1C52-3A7E-4D0C-9B1F-2D5E8A7C4410" }
+```
+
+```bat
+msiexec /i My-App-1.3.0-x64.msi /qn
+msiexec /x My-App-1.3.0-x64.msi /qn
+```
+
+It installs the app for every user of the computer, in `%ProgramFiles%\<Title>`,
+so Windows asks for an administrator. Any other version of the app that came as an
+`.msi` leaves first, a later one too. The app does not update itself there: what
+installed it does.
+
+The `.exe` takes the place of an `.msi` with the same `upgradeCode`, one of an
+earlier app included, and Windows then asks for an administrator to remove it.
 
 ## Updates
 

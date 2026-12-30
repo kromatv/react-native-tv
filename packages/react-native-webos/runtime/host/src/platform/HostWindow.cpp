@@ -16,6 +16,7 @@
 #include <chrono>
 #include <cstddef>
 #include <format>
+#include <utility>
 
 #if RN_WEBOS_COMPUTER
 #include "DesktopWindow.h"
@@ -166,6 +167,12 @@ bool HostWindow::handleEvent([[maybe_unused]] const SDL_Event &event) {
   return false;
 }
 
+void HostWindow::setGrip([[maybe_unused]] std::function<bool(SkPoint point)> isGrip) {
+#if RN_WEBOS_COMPUTER
+  if (desktop_) desktop_->setGrip(std::move(isGrip));
+#endif
+}
+
 bool HostWindow::backAtRoot() {
 #if RN_WEBOS_COMPUTER
   if (desktop_) {
@@ -211,6 +218,9 @@ SDL_Window *HostWindow::sdlWindow() const {
 }
 
 void HostWindow::flush() {
+#if RN_WEBOS_COMPUTER
+  if (desktop_) desktop_->finishPicture(canvas(), size_);
+#endif
   gpu_->flushAndSubmit(surface_.get());
 }
 

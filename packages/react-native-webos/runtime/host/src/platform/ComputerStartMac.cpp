@@ -1,6 +1,6 @@
 #include "ComputerStart.h"
 
-#include "../HostConfig.h"
+#include "../installer/InstallerRun.h"
 #include "../logging/LogFile.h"
 #include "../updates/ConfiguredUpdates.h"
 #include "AppPaths.h"
@@ -12,9 +12,8 @@
 namespace rnwebos {
 
 // The system itself runs one copy of an app, and brings its window to the front.
-bool startOnComputer(std::string_view resourceDir) {
-  const auto config = loadHostConfig(std::string(resourceDir));
-  keepLogsIn(directoryOfUser() / "logs");
+bool startOnComputer(const HostConfig &config) {
+  keepLogsIn(directoryOfUser() / (InstallerRun::current() != nullptr ? "logs/installer" : "logs"));
   return !startUpdates(config, directoryOfUser() / "updates");
 }
 

@@ -13,6 +13,7 @@ import { ensureCaBundle } from '../runtime/ca-bundle.ts';
 import { ensureIcuData } from '../runtime/icu-data.ts';
 import { stageWindowsApp } from './app-dir.ts';
 import { writeInstaller } from './installer.ts';
+import { writePackageFile } from './package-file.ts';
 import { windowsPackageSteps } from './package-steps.ts';
 import { fakeInputs, fakeWindowsApp } from './windows-app.fixtures.ts';
 
@@ -27,9 +28,11 @@ vi.mock('../runtime/ca-bundle.ts', () => ({ ensureCaBundle: vi.fn() }));
 vi.mock('../runtime/icu-data.ts', () => ({ ensureIcuData: vi.fn() }));
 vi.mock('./app-dir.ts', () => ({ stageWindowsApp: vi.fn(async () => {}) }));
 vi.mock('./installer.ts', () => ({ writeInstaller: vi.fn() }));
+vi.mock('./package-file.ts', () => ({ writePackageFile: vi.fn() }));
 vi.mock('./requirements.ts', () => ({ requireWindowsBuild: vi.fn() }));
 
 const INSTALLER = 'Demo-TV-1.2.3-x64-setup.exe';
+const PACKAGE = 'Demo-TV-1.2.3-x64.msi';
 let root: string;
 
 const reporter = () =>
@@ -46,6 +49,9 @@ beforeEach(() => {
   vi.mocked(writeInstaller).mockImplementation(async (_task, _inputs, target) =>
     writeFileSync(target, 'installer'),
   );
+  vi.mocked(writePackageFile).mockImplementation(async (_task, _inputs, target) =>
+    writeFileSync(target, 'package'),
+  );
 });
 
 afterEach(() => {
@@ -57,11 +63,20 @@ describe('windowsPackageSteps', () => {
   it('writes the installer alone to windows/release', async () => {
     const app = fakeWindowsApp(root);
 
-    const file = await windowsPackageSteps(reporter(), app);
+    const files = await windowsPackageSteps(reporter(), app);
 
     const release = join(app.windowsDir, 'release');
-    expect(file).toBe(join(release, INSTALLER));
+    expect(files).toEqual([join(release, INSTALLER)]);
     expect(readdirSync(release)).toEqual([INSTALLER]);
+  });
+
+  it('writes a package beside it for an app that asks for one', async () => {
+    const msi = { upgradeCode: '6F0B1C52-3A7E-4D0C-9B1F-2D5E8A7C4410' };
+
+    const files = await windowsPackageSteps(reporter(), fakeWindowsApp(root, { msi }));
+
+    const release = join(root, 'windows', 'release');
+    expect(files).toEqual([join(release, INSTALLER), join(release, PACKAGE)]);
   });
 
   it('compiles the icon and names of the app into its executable', async () => {

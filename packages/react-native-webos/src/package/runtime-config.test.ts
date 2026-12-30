@@ -23,9 +23,10 @@ describe('runtimeConfig', () => {
     });
   });
 
-  it('says how an app on a computer opens and updates itself', () => {
+  it('says how an app on a computer opens, installs and updates itself', () => {
     const computer = {
       window: { title: 'Demo', width: 1280, height: 800, minWidth: 960, minHeight: 600 },
+      installer: { appKey: 'setup', width: 880, height: 560 },
       updates: { feed: 'https://example.com/latest.json', publicKey: 'RWR', version: '1.2.3' },
     };
 
