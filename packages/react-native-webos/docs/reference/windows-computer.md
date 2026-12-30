@@ -67,6 +67,7 @@ shares the window's ([`MpvGlFrames`](../../runtime/host/expo/modules/video/MpvGl
 | A program with no package gets the media controls of its window from `ISystemMediaTransportControlsInterop::GetForWindow` | documented, [GetForWindow](https://learn.microsoft.com/en-us/windows/win32/api/systemmediatransportcontrolsinterop/nf-systemmediatransportcontrolsinterop-isystemmediatransportcontrolsinterop-getforwindow) |
 | Their position is to be told about every five seconds while a film plays, and at each pause and jump | documented, [System Media Transport Controls](https://learn.microsoft.com/en-us/windows/apps/develop/media-playback/system-media-transport-controls) |
 | Their buttons are not pressed on the program's main thread | documented, the same |
+| Windows then names the film to every other program, and carries their pause, move and play to the app | seen on Windows Server 2025, 2026-12-30, by `scripts/check-now-playing.ps1` |
 | Whether a media key also reaches the window in front as a key is not documented: `MediaKeyOnce` lets only the first of the two through | open, see section 6 |
 | `CreateRandomAccessStreamOnFile` opens a file as the stream their picture is read from | documented, [CreateRandomAccessStreamOnFile](https://learn.microsoft.com/en-us/windows/win32/api/shcore/nf-shcore-createrandomaccessstreamonfile) |
 

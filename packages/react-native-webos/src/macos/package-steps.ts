@@ -31,7 +31,7 @@ export interface MacosRelease {
 /** Compiles the runtime of an app for a Mac, and returns its executable. */
 export async function macosRuntimeSteps(reporter: Reporter, app: MacosProject): Promise<string> {
   claimGeneratedDir(app.macosDir, PROGRAM);
-  await reporter.step('Computer', async () => requireMacosBuild());
+  await reporter.step('Computer', () => requireMacosBuild());
   return computerRuntimeSteps(reporter, app, { target: 'macos' });
 }
 

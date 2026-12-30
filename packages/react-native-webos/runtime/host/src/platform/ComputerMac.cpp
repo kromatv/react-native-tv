@@ -7,7 +7,7 @@
 
 #include <array>
 #include <memory>
-#include <string_view>
+#include <string>
 #include <type_traits>
 
 namespace rnwebos {
@@ -36,8 +36,9 @@ std::string marketName() {
   IOObjectRelease(product);
   if (!name || CFGetTypeID(name.get()) != CFDataGetTypeID()) return "Mac";
   const auto *data = static_cast<CFDataRef>(name.get());
-  const std::string_view bytes(reinterpret_cast<const char *>(CFDataGetBytePtr(data)), static_cast<std::size_t>(CFDataGetLength(data)));
-  return std::string(bytes.substr(0, bytes.find('\0')));
+  const auto *first = CFDataGetBytePtr(data);
+  const std::string bytes(first, first + CFDataGetLength(data));
+  return bytes.substr(0, bytes.find('\0'));
 }
 
 std::string givenName() {
