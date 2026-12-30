@@ -137,7 +137,8 @@ its user stays on the Mac, and the new app does not read it.
 
 The app keeps its data in `~/Library/Application Support/<package>`, where
 `logs/log.txt` is what the last start wrote and `logs/log.previous.txt` the one
-before.
+before. The logs hold no letter that was typed, and an address in them stops at
+its question mark, since what follows may be a key.
 
 ## Keys
 

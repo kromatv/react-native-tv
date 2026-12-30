@@ -78,7 +78,9 @@ alone does when it had to close it. A new version is unpacked before the app is
 closed, so one that cannot be leaves the app as it was. The app is
 removed from Windows' settings, under Installed apps. What it keeps for its user
 stays in `%LOCALAPPDATA%\<package>`, where `logs\log.txt` is what the last start
-wrote and `logs\log.previous.txt` the one before.
+wrote and `logs\log.previous.txt` the one before. The logs hold no letter that
+was typed, and an address in them stops at its question mark, since what follows
+may be a key.
 
 With the [`installer`](installer.md) setting, a person who opens it sees your
 screen, and nothing is installed before that screen asks.

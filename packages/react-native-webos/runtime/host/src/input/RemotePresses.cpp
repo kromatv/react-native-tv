@@ -27,6 +27,11 @@ std::uint64_t milliseconds(const SDL_KeyboardEvent &key) {
   return key.timestamp / 1'000'000;
 }
 
+// What is typed may be a password, which no log may hold.
+bool typesCharacter(const SDL_KeyboardEvent &key) {
+  return key.key >= SDLK_SPACE && key.key != SDLK_DELETE && (key.key & (SDLK_SCANCODE_MASK | SDLK_EXTENDED_MASK)) == 0;
+}
+
 } // namespace
 
 RemotePresses::RemotePresses(EventHandler onEvent, KeyFilter keyFilter)
@@ -42,7 +47,9 @@ bool RemotePresses::keyDown(const SDL_KeyboardEvent &key) {
   if (keyFilter_ && keyFilter_(key, true)) return true;
   const auto remoteKey = remoteKeyFor(key.scancode, key.raw);
   if (!remoteKey) {
-    log(LogLevel::Debug, std::format("Unmapped key: scancode {}, code {}", static_cast<int>(key.scancode), key.raw));
+    if (!typesCharacter(key)) {
+      log(LogLevel::Debug, std::format("Unmapped key: scancode {}, code {}", static_cast<int>(key.scancode), key.raw));
+    }
     return false;
   }
   track(codeOf(key), key, *remoteKey);

@@ -1,5 +1,7 @@
 #include "Log.h"
 
+#include <algorithm>
+#include <atomic>
 #include <cstdio>
 #include <exception>
 #include <format>
@@ -9,6 +11,10 @@
 namespace rnwebos {
 
 namespace {
+
+constexpr std::string_view kEndsAddress = " \t\r\n\"'<>()";
+
+std::atomic<bool> hidesQueries{false};
 
 struct InstalledSink {
   std::mutex mutex;
@@ -43,7 +49,25 @@ std::string_view logLevelName(LogLevel level) {
   return "info";
 }
 
-void log(LogLevel level, std::string_view message) {
+void hideQueriesInLogs() {
+  hidesQueries = true;
+}
+
+std::string withoutQueries(std::string_view message) {
+  std::string kept;
+  while (true) {
+    const auto address = message.find("://");
+    if (address == std::string_view::npos) return kept.append(message);
+    const auto end = std::min(message.find_first_of(kEndsAddress, address), message.size());
+    const auto query = message.find('?', address);
+    kept.append(message.substr(0, std::min(query, end)));
+    if (query < end) kept.append("?...");
+    message.remove_prefix(end);
+  }
+}
+
+void log(LogLevel level, std::string_view logged) {
+  const std::string message = hidesQueries ? withoutQueries(logged) : std::string(logged);
   const auto line = std::format("[{}] {}\n", logLevelName(level), message);
   std::fwrite(line.data(), 1, line.size(), stderr);
   if (auto sink = currentSink()) {
