@@ -1,5 +1,7 @@
 #include "RemoteKeyMap.h"
 
+#include "ComputerKeys.h"
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -84,20 +86,6 @@ constexpr std::array<std::pair<SDL_Scancode, RemoteKey>, 56> kKeys{{
     {SDL_SCANCODE_F7, hold("playPause", "longPlayPause")},
 }};
 
-// A field being typed in takes these first.
-#if RN_WEBOS_COMPUTER && defined(__linux__)
-// What A and B type in the keyboard layout Steam gives a program whose owner chose none
-// (docs/reference/steam-deck.md, section 4).
-constexpr std::array<std::pair<SDL_Scancode, RemoteKey>, 2> kComputerKeys{{
-    {SDL_SCANCODE_SPACE, kSelect},
-    {SDL_SCANCODE_E, kBack},
-}};
-#elif RN_WEBOS_COMPUTER
-constexpr std::array<std::pair<SDL_Scancode, RemoteKey>, 1> kComputerKeys{{
-    {SDL_SCANCODE_SPACE, hold("playPause", "longPlayPause")},
-}};
-#endif
-
 constexpr std::array<std::pair<std::string_view, SDL_Scancode>, 38> kKeyNames{{
     {"Up", SDL_SCANCODE_UP},
     {"Down", SDL_SCANCODE_DOWN},
@@ -151,11 +139,10 @@ std::optional<RemoteKey> remoteKeyFor(SDL_Scancode scancode, Uint16 raw) {
     if (code == scancode) return key;
   }
 #if RN_WEBOS_COMPUTER
-  for (const auto &[code, key] : kComputerKeys) {
-    if (code == scancode) return key;
-  }
-#endif
+  return computerKeyFor(scancode);
+#else
   return std::nullopt;
+#endif
 }
 
 SDL_Scancode scancodeForKeyName(std::string_view name) {

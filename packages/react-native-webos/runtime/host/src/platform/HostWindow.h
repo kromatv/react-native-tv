@@ -60,6 +60,8 @@ class HostWindow final {
 
   /// True when `event` was the window's own, such as the key for full screen.
   bool handleEvent(const SDL_Event &event);
+  /// Back on the app's first screen. True when the window stays open, as one on a desktop does.
+  bool backAtRoot();
 
   /// The size of the drawing surface, in pixels.
   PixelSize size() const;

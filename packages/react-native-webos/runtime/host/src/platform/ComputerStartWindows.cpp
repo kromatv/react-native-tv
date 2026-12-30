@@ -66,8 +66,8 @@ std::unique_ptr<AppUpdates> updatesOf(const HostConfig &config) {
 
 } // namespace
 
-bool startOnComputer(const std::string &resourceDir) {
-  const auto config = loadHostConfig(resourceDir);
+bool startOnComputer(std::string_view resourceDir) {
+  const auto config = loadHostConfig(std::string(resourceDir));
   const auto id = wide(config.packageId);
   if (!isFirstCopy(id)) {
     bringToFront(id);

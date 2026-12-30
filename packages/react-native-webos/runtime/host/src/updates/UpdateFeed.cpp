@@ -15,7 +15,7 @@ namespace {
 folly::dynamic parsed(const std::string &json) {
   try {
     return folly::parseJson(json);
-  } catch (const std::exception &) {
+  } catch (const std::runtime_error &) {
     throw UpdateError("the feed is not JSON");
   }
 }

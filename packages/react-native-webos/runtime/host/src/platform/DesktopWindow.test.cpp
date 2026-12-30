@@ -66,6 +66,26 @@ TEST_CASE_FIXTURE(Desktop, "DesktopWindow opens in the middle at first, then whe
   CHECK(readWindowPlace(file)->area.x == left.x);
 }
 
+TEST_CASE_FIXTURE(Desktop, "DesktopWindow leaves full screen on Back, and stays open") {
+  DesktopWindow place(config, file);
+  auto *window = SDL_CreateWindow("Demo", 640, 400, place.flags());
+  REQUIRE(window != nullptr);
+  place.adopt(window);
+  place.show();
+  const auto isFullscreen = [window] {
+    SDL_SyncWindow(window);
+    return (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) != 0;
+  };
+  SDL_SetWindowFullscreen(window, true);
+  REQUIRE(isFullscreen());
+
+  place.backAtRoot();
+  CHECK_FALSE(isFullscreen());
+
+  place.backAtRoot();
+  CHECK_FALSE(isFullscreen());
+}
+
 TEST_CASE_FIXTURE(Desktop, "DesktopWindow keeps F11 and Alt with Enter from the app, and no other key") {
   DesktopWindow place(config, file);
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <string_view>
 
 namespace rnwebos {
 
@@ -9,7 +10,7 @@ namespace rnwebos {
 /// `resourceDir` belongs to does, whose window comes to the front, or when an
 /// update is being installed: this program has nothing left to do. Throws
 /// HostConfigError.
-bool startOnComputer(const std::string &resourceDir);
+bool startOnComputer(std::string_view resourceDir);
 
 /// What is left to do on a computer once the window is gone: installing an update.
 void endOnComputer();

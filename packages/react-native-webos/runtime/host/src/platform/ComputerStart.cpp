@@ -10,7 +10,7 @@
 namespace rnwebos {
 
 // On Linux what starts the app does this (runtime/linux/app/AppRun), and on a Mac the system runs one copy.
-bool startOnComputer(const std::string & /*resourceDir*/) {
+bool startOnComputer(std::string_view /*resourceDir*/) {
 #if defined(__APPLE__)
   keepLogsIn(appPaths().data + "../logs");
 #endif

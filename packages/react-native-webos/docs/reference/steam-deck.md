@@ -69,6 +69,7 @@ controller layout says.
 | With the layout `controller_neptune_gamepad_joystick.vdf` ("Gamepad") a program sees an Xbox controller, which SDL opens as a gamepad | read, `controller_base/templates` |
 | With `controller_neptune_wasd.vdf` ("Keyboard (WASD) and Mouse") the D-pad types the arrows, A types Space, B types E and Menu types Escape | read, same folder |
 | The layout an owner chose for a title without a Steam app id is an entry of `steamapps/common/Steam Controller Configs/<account>/config/configset_controller_neptune.vdf`: `controller_config`, then the title in lower case without punctuation, then `template` or `workshop` | read, `steamui.so` |
+| Steam names the title it starts in `SteamGameId`, "not always" | read, [Proton](https://github.com/ValveSoftware/Proton/blob/proton_9.0/proton) |
 | In Desktop Mode, Steam's desktop layout types the arrows, Enter for A and Escape for B, beside the controller itself | read, `desktop_neptune.vdf` |
 
 ## 5. Gamescope
@@ -96,8 +97,8 @@ not, so their difference grows by the length of the sleep
   `shortcuts.vdf`.
 - `AppRun` puts the system's libraries back in front before it starts the app.
 - The update script ends with the app, or Steam shows the app as running.
-- `GamepadInput` reads the controller, and `RemoteKeyMap` takes Space and E too,
-  for an owner who kept the keyboard layout.
+- `GamepadInput` reads the controller, and `ComputerKeys` takes Space and E too
+  in an app Steam started, for an owner who kept the keyboard layout.
 - `GameModeAwake` presses a key no keyboard has through libei while the app
   holds the screen on.
 - `SuspendWatch` compares the two clocks once a second.

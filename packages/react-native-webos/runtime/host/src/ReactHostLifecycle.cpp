@@ -78,6 +78,7 @@ void ReactHost::relaunch(const folly::dynamic &parameters) {
 }
 
 void ReactHost::leave() const {
+  if (window_->backAtRoot()) return;
   leaveOnBackAtRoot(LunaBus::get(), kBackAtRoot, [weakHost = weakHost_] {
     if (auto host = weakHost.lock()) (*host)->exit();
   });

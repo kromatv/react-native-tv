@@ -56,6 +56,13 @@ TEST_CASE("a new window opens in the middle of the screen, no larger than it") {
   CHECK(centeredIn(kScreen, {.width = 2560, .height = 1600}) == kScreen);
 }
 
+TEST_CASE("a window as large as its screen leaves room for its title bar") {
+  const auto screen = insideBorders(kScreen, {.top = 31, .left = 8, .bottom = 8, .right = 8});
+
+  CHECK(centeredIn(screen, {.width = 2560, .height = 1600}) ==
+        PixelRect{.x = kScreen.x + 8, .y = kScreen.y + 31, .width = kScreen.width - 16, .height = kScreen.height - 39});
+}
+
 TEST_CASE("a window is reachable while its title bar can be taken hold of") {
   const std::vector<PixelRect> screens{kScreen, {.x = 1920, .y = 0, .width = 1280, .height = 1024}};
 

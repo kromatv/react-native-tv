@@ -166,13 +166,29 @@ stays on the computer, and the new app does not read it.
 |---|---|---|
 | arrows | D-pad, left stick | `up`, `down`, `left`, `right` |
 | Enter | A | `select` |
-| Escape | B, View | Back |
+| Escape | B, View | Back; on the app's first screen, out of full screen |
 | Space, F7, the play key | X, Menu | `playPause` |
 | | L1, L2 | `rewind` |
 | | R1, R2 | `fastForward` |
 | F11, Alt and Enter | | full screen, and back to the window |
 
 The window opens where its owner left it, at the size it had.
+
+### Typing
+
+A text field takes what its owner types. With no field on the screen, such as
+where the app draws its own keyboard for a remote, each character comes to
+`useTVEventHandler` as a `keyPress` event, with the character or `Backspace` in
+`key`:
+
+```tsx
+useTVEventHandler((event) => {
+  if (event.eventType === 'keyPress' && 'key' in event) type(event.key);
+});
+```
+
+A shortcut, such as one with Ctrl, sends none. Space, Backspace and the digits
+also send the event of the remote's key they stand for.
 
 ## Video
 

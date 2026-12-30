@@ -3,6 +3,7 @@
 #include "SemanticVersion.h"
 #include "UpdateStore.h"
 
+#include <chrono>
 #include <filesystem>
 #include <functional>
 #include <optional>
@@ -47,6 +48,7 @@ class AppUpdates final {
 
  private:
   void run(const std::stop_token &stop) const;
+  std::chrono::seconds look(const std::stop_token &stop) const;
 
   const UpdateSource source_;
   const UpdateStore store_;

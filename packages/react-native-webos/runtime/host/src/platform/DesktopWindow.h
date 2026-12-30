@@ -34,14 +34,19 @@ class DesktopWindow final {
 
   /// True when `event` was the window's own, and not the app's.
   bool handleEvent(const SDL_Event &event);
+  /// Back on the app's first screen, which ends full screen at most: its owner closes a window.
+  void backAtRoot();
 
  private:
+  void leaveRoomForBorders();
+  bool isFullscreen() const;
   void toggleFullscreen();
   void remember();
 
   const PixelSize minimum_;
   const std::filesystem::path file_;
   WindowPlace place_;
+  bool isFirstStart_{false};
   SDL_Window *window_{nullptr};
   bool isShown_{false};
 };

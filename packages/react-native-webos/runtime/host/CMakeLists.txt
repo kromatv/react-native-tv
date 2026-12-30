@@ -19,7 +19,7 @@ if(NOT RN_WEBOS_COMPUTER)
   list(FILTER _host_sources EXCLUDE REGEX
     "/(platform/(SimulatorPad|ComputerStart(Windows)?)|modules/video/(MpvGlFrames|Gl(Textures|Worker(Windows)?)|SharedGlContext))\\.cpp$")
   if(NOT RN_WEBOS_TESTS OR NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    set(_computer_only "/(updates/[A-Za-z]+|input/GamepadInput|logging/LogFile|platform/(Computer(Session|Windows)?|DesktopWindow|EmulatedInput|GameModeAwake|IdleCursor|SuspendWatch|WindowPlace))(\\.test)?\\.cpp$")
+    set(_computer_only "/(updates/[A-Za-z]+|input/(ComputerKeys|GamepadInput)|logging/LogFile|platform/(Computer(Session|Windows)?|DesktopWindow|EmulatedInput|GameModeAwake|IdleCursor|SuspendWatch|WindowPlace))(\\.test)?\\.cpp$")
     list(FILTER _host_sources EXCLUDE REGEX "${_computer_only}")
   endif()
 elseif(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")

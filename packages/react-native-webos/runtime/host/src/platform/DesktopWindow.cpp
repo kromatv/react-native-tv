@@ -25,7 +25,7 @@ PixelRect usableArea(SDL_DisplayID display) {
 
 std::vector<PixelRect> usableAreas() {
   int count = 0;
-  const std::unique_ptr<SDL_DisplayID, decltype(&SDL_free)> displays(SDL_GetDisplays(&count), SDL_free);
+  const std::unique_ptr<SDL_DisplayID, decltype(&SDL_free)> displays(SDL_GetDisplays(&count), &SDL_free);
   std::vector<PixelRect> areas;
   for (int index = 0; index < count; ++index) areas.push_back(usableArea(displays.get()[index]));
   return areas;
@@ -46,8 +46,8 @@ bool asksForFullscreen(const SDL_KeyboardEvent &key) {
 
 // SDL hands an event out before its loop returns only to a watch.
 bool drawWhileDragged(void * /*window*/, SDL_Event *event) {
-  const bool isHeld = event->type == SDL_EVENT_WINDOW_EXPOSED && event->window.data1 != 0;
-  if (isHeld && MainLoop::get().isMainThread()) MainLoop::get().iterateWithin(*event);
+  if (event->type != SDL_EVENT_WINDOW_EXPOSED || event->window.data1 == 0) return true;
+  if (MainLoop::get().isMainThread()) MainLoop::get().iterateWithin(*event);
   return true;
 }
 
@@ -58,6 +58,7 @@ DesktopWindow::DesktopWindow(const WindowConfig &config, std::filesystem::path f
   if (const auto left = readWindowPlace(file_); left && isReachable(left->area, usableAreas())) {
     place_ = *left;
   } else {
+    isFirstStart_ = true;
     const auto display = SDL_GetPrimaryDisplay();
     place_.area = centeredIn(usableArea(display), scaled(config.size, display));
   }
@@ -79,11 +80,20 @@ SDL_WindowFlags DesktopWindow::flags() const {
 
 void DesktopWindow::adopt(SDL_Window *window) {
   window_ = window;
+  if (isFirstStart_) leaveRoomForBorders();
   SDL_SetWindowPosition(window_, place_.area.x, place_.area.y);
   const auto minimum = scaled(minimum_, SDL_GetDisplayForWindow(window_));
   SDL_SetWindowMinimumSize(window_, minimum.width, minimum.height);
   if (place_.fullscreen) SDL_SetWindowFullscreen(window_, true);
   SDL_AddEventWatch(drawWhileDragged, this);
+}
+
+void DesktopWindow::leaveRoomForBorders() {
+  WindowBorders borders;
+  if (!SDL_GetWindowBordersSize(window_, &borders.top, &borders.left, &borders.bottom, &borders.right)) return;
+  auto &area = place_.area;
+  area = centeredIn(insideBorders(usableArea(SDL_GetPrimaryDisplay()), borders), size());
+  SDL_SetWindowSize(window_, area.width, area.height);
 }
 
 void DesktopWindow::show() {
@@ -112,9 +122,16 @@ bool DesktopWindow::handleEvent(const SDL_Event &event) {
   }
 }
 
+void DesktopWindow::backAtRoot() {
+  if (isFullscreen()) toggleFullscreen();
+}
+
+bool DesktopWindow::isFullscreen() const {
+  return (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
+}
+
 void DesktopWindow::toggleFullscreen() {
-  const bool isFullscreen = (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
-  if (SDL_SetWindowFullscreen(window_, !isFullscreen)) return;
+  if (SDL_SetWindowFullscreen(window_, !isFullscreen())) return;
   log(LogLevel::Warning, std::format("Cannot change the window to full screen or back: {}", SDL_GetError()));
 }
 

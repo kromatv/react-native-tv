@@ -45,6 +45,8 @@ class KeyboardFocus final {
   /// Takes the keyboard back from `client`, if it has it.
   void blur(const KeyboardClient &client);
   bool hasFocus(const KeyboardClient &client) const;
+  /// Whether any field has the keyboard.
+  bool isTaken() const;
 
   /// Gives a key to the focused field. True when the field used it, so the
   /// remote handler must not.

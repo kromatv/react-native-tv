@@ -78,17 +78,25 @@ void AppUpdates::run(const std::stop_token &stop) const {
   while (true) {
     wake.wait_for(lock, stop, pause, [] { return false; });
     if (stop.stop_requested()) return;
-    try {
-      const auto version = fetchUpdate(source_, store_, stop);
-      if (version) log(LogLevel::Info, std::format("Version {} will be installed when the app closes", version->text()));
-      pause = kBetweenLooks;
-    } catch (const std::exception &error) {
-      if (!stop.stop_requested()) log(LogLevel::Warning, std::string("No update: ") + error.what());
-      store_.forgetUpTo(source_.installed);
-      const bool mayPass = dynamic_cast<const NetworkError *>(&error) != nullptr;
-      pause = mayPass ? kAfterNetworkFailure : kBetweenLooks;
-    }
+    pause = look(stop);
   }
+}
+
+std::chrono::seconds AppUpdates::look(const std::stop_token &stop) const {
+  const auto giveUp = [this, &stop](const std::runtime_error &error) {
+    if (!stop.stop_requested()) log(LogLevel::Warning, std::string("No update: ") + error.what());
+    store_.forgetUpTo(source_.installed);
+  };
+  try {
+    const auto version = fetchUpdate(source_, store_, stop);
+    if (version) log(LogLevel::Info, std::format("Version {} will be installed when the app closes", version->text()));
+  } catch (const NetworkError &error) {
+    giveUp(error);
+    return kAfterNetworkFailure;
+  } catch (const std::runtime_error &error) {
+    giveUp(error);
+  }
+  return kBetweenLooks;
 }
 
 void AppUpdates::finish(bool install) {
