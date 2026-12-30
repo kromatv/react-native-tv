@@ -26,6 +26,9 @@ class MainLoop final {
   /// Told when the loop starts waiting for something to do (true) and when it
   /// wakes (false): what `rn-webos perf` adds the loop's load up from.
   using WaitObserver = std::function<void(bool waiting)>;
+  /// The time from one frame to the next, given the display's. Asked again
+  /// whenever the loop wakes, so another answer counts from the next event.
+  using Pace = std::function<Clock::duration(Clock::duration refresh)>;
 
   static MainLoop &get();
 
@@ -71,6 +74,8 @@ class MainLoop final {
   /// The display's frame period: 60 Hz unless the window reported another rate.
   Clock::duration framePeriod() const;
   void setFramePeriod(Clock::duration period);
+  /// Draws at `pace` in place of the display's rate, until it is set to none.
+  void setPace(Pace pace);
 
  private:
   MainLoop();

@@ -64,6 +64,14 @@ frames (`platform/MainLoop`). The main thread alone touches the window, the
 scene and the views. JavaScript runs on its own thread; Fabric lays out there
 and measures text there, under the text engine's lock.
 
+On a computer that tick slows down when it is not needed (`platform/FramePace`):
+two seconds after the last key, movement or press it comes about 60 times a
+second on a faster display, and once a second while the window is out of sight.
+A film that plays keeps every frame of the display.
+
+Consequence: an animation that never ends costs little while nobody watches, and
+code that counts frames counts slower: measure time with the frame's own.
+
 ## LLVM, a static GCC runtime, one sysroot older than any TV
 
 The runtime is compiled with clang and linked with lld against openlgtv's SDK:

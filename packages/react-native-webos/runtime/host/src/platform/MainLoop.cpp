@@ -46,8 +46,9 @@ struct MainLoop::State {
   EventHandler eventHandler;
   WaitObserver waitObserver;
   Clock::duration framePeriod{std::chrono::nanoseconds(16'666'667)};
-  // The earliest the next frame may start.
-  Clock::time_point nextFrame{};
+  Pace pace;
+  // When the last frame was due.
+  Clock::time_point lastFrame{};
 
   void wake() {
     if (waking.exchange(true)) return;
@@ -64,6 +65,14 @@ struct MainLoop::State {
     auto next = Clock::time_point::max();
     for (const auto &[id, timer] : timers) next = std::min(next, timer.due);
     return next;
+  }
+
+  Clock::duration period() const {
+    return pace ? pace(framePeriod) : framePeriod;
+  }
+
+  Clock::time_point nextFrame() const {
+    return lastFrame + period();
   }
 
   void dispatch(const SDL_Event &event) const {
@@ -96,7 +105,8 @@ struct MainLoop::State {
   // A frame over a period late was held by the display's swap, so the next starts at once.
   void runPacedFrame() {
     const auto now = Clock::now();
-    nextFrame = std::max(nextFrame + framePeriod, now);
+    const auto period = this->period();
+    lastFrame = std::max(lastFrame + period, now - period);
     runFrame(now);
   }
 
@@ -128,6 +138,7 @@ struct MainLoop::State {
       if (tasks.empty() && droppedTimers.empty() && droppedCallbacks.empty()) break;
     }
     renderer = nullptr;
+    pace = nullptr;
     eventHandler = nullptr;
     waitObserver = nullptr;
   }
@@ -222,6 +233,10 @@ void MainLoop::setFramePeriod(Clock::duration period) {
   if (period > Clock::duration::zero()) state_->framePeriod = period;
 }
 
+void MainLoop::setPace(Pace pace) {
+  state_->pace = std::move(pace);
+}
+
 void MainLoop::iterate(bool frame) {
   auto &state = *state_;
   state.pumpEvents(0);
@@ -235,7 +250,7 @@ void MainLoop::iterateWithin(const SDL_Event &event) {
   state.dispatch(event);
   state.runPosted();
   state.runTimers();
-  if (state.wantsFrame() && Clock::now() >= state.nextFrame) state.runPacedFrame();
+  if (state.wantsFrame() && Clock::now() >= state.nextFrame()) state.runPacedFrame();
 }
 
 int MainLoop::run() {
@@ -246,7 +261,7 @@ int MainLoop::run() {
     auto wakeAt = state.nextTimer();
     // A swap that waits for the display paces the frames by itself; where it
     // returns at once, as in the simulator, the frame period does.
-    if (state.wantsFrame()) wakeAt = std::min(wakeAt, state.nextFrame);
+    if (state.wantsFrame()) wakeAt = std::min(wakeAt, state.nextFrame());
     int timeout = wakeAt == Clock::time_point::max() ? -1 : millisecondsUntil(wakeAt, now);
     {
       std::lock_guard lock(state.mutex);
@@ -255,7 +270,7 @@ int MainLoop::run() {
     state.pumpEvents(timeout);
     state.runPosted();
     state.runTimers();
-    if (state.wantsFrame() && Clock::now() >= state.nextFrame) state.runPacedFrame();
+    if (state.wantsFrame() && Clock::now() >= state.nextFrame()) state.runPacedFrame();
   }
   return state.exitCode.load();
 }
