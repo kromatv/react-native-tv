@@ -284,6 +284,7 @@ each key was not checked.
 |------|-----|--------|
 | The pointer is an ordinary `wl_pointer`: motion, button, axis. "Nothing special to switch on" | D | [brew-remote] |
 | Wheel: SDL divides the axis value by 10, so one notch is 1 | R | [sdl2] SDL_waylandevents.c 78, 688 to 712; [jf] window.c 384 to 393 |
+| `SDL_MouseWheelEvent`: `x` is "positive to the right and negative to the left", `y` "positive away from the user and negative toward the user" | D | [SDL_MouseWheelEvent](https://wiki.libsdl.org/SDL3/SDL_MouseWheelEvent) |
 | Two modes: in pointer mode the cursor shows; any arrow key switches to 5-way mode and hides it; shaking the remote switches back | D | [lg-remote] |
 | While an overlay such as the launcher shows, "apps cannot receive the pointer events" | D | [lg-remote] |
 | The compositor announces visibility two ways. First, `wl_webos_input_manager.cursor_visibility(visibility, webos_seat)`, sent on bind and on every change | R | [lsm] webosseat.cpp 122 to 143; [wl-ext] webos-input-manager.xml 36 to 42 |
@@ -618,7 +619,11 @@ pointer: W3C pointer enter, leave and move events on the views under it (the
 feature flag `shouldPressibilityUseW3CPointerEventsForHover` makes `Pressable`
 call `onHoverIn` and `onHoverOut` from them), touches for the button (the
 responder system makes presses of them), and a scroll of the nearest scroll
-view for the wheel, 100 points a notch. The pointer leaving
+view for the wheel, 100 points a notch. `input/WheelTravel` says how far a
+wheel goes on each system, and `input/WheelScroll` keeps one scroll to the axis
+the fingers follow and to the view it began on, until they rest for 200 ms: a
+row inside a page takes what goes sideways and leaves the rest to the page. The
+pointer leaving
 (`SDL_SCANCODE_WEBOS_CURSOR_HIDE`, the window losing the pointer or the focus)
 ends the hover and cancels a press. The system draws the cursor and hides it
 when an arrow key is pressed (section 9), so the host draws none and hides

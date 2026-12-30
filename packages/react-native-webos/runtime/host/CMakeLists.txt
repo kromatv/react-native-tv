@@ -49,6 +49,7 @@ if(WIN32)
 elseif(APPLE)
   # The frameworks here with no C interface.
   set_source_files_properties(
+    src/input/WheelTravelMac.cpp
     src/installer/InstallerStepsMac.cpp src/platform/BareWindowMac.cpp src/platform/NowPlayingPanelMac.cpp
     src/platform/PictureSpacesMac.cpp PROPERTIES
     COMPILE_OPTIONS "-x;objective-c++;-fobjc-arc")

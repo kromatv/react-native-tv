@@ -2,6 +2,8 @@
 
 #include "../render/Scene.h"
 #include "DragScroll.h"
+#include "WheelScroll.h"
+#include "WheelTravel.h"
 
 #include <react/renderer/core/ReactPrimitives.h>
 #include <react/renderer/graphics/Point.h>
@@ -55,8 +57,9 @@ class PointerInput final {
   void moveTo(SkPoint point);
   void press(SkPoint point);
   void release(SkPoint point, bool cancelled);
-  void wheel(SkPoint point, float dx, float dy);
-  bool scrollAt(SkPoint point, facebook::react::Point delta) const;
+  void wheel(SkPoint point, WheelTravel travel);
+  /// Scrolls the nearest view at `point` that has room to, which it returns, or null.
+  const ComponentView *scrollAt(SkPoint point, const WheelTravel &travel) const;
   void hover(const Target &target, SkPoint point);
 
   Scene &scene_;
@@ -65,6 +68,7 @@ class PointerInput final {
   facebook::react::Tag pressed_{0};
   SkPoint position_{};
   std::unique_ptr<DragScroll> drag_;
+  WheelScroll wheel_;
 };
 
 } // namespace rnwebos

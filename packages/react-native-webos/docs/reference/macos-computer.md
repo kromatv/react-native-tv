@@ -27,6 +27,9 @@ SDL 3, `src/video/cocoa`:
 | Fact | How it is known |
 |---|---|
 | A window's size and place are in points; `SDL_GetWindowSizeInPixels` and the display scale give pixels | documented, [README-highdpi](https://github.com/libsdl-org/SDL/blob/release-3.4.x/docs/README-highdpi.md) |
+| A wheel event says `hasPreciseScrollingDeltas` when it comes from a trackpad or a Magic Mouse: its deltas are points then, and lines of a wheel otherwise, which macOS speeds up itself | documented, [hasPreciseScrollingDeltas](https://developer.apple.com/documentation/appkit/nsevent/hasprecisescrollingdeltas) |
+| SDL sends a tenth of those points, or the lines, in the same fields, positive to the right and up, and says nowhere which. It does so inside the system's own event, so `NSApp.currentEvent` tells an event watch | read, `SDL_cocoamouse.m`, `Cocoa_HandleMouseWheel` |
+| Browsers scroll 40 points for a line of a wheel, and exactly what the fingers do on a trackpad | read, Chromium's [`web_input_event_builders_mac.mm`](https://github.com/chromium/chromium/blob/main/components/input/web_input_event_builders_mac.mm), `kScrollbarPixelsPerCocoaTick` |
 | An app with no menu of its own gets SDL's: Hide with Command and H, Quit with Q, Close with W, Minimize with M, and Toggle Full Screen | read, `SDL_cocoaevents.m`, `CreateApplicationMenus` |
 | Quit in that menu, in the Dock's, and a Mac that shuts down end in `SDL_EVENT_QUIT` | read, the same, `terminate:` |
 | Built without `SDL_OPENGL`, SDL makes its contexts with EGL and loads `libEGL.dylib` and `libGLESv2.dylib` by those names | read, `SDL_cocoaopengles.m` and `SDL_egl.c` |

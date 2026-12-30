@@ -94,6 +94,15 @@ TEST_CASE_FIXTURE(Tree, "the wheel scrolls the nearest view that takes it, down 
   CHECK(list.scrolled->y == doctest::Approx(100));
 }
 
+TEST_CASE_FIXTURE(Tree, "a scroll stays on the view it began on, though the pointer is over another by now") {
+  pointer.handleEvent(wheelAt(60, 60, -1));
+  list.scrolled.reset();
+
+  pointer.handleEvent(wheelAt(10, 10, -1));
+
+  CHECK(list.scrolled.has_value());
+}
+
 TEST_CASE_FIXTURE(Tree, "a wheel turned over no scrolling view scrolls nothing") {
   CHECK(pointer.handleEvent(wheelAt(10, 10, -1)));
 
