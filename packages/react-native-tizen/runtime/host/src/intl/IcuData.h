@@ -9,4 +9,8 @@ namespace rntizen {
 /// starts.
 void useIcuData(const std::string &resourceDir);
 
+/// The language of the TV's menus as a BCP 47 tag, also when the app ships no
+/// data for it and `useIcuData` picked another to format in.
+std::string deviceLanguageTag();
+
 } // namespace rntizen

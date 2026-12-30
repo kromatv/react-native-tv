@@ -15,6 +15,12 @@
 namespace rntizen {
 namespace {
 
+// ICU's default as the TV set it, before a stand-in takes its place.
+std::string &deviceLocale() {
+  static std::string locale = uloc_getDefault();
+  return locale;
+}
+
 std::string languageOf(const char *locale) {
   std::array<char, ULOC_LANG_CAPACITY> language{};
   UErrorCode status = U_ZERO_ERROR;
@@ -41,12 +47,20 @@ void useIcuData(const std::string &resourceDir) {
     return;
   }
   u_setDataDirectory(resourceDir.c_str());
-  const std::string device = uloc_getDefault();
+  std::string &device = deviceLocale();
+  device = uloc_getDefault();
   const char *fallback = shippedLocaleFor(languageOf(device.c_str()));
   if (fallback == nullptr) return;
   UErrorCode status = U_ZERO_ERROR;
   uloc_setDefault(fallback, &status);
   log(LogLevel::Info, "The app ships no ICU data for " + device + ": formatting in " + fallback);
+}
+
+std::string deviceLanguageTag() {
+  std::array<char, ULOC_FULLNAME_CAPACITY> tag{};
+  UErrorCode status = U_ZERO_ERROR;
+  uloc_toLanguageTag(deviceLocale().c_str(), tag.data(), static_cast<int32_t>(tag.size()), false, &status);
+  return U_SUCCESS(status) && status != U_STRING_NOT_TERMINATED_WARNING ? tag.data() : "";
 }
 
 } // namespace rntizen

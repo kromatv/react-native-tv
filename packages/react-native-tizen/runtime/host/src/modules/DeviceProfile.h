@@ -9,6 +9,8 @@ struct DeviceProfile {
   std::string modelName;
   std::string platformVersion;
   std::string buildString;
+  /// The language of the TV's menus, as a BCP 47 tag.
+  std::string locale;
   int screenWidth;
   int screenHeight;
 };

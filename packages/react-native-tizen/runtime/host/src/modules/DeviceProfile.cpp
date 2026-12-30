@@ -1,5 +1,7 @@
 #include "DeviceProfile.h"
 
+#include "../intl/IcuData.h"
+
 #include <system_info.h>
 
 #include <cstdlib>
@@ -34,6 +36,7 @@ DeviceProfile readDeviceProfile() {
       .modelName = platformString("http://tizen.org/system/model_name", "Samsung TV"),
       .platformVersion = platformString("http://tizen.org/feature/platform.version", "unknown"),
       .buildString = platformString("http://tizen.org/system/build.string", "unknown"),
+      .locale = deviceLanguageTag(),
       .screenWidth = platformInt("http://tizen.org/feature/screen.width", kDefaultScreenWidth),
       .screenHeight = platformInt("http://tizen.org/feature/screen.height", kDefaultScreenHeight),
   };
