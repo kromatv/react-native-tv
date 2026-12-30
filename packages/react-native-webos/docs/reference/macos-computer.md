@@ -34,6 +34,7 @@ SDL 3, `src/video/cocoa`:
 | Quit in that menu, in the Dock's, and a Mac that shuts down end in `SDL_EVENT_QUIT` | read, the same, `terminate:` |
 | Built without `SDL_OPENGL`, SDL makes its contexts with EGL and loads `libEGL.dylib` and `libGLESv2.dylib` by those names | read, `SDL_cocoaopengles.m` and `SDL_egl.c` |
 | ANGLE draws with OpenGL on a Mac, Apple's own, unless `ANGLE_DEFAULT_PLATFORM` is `metal`. Apple's is deprecated since macOS 10.14, and its software renderer crashed on mpv's shaders | read, ANGLE's [`Display.cpp`](https://github.com/google/angle/blob/main/src/libANGLE/Display.cpp), `GetDisplayTypeFromEnvironment`; documented, [macOS Mojave 10.14 release notes](https://developer.apple.com/documentation/macos-release-notes/macos-mojave-10_14-release-notes); the crash seen on GitHub's Mac, 2026-12-30 |
+| A window's `appearance` colors its title bar, and wins over the system's theme | documented, [appearance](https://developer.apple.com/documentation/appkit/nsappearancecustomization/appearance) |
 | Option chooses the third character of a key, as AltGr does elsewhere, and SDL's keymap has it | read, `SDL_cocoakeyboard.m`, `UpdateKeymap` |
 
 ## 3. The app and its signature

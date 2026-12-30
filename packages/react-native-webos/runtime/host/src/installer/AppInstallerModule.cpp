@@ -58,7 +58,7 @@ AppInstallerModule::AppInstallerModule(std::shared_ptr<facebook::react::CallInvo
       }};
   methodMap_["finish"] = {
       .argCount = 1,
-      .invoker = [](jsi::Runtime &runtime, TurboModule &self, const jsi::Value *arguments, std::size_t count) -> jsi::Value {
+      .invoker = [](jsi::Runtime &runtime, TurboModule &self, const jsi::Value *arguments, std::size_t count) {
         installerOf(self).finish(count > 0 ? arguments[0].asString(runtime).utf8(runtime) : std::string());
         return jsi::Value::undefined();
       }};

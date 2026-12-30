@@ -3,6 +3,7 @@
 #include "../render/ShaderCache.h"
 #include "../views/PixelGeometry.h"
 #include "SimulatedDisplay.h"
+#include "TitleBar.h"
 
 #include "include/core/SkBitmap.h"
 #include "include/core/SkCanvas.h"
@@ -66,6 +67,8 @@ class HostWindow final {
   bool isOnDesktop() const;
   /// Which points of a window without borders, in its pixels, it is dragged by.
   void setGrip(std::function<bool(SkPoint point)> isGrip);
+  /// The colors the app draws itself in, which its title bar on a computer goes with.
+  void setColorScheme(ColorScheme scheme);
   /// Back on the app's first screen. True when the window stays open, as one on a desktop does.
   bool backAtRoot();
 

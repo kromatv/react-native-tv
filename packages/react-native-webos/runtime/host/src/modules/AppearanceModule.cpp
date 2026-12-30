@@ -1,5 +1,7 @@
 #include "AppearanceModule.h"
 
+#include "../platform/HostWindow.h"
+#include "../platform/MainLoop.h"
 #include "PlatformModuleRegistry.h"
 
 namespace rnwebos {
@@ -12,8 +14,11 @@ facebook::jsi::String AppearanceModule::getColorScheme(facebook::jsi::Runtime &r
 }
 
 void AppearanceModule::setColorScheme(facebook::jsi::Runtime &runtime, facebook::jsi::String colorScheme) {
-  auto requested = colorScheme.utf8(runtime);
-  colorScheme_ = requested == "light" ? "light" : "dark";
+  const bool isLight = colorScheme.utf8(runtime) == "light";
+  colorScheme_ = isLight ? "light" : "dark";
+  MainLoop::get().post([scheme = isLight ? ColorScheme::Light : ColorScheme::Dark] {
+    if (auto *window = HostWindow::current()) window->setColorScheme(scheme);
+  });
 }
 
 void AppearanceModule::addListener(facebook::jsi::Runtime &, facebook::jsi::String) {}
