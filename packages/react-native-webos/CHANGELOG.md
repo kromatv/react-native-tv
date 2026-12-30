@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.1.0-alpha.12](https://github.com/kromatv/react-native-tv/compare/react-native-webos-v0.1.0-alpha.11...react-native-webos-v0.1.0-alpha.12) (2026-12-30)
+
+
+### Features
+
+* **webos:** a title bar in the colors of the app ([#117](https://github.com/kromatv/react-native-tv/issues/117)) ([e566fa3](https://github.com/kromatv/react-native-tv/commit/e566fa37746b9618e635bbdc60a081835d712c65))
+* **webos:** build an app for a Steam Deck and other Linux computers ([#100](https://github.com/kromatv/react-native-tv/issues/100)) ([3a3896c](https://github.com/kromatv/react-native-tv/commit/3a3896c02f9ddd9a647c6e4fa88318e12011772b))
+* **webos:** build an app for Windows computers ([#104](https://github.com/kromatv/react-native-tv/issues/104)) ([f376ea7](https://github.com/kromatv/react-native-tv/commit/f376ea77edc000c2c7f0f1f2767ab73155b97fd6))
+* **webos:** float a film above a computer's other windows ([#112](https://github.com/kromatv/react-native-tv/issues/112)) ([ee5ae3a](https://github.com/kromatv/react-native-tv/commit/ee5ae3a473555e1b4c0f69a6be85398433ad7d50))
+* **webos:** glide over the notches of a wheel ([#120](https://github.com/kromatv/react-native-tv/issues/120)) ([b0749e5](https://github.com/kromatv/react-native-tv/commit/b0749e5d2df93b093592895f0faa380d76eca48a))
+* **webos:** install a computer app from a screen of its own ([#114](https://github.com/kromatv/react-native-tv/issues/114)) ([5231788](https://github.com/kromatv/react-native-tv/commit/5231788999eadbde37426f9fdb3be51b24fd70c2))
+* **webos:** let a Windows app update itself, and take a computer's keyboard ([#105](https://github.com/kromatv/react-native-tv/issues/105)) ([e19f9cc](https://github.com/kromatv/react-native-tv/commit/e19f9cc920ecaa83b4646439b93b7d73acf4e003))
+* **webos:** open a Linux app in a window on a desktop ([#106](https://github.com/kromatv/react-native-tv/issues/106)) ([3196826](https://github.com/kromatv/react-native-tv/commit/31968264890bfba7c0c596a39155a1af0e0d1123))
+* **webos:** place an expo-image picture by contentPosition ([#95](https://github.com/kromatv/react-native-tv/issues/95)) ([208d3af](https://github.com/kromatv/react-native-tv/commit/208d3af64737d9b3b6e1fae2b8659cc9a5eab6c1))
+* **webos:** run a Linux app from Ubuntu 22.04 on ([#109](https://github.com/kromatv/react-native-tv/issues/109)) ([c1339f1](https://github.com/kromatv/react-native-tv/commit/c1339f1fb428dd6eae33035c0632233750b1dc1c))
+* **webos:** run an app on a Mac ([#107](https://github.com/kromatv/react-native-tv/issues/107)) ([435f864](https://github.com/kromatv/react-native-tv/commit/435f86457529e51b0a59284d70f8d07a8d9b2ae9))
+* **webos:** show what plays in a computer's own panel ([#108](https://github.com/kromatv/react-native-tv/issues/108)) ([1934977](https://github.com/kromatv/react-native-tv/commit/1934977828ace469821eaa85b57b64e88fbed98a))
+
+
+### Bug fixes
+
+* **webos:** keep what is typed, and keys in addresses, out of the logs ([#119](https://github.com/kromatv/react-native-tv/issues/119)) ([0d56be2](https://github.com/kromatv/react-native-tv/commit/0d56be267158eb7e68cf82e1aabddb15ae0ab112))
+* **webos:** pictures come sooner from a server far away ([#118](https://github.com/kromatv/react-native-tv/issues/118)) ([b0f5eb8](https://github.com/kromatv/react-native-tv/commit/b0f5eb85807bafa3d1d16815c76838177a036c49))
+* **webos:** scroll with a wheel or a trackpad as a browser does ([#116](https://github.com/kromatv/react-native-tv/issues/116)) ([1b4eb4e](https://github.com/kromatv/react-native-tv/commit/1b4eb4e0f3a39e6b31b45b9cef8779a0179a7182))
+* **webos:** start a film where its HLS playlist says ([#111](https://github.com/kromatv/react-native-tv/issues/111)) ([8e96238](https://github.com/kromatv/react-native-tv/commit/8e96238aefd7a4cbfe5a8c3f197fa56619ab9b23))
+
+
+### Performance
+
+* **webos:** draw fewer frames on a computer nobody touches ([#121](https://github.com/kromatv/react-native-tv/issues/121)) ([0a35b59](https://github.com/kromatv/react-native-tv/commit/0a35b5981d6f32a3d74163e60f257368e72eddc8))
+* **webos:** run FormatJS and its locale data when an app first reads them ([#97](https://github.com/kromatv/react-native-tv/issues/97)) ([065eec0](https://github.com/kromatv/react-native-tv/commit/065eec029198a1ff320b26c72b18bc281c6043e9))
+
 ## [0.1.0-alpha.11](https://github.com/kromatv/react-native-tv/compare/react-native-webos-v0.1.0-alpha.10...react-native-webos-v0.1.0-alpha.11) (2026-12-29)
 
 
