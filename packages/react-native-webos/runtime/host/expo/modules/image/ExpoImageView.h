@@ -34,6 +34,7 @@ class ExpoImageView final : public ExpoView {
   void loadIfNeeded();
   void load();
   void sharpenIfNeeded();
+  void decodeFile(const std::string &path, const std::string &cacheType);
   void decode(PixelSize box, bool quiet);
   void display(const DecodedImage &decoded, bool quiet);
   void fail(const std::string &message, unsigned int request);

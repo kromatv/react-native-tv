@@ -12,9 +12,12 @@ struct ImageFile {
   std::string cacheType;
 };
 
-/// The local file for the image at `uri`: a file URI's own path, or the cached
-/// download keyed by `cacheKey` (the URI when empty), downloading it when it is
-/// not cached. Blocks; throws std::runtime_error when the image cannot be had.
+/// The image at `uri` when it is here already: a file URI's own path, or the
+/// cached download keyed by `cacheKey` (the URI when empty).
+std::optional<ImageFile> imageOnDisk(const std::string &uri, const std::string &cacheKey);
+
+/// The same, downloading the image when it is not here. Blocks; throws
+/// std::runtime_error when the image cannot be had.
 ImageFile imageFileFor(const std::string &uri, const std::string &cacheKey);
 
 /// The cached file for `cacheKey`, if there is one.
