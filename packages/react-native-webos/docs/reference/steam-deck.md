@@ -36,7 +36,7 @@ base, whose major version changes with it.
 
 | Our library needs | Version symbols |
 |---|---|
-| glibc | 2.39 when built on Ubuntu 24.04; SteamOS 3.8 has 2.41, 3.9 has 2.43 |
+| glibc | 2.35, whatever newer glibc it is built with: `runtime/linux/older_glibc.c` holds the calls of later versions. SteamOS 3.8 has 2.41, 3.9 has 2.43 |
 | libva | 2.x, `libva.so.2` and `libva-drm.so.2` |
 | PulseAudio's client | `libpulse.so.0`, which PipeWire answers |
 

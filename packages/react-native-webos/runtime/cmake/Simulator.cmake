@@ -23,3 +23,8 @@ if(RN_WEBOS_COMPUTER)
   set(_atomic "-l:libatomic.a")
 endif()
 target_link_libraries(rn_webos_platform INTERFACE PkgConfig::RN_WEBOS_SIMULATOR_GLES "${_atomic}")
+
+if(CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64" AND (RN_WEBOS_COMPUTER OR RN_WEBOS_TESTS))
+  add_library(rn_webos_older_glibc OBJECT "${CMAKE_CURRENT_LIST_DIR}/../linux/older_glibc.c")
+  target_compile_options(rn_webos_older_glibc PRIVATE -O2 -Wall -Wextra -Werror -ffunction-sections)
+endif()

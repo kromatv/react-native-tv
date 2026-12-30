@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts a packaged app on a virtual screen of a Steam Deck's size and takes its picture. Fails
-# when the app ends by itself or draws nothing.
+# when the app ends by itself or draws nothing, or asks for a newer glibc than Ubuntu 22.04's.
 #
 #   check-linux-app.sh <app.AppImage> <picture.png>
 set -euo pipefail
@@ -17,6 +17,14 @@ readonly SECONDS_TO_START=25
 
 WORK="$(mktemp -d)"
 (cd "$WORK" && "$APP" --appimage-extract > /dev/null)
+
+for file in bin/react-native-webos lib/libmpv.so.2; do
+  newer="$(objdump -T "$WORK/squashfs-root/usr/$file" | awk 'match($0, /GLIBC_2\.[0-9]+/) && substr($0, RSTART + 8, RLENGTH - 8) + 0 > 35')"
+  if [[ -n "$newer" ]]; then
+    printf '%s asks for more than glibc 2.35, add it to runtime/linux/older_glibc.c:\n%s\n' "$file" "$newer" >&2
+    exit 1
+  fi
+done
 
 shot() {
   "$WORK/squashfs-root/AppRun" &

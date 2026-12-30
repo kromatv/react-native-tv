@@ -114,6 +114,7 @@ elseif(RN_WEBOS_COMPUTER AND WIN32)
   set_target_properties(react-native-webos PROPERTIES WIN32_EXECUTABLE ON)
   target_link_libraries(react-native-webos PRIVATE ole32 shell32)
 elseif(RN_WEBOS_COMPUTER)
+  target_link_libraries(react-native-webos PRIVATE rn_webos_older_glibc)
   target_link_options(react-native-webos PRIVATE -static-libstdc++ -static-libgcc)
   set_target_properties(react-native-webos PROPERTIES BUILD_RPATH "$ORIGIN/../lib")
 endif()
@@ -131,11 +132,17 @@ if(RN_WEBOS_TESTS)
   if(DEFINED _computer_only)
     list(FILTER _host_test_sources EXCLUDE REGEX "${_computer_only}")
   endif()
+  if(NOT TARGET rn_webos_older_glibc)
+    list(FILTER _host_test_sources EXCLUDE REGEX "/OlderGlibc\\.test\\.cpp$")
+  endif()
   rn_webos_add_host_tests(rn-webos-host-tests
     SOURCES ${_host_test_sources}
     HOST rn_webos_host
     ROOTS ${_react_native_roots}
     INSTRUMENT react_renderer_textlayoutmanager hermesPlatformIntl_obj)
+  if(TARGET rn_webos_older_glibc)
+    target_link_libraries(rn-webos-host-tests PRIVATE rn_webos_older_glibc)
+  endif()
   if(TARGET expo_modules_common)
     # An Expo module registers itself from a static initializer in its own file
     # (RN_WEBOS_EXPO_MODULE), which never runs from an archive member no test
