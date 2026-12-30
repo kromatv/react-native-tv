@@ -51,6 +51,22 @@ describe('withTV', () => {
     expect(withTV(once)).toBe(once);
   });
 
+  it('wraps for a Mac a config in which Expo lists macos by itself', () => {
+    app.dependOn('tv-macos');
+    app.platformPackage(
+      'tv-macos',
+      { platform: 'macos' },
+      'exports.withTvPlatform = (config) => ({ ...config, wrapped: true });',
+    );
+    const resolver = { platforms: ['ios', 'android', 'tvos', 'macos'] };
+
+    expect(withTV({ projectRoot: app.root, resolver })).toEqual({
+      projectRoot: app.root,
+      resolver,
+      wrapped: true,
+    });
+  });
+
   it('reads the app in the current directory when the config names no project root', () => {
     app.dependOn('tv-webos');
     app.platformPackage('tv-webos', {}, addsPlatform('webos'));

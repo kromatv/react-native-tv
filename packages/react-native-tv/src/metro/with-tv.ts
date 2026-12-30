@@ -7,26 +7,30 @@ const knownSchema = z.looseObject({
   resolver: z.looseObject({ platforms: z.array(z.string()).optional() }).optional(),
 });
 
-function knownPlatforms(config: MetroConfigLike): Set<string> {
+// Expo's default config lists it, for react-native-macos, so a config that knows it may not be wrapped.
+const LISTED_BY_EXPO = 'macos';
+
+function wrappedPlatforms(config: MetroConfigLike): Set<string> {
   const parsed = knownSchema.safeParse(config);
-  return new Set(parsed.success ? parsed.data.resolver?.platforms : []);
+  const platforms = parsed.success ? (parsed.data.resolver?.platforms ?? []) : [];
+  return new Set(platforms.filter((platform) => platform !== LISTED_BY_EXPO));
 }
 
 /**
  * `config` with the platform of each of `packages` it does not know yet,
  * applied in the order given. A platform already among the config's
  * `resolver.platforms` is left alone, so wrapping a config twice changes
- * nothing the second time.
+ * nothing the second time. `macos` is wrapped again, which changes nothing either.
  */
 export function withTvPlatforms<Config extends MetroConfigLike>(
   config: Config,
   packages: readonly TvPlatformPackage[],
 ): Config {
-  const known = knownPlatforms(config);
+  const wrapped = wrappedPlatforms(config);
   return packages
-    .filter(({ platform }) => platform === null || !known.has(platform))
+    .filter(({ platform }) => platform === null || !wrapped.has(platform))
     .map((each) => loadTvPlatform(each))
-    .reduce((wrapped, wrap) => wrap(wrapped), config);
+    .reduce((next, wrap) => wrap(next), config);
 }
 
 /**
