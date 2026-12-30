@@ -2,6 +2,7 @@
 
 #include "../logging/Log.h"
 #include "../mounting/ComponentViewRegistry.h"
+#include "../network/FileUri.h"
 #include "DecodedImages.h"
 #include "SkiaColor.h"
 
@@ -16,7 +17,7 @@ namespace rnwebos {
 namespace {
 
 std::string filePath(const std::string &uri) {
-  return uri.starts_with("file://") ? uri.substr(7) : uri;
+  return pathOfFileUri(uri).value_or(uri);
 }
 
 ImageFit fitOf(facebook::react::ImageResizeMode resizeMode) {

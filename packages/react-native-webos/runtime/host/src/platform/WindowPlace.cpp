@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <fstream>
 #include <iterator>
+#include <stdexcept>
 #include <string>
 
 namespace rnwebos {
@@ -30,7 +31,7 @@ std::optional<WindowPlace> placeIn(const folly::dynamic &json) {
   const auto y = numberIn(json, "y");
   const auto width = numberIn(json, "width");
   const auto height = numberIn(json, "height");
-  if (!x || !y || !width || !height || *width <= 0 || *height <= 0) return std::nullopt;
+  if (!x.has_value() || !y.has_value() || width.value_or(0) <= 0 || height.value_or(0) <= 0) return std::nullopt;
   return WindowPlace{
       .area = {.x = *x, .y = *y, .width = *width, .height = *height},
       .maximized = isSet(json, "maximized"),
@@ -50,7 +51,7 @@ std::optional<WindowPlace> readWindowPlace(const std::filesystem::path &file) {
   if (text.empty()) return std::nullopt;
   try {
     return placeIn(folly::parseJson(text));
-  } catch (const std::exception &) {
+  } catch (const std::runtime_error &) {
     return std::nullopt;
   }
 }
@@ -60,6 +61,15 @@ void writeWindowPlace(const std::filesystem::path &file, const WindowPlace &plac
   std::ofstream(file) << folly::toJson(
       folly::dynamic::object("x", area.x)("y", area.y)("width", area.width)("height", area.height)(
           "maximized", place.maximized)("fullscreen", place.fullscreen));
+}
+
+PixelRect insideBorders(const PixelRect &screen, const WindowBorders &borders) {
+  return {
+      .x = screen.x + borders.left,
+      .y = screen.y + borders.top,
+      .width = screen.width - borders.left - borders.right,
+      .height = screen.height - borders.top - borders.bottom,
+  };
 }
 
 PixelRect centeredIn(const PixelRect &screen, PixelSize size) {

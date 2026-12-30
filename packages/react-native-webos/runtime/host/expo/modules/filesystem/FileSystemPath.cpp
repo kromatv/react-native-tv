@@ -1,6 +1,7 @@
 #include "FileSystemPath.h"
 
 #include "../../FileIo.h"
+#include "network/FileUri.h"
 
 #include <chrono>
 #include <filesystem>
@@ -11,19 +12,6 @@ namespace rnwebos::expo {
 namespace fs = std::filesystem;
 
 namespace {
-
-std::string percentEncoded(const std::string &path) {
-  std::string encoded;
-  for (const char character : path) {
-    const auto byte = static_cast<unsigned char>(character);
-    if (byte <= 0x20 || byte >= 0x7f || character == '%' || character == '#' || character == '?') {
-      encoded += std::format("%{:02X}", byte);
-    } else {
-      encoded += character;
-    }
-  }
-  return encoded;
-}
 
 std::string normalized(const fs::path &path) {
   auto text = path.lexically_normal().generic_string();
@@ -41,7 +29,7 @@ std::string FileSystemPath::path() const {
 }
 
 std::string FileSystemPath::uri() const {
-  auto uri = "file://" + percentEncoded(path());
+  auto uri = fileUri(path());
   if (isDirectory() && uri.back() != '/') uri += '/';
   return uri;
 }

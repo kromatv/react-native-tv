@@ -23,6 +23,16 @@ struct WindowConfig {
   PixelSize minimum;
 };
 
+/// Where an app on a computer finds its updates (docs/windows.md, Updates).
+struct UpdatesConfig {
+  /// The address of the feed.
+  std::string feed;
+  /// The minisign key its installers are signed with.
+  std::string publicKey;
+  /// The app's own version.
+  std::string version;
+};
+
 /// `react-native-webos.json`, written into the package's `res` directory by
 /// `rn-webos`. A bundle comes from `bundleUrl` (a dev server) when set, from the
 /// packaged `bundleFile` otherwise. See docs/runtime-config.md.
@@ -36,6 +46,8 @@ struct HostConfig {
   std::optional<LogEndpoint> logEndpoint;
   /// Without it the app fills the screen, as on a television.
   std::optional<WindowConfig> window;
+  /// Without it the app never updates itself.
+  std::optional<UpdatesConfig> updates;
   bool development;
   std::string resourceDir;
 };

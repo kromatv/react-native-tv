@@ -30,7 +30,7 @@ describe('resolveLinuxConfig', () => {
       title: 'Demo',
       version: '2.0.0',
       icon: 'a.png',
-      updates: undefined,
+      feed: undefined,
       steam: {},
     });
   });
@@ -52,7 +52,7 @@ describe('resolveLinuxConfig', () => {
       version: '3.1.0',
       icon: 'linux.png',
       locales: ['fr', 'en'],
-      updates: 'https://example.com/tv/latest.json',
+      feed: 'https://example.com/tv/latest.json',
       steam: { hero: 'hero.png' },
     });
   });

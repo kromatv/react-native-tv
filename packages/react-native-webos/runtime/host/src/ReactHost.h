@@ -94,6 +94,8 @@ class ReactHost final {
   void startSurface();
   void emitDeviceEvent(const std::string &eventName, folly::dynamic payload);
   void followDisplay();
+  /// True when a text field took `key`, and the remote handler must not.
+  bool onKey(const SDL_KeyboardEvent &key, bool isDown);
   void onRemoteEvent(const RemoteEvent &event);
   static void reportFatalError(const std::weak_ptr<ReactHost *> &weakHost, ErrorReport report);
   void showFatalError(const ErrorReport &report);

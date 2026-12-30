@@ -54,17 +54,9 @@ TEST_CASE("writeFileAtomically throws a FileWriteError naming the path when it c
   CHECK(std::distance(fs::directory_iterator(directory), fs::directory_iterator()) == 1);
 }
 
-TEST_CASE("localPathOf decodes a file URI's percent escapes and drops its query and fragment") {
-  CHECK(localPathOf("file:///data/My%20File%C3%A9.txt") == "/data/My File\xc3\xa9.txt");
-  CHECK(localPathOf("file:///data/a.txt?version=2") == "/data/a.txt");
-  CHECK(localPathOf("file:///data/a.txt#part") == "/data/a.txt");
-  CHECK(localPathOf("file:///data/100%25") == "/data/100%");
-  CHECK(localPathOf("file:///data/%zz%4") == "/data/%zz%4");
-  CHECK(localPathOf("file:///data/%4a") == "/data/J");
-}
-
-TEST_CASE("localPathOf takes a bare absolute path as it is and refuses other schemes") {
+TEST_CASE("localPathOf takes a file URI or a bare absolute path, and nothing else") {
   CHECK(localPathOf("/opt/usr/file.txt") == "/opt/usr/file.txt");
+  CHECK(localPathOf("file:///opt/usr/my%20file.txt") == "/opt/usr/my file.txt");
   CHECK_FALSE(localPathOf("https://example.com/file.txt").has_value());
   CHECK_FALSE(localPathOf("relative/file.txt").has_value());
   CHECK_FALSE(localPathOf("").has_value());

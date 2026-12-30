@@ -25,10 +25,20 @@ const windowSchema = z.object({
 /** The window of an app on a computer, in points; without one it fills the screen. */
 export type WindowConfig = z.infer<typeof windowSchema>;
 
+const updatesSchema = z.object({
+  feed: z.url(),
+  publicKey: z.string().min(1),
+  version: z.string().min(1),
+});
+
+/** Where an app on a computer finds its updates, and the version it is. */
+export type UpdatesConfig = z.infer<typeof updatesSchema>;
+
 /** What the runtime reads of an app's own settings. */
 export interface RuntimeAppConfig {
   readonly packageId: string;
   readonly window?: WindowConfig;
+  readonly updates?: UpdatesConfig;
 }
 
 const runtimeConfigSchema = z.object({
@@ -39,6 +49,7 @@ const runtimeConfigSchema = z.object({
   development: z.boolean(),
   log: z.object({ host: z.string().min(1), port: z.number().int().min(1).max(65535) }).optional(),
   window: windowSchema.optional(),
+  updates: updatesSchema.optional(),
 });
 
 type RuntimeConfig = z.infer<typeof runtimeConfigSchema>;
@@ -62,5 +73,6 @@ export function runtimeConfig(
     development: log !== null,
     ...(log === null ? {} : { log: { host: log.host, port: log.port } }),
     window: config.window,
+    updates: config.updates,
   });
 }

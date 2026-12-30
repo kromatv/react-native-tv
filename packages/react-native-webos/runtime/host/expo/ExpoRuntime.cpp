@@ -8,6 +8,7 @@
 #include "views/ExpoViewRegistry.h"
 
 #include "logging/Log.h"
+#include "network/FileUri.h"
 
 #include <EventEmitter.h>
 #include <NativeModule.h>

@@ -59,10 +59,7 @@ void ReactHost::start(const LaunchParameters &launch) {
   loadBundle();
   input_.remotePresses = std::make_unique<RemotePresses>(
       [this](const RemoteEvent &event) { onRemoteEvent(event); },
-      [this](const SDL_KeyboardEvent &key, bool isDown) {
-        if (overlays_.errorScreen->isShown() || overlays_.alertDialog->isShown()) return false;
-        return input_.keyboardFocus->handleKey(key, isDown);
-      });
+      [this](const SDL_KeyboardEvent &key, bool isDown) { return onKey(key, isDown); });
   input_.pointerInput = std::make_unique<PointerInput>(*scene_, [this](facebook::react::Tag tag) {
     return presenter_ ? presenter_->mountingManager().findView(tag) : nullptr;
   });

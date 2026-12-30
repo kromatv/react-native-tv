@@ -174,6 +174,16 @@ bool HostWindow::handleEvent([[maybe_unused]] const SDL_Event &event) {
   return false;
 }
 
+bool HostWindow::backAtRoot() {
+#if RN_WEBOS_COMPUTER
+  if (desktop_) {
+    desktop_->backAtRoot();
+    return true;
+  }
+#endif
+  return false;
+}
+
 HostWindow *HostWindow::current() {
   return openWindowOfApp();
 }

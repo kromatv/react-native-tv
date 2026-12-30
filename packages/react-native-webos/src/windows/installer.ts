@@ -24,7 +24,7 @@ export async function writeInstaller(
   { app, appDir, resources }: InstallerInputs,
   target: string,
 ): Promise<void> {
-  const { packageId, title, version } = app.config;
+  const { packageId, title, version, replaces } = app.config;
   const definitions = {
     APP_ID: packageId,
     APP_NAME: title,
@@ -33,10 +33,12 @@ export async function writeInstaller(
     APP_DIR: appDir,
     APP_ICON: resources.icon,
     OUTPUT: target,
+    ...(replaces !== undefined && { REPLACED_APP: replaces }),
   };
   await task.run([
     'makensis',
     '-V2',
+    '-WX',
     '-INPUTCHARSET',
     'UTF8',
     ...Object.entries(definitions).map(([name, value]) => `-D${name}=${value}`),

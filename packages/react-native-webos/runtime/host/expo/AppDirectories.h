@@ -19,7 +19,4 @@ const AppDirectories &appDirectories();
 /// a test gives the Expo modules directories of its own.
 void setAppDirectories(AppDirectories directories);
 
-/// `path` as a `file://` URI.
-std::string fileUri(const std::string &path);
-
 } // namespace rnwebos::expo

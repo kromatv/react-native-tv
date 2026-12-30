@@ -99,11 +99,15 @@ updates itself.
 | Controller | Keyboard | Event |
 |---|---|---|
 | D-pad, left stick | arrows | `up`, `down`, `left`, `right` |
-| A | Enter, Space | `select` |
-| B, View | Escape, E | Back |
-| X, Menu | F7, the play key | `playPause` |
+| A | Enter | `select` |
+| B, View | Escape | Back |
+| X, Menu | Space, F7, the play key | `playPause` |
 | L1, L2 | | `rewind` |
 | R1, R2 | | `fastForward` |
+
+Space and E are A and B in an app Steam started: its layout for a keyboard types
+them for these buttons. What the owner types where no text field has the
+keyboard reaches the app too: [Typing](windows.md#typing).
 
 ## Video
 

@@ -1,18 +1,8 @@
 # What the simulator's runtime needs on Windows and finds in the system
 # elsewhere: zlib, for libcurl, and the POSIX calls of windows/.
 
-set(_windows_pins_file "${CMAKE_CURRENT_LIST_DIR}/../windows/dependencies.json")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_windows_pins_file}")
-file(READ "${_windows_pins_file}" _windows_pins)
-string(JSON _zlib_url GET "${_windows_pins}" zlib url)
-string(JSON _zlib_sha256 GET "${_windows_pins}" zlib sha256)
-FetchContent_Declare(zlib
-  URL "${_zlib_url}"
-  URL_HASH SHA256=${_zlib_sha256}
-  DOWNLOAD_DIR "${RN_WEBOS_DOWNLOAD_DIR}/zlib"
-  DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-  SOURCE_SUBDIR "rn-webos-no-cmakelists")
-FetchContent_MakeAvailable(zlib)
+include("${CMAKE_CURRENT_LIST_DIR}/WindowsPin.cmake")
+rn_webos_fetch_windows_pin(zlib)
 
 add_library(rn_webos_zlib STATIC
   "${zlib_SOURCE_DIR}/adler32.c" "${zlib_SOURCE_DIR}/crc32.c" "${zlib_SOURCE_DIR}/inffast.c"

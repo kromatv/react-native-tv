@@ -1,16 +1,11 @@
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { COMPUTER_SETTINGS, type ComputerPlugin } from '../computer/computer-settings.ts';
+import {
+  COMPUTER_SETTINGS,
+  feedSchema,
+  type ComputerPlugin,
+} from '../computer/computer-settings.ts';
 import { pngPathSchema } from '../config/webos-config.ts';
-
-// It is written into shell scripts, where other characters have a meaning.
-const feedSchema = z
-  .string()
-  .max(512)
-  .regex(
-    /^https:\/\/[\w.-]+(\/[\w.~-]+)+$/,
-    'expected an https URL such as https://example.com/tv/latest.json',
-  );
 
 const artworkSchema = z
   .object({

@@ -1,5 +1,6 @@
 #include "ReactHost.h"
 
+#include "input/ComputerKeys.h"
 #include "logging/Log.h"
 #include "modules/DeviceInfoModule.h"
 #include "mounting/LogicalScreen.h"
@@ -151,6 +152,18 @@ void ReactHost::handleEvent(const SDL_Event &event) {
     default:
       return;
   }
+}
+
+bool ReactHost::onKey(const SDL_KeyboardEvent &key, bool isDown) {
+  if (overlays_.errorScreen->isShown() || overlays_.alertDialog->isShown()) return false;
+  if (input_.keyboardFocus->handleKey(key, isDown)) return true;
+#if RN_WEBOS_COMPUTER
+  if (!isDown || input_.keyboardFocus->isTaken()) return false;
+  if (const auto typed = typedKey(key)) {
+    emitDeviceEvent("onHWKeyEvent", folly::dynamic::object("eventType", "keyPress")("key", *typed));
+  }
+#endif
+  return false;
 }
 
 void ReactHost::onRemoteEvent(const RemoteEvent &event) {

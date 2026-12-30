@@ -1,21 +1,31 @@
 <#
-Installs a packaged app, one whose screen moves, starts it, takes a picture of the screen, closes
-it and removes it. Fails when the app ends by itself, stands still, does not close when asked, or
+Installs a packaged app, one whose screen moves, starts it and takes a picture of the screen, then
+has it update itself to another build of the same app, starts that, takes its picture and removes
+it. Fails when the app ends by itself, stands still, does not close when asked, does not update, or
 leaves its program behind.
 
-  check-windows-app.ps1 <setup.exe> <app id> <picture.png>
+  check-windows-app.ps1 <setup.exe> <update.exe> <update.pub> <app id> <directory of the pictures>
+
+`<update.exe>.minisig` signs the update as version 99.0.0.
 #>
 param(
   [Parameter(Mandatory)] [string] $Installer,
+  [Parameter(Mandatory)] [string] $Update,
+  [Parameter(Mandatory)] [string] $PublicKey,
   [Parameter(Mandatory)] [string] $AppId,
-  [Parameter(Mandatory)] [string] $Picture
+  [Parameter(Mandatory)] [string] $Pictures
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 
-$secondsToStart = 25
-$secondsToMove = 2
+$updateVersion = '99.0.0'
+$port = 8917
+$uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$AppId"
+$data = Join-Path $env:LOCALAPPDATA $AppId
+$log = Join-Path $data 'logs\log.txt'
+$Update = Resolve-Path $Update
+$Pictures = Resolve-Path $Pictures
 
 function Save-Screen([string] $File) {
   $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -27,31 +37,89 @@ function Save-Screen([string] $File) {
   $image.Dispose()
 }
 
-$uninstallKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\$AppId"
-$log = Join-Path $env:LOCALAPPDATA "$AppId\logs\log.txt"
+function Wait-Until([scriptblock] $Condition, [int] $Seconds, [string] $Problem) {
+  for ($i = 0; -not (& $Condition); $i++) {
+    if ($i -eq 2 * $Seconds) {
+      Get-Content $log -ErrorAction Continue
+      throw $Problem
+    }
+    Start-Sleep -Milliseconds 500
+  }
+}
+
+function Close-App([System.Diagnostics.Process] $App) {
+  if (-not $App.CloseMainWindow()) { throw 'The app has no window.' }
+  if (-not $App.WaitForExit(10000)) { throw 'The app did not close.' }
+}
+
+function Show-App([string] $Program, [string] $Picture) {
+  $app = Start-Process $Program -PassThru
+  Start-Sleep -Seconds 25
+  Get-Content $log -ErrorAction Continue
+  if ($app.HasExited) { throw "The app ended by itself with $($app.ExitCode)." }
+  $before = [System.IO.Path]::GetTempFileName()
+  Save-Screen $before
+  Start-Sleep -Seconds 2
+  Save-Screen (Join-Path $Pictures $Picture)
+  if ((Get-FileHash $before).Hash -eq (Get-FileHash (Join-Path $Pictures $Picture)).Hash) {
+    throw 'The screen of the app stands still.'
+  }
+  Close-App $app
+}
+
+function Publish-Update([string] $Directory) {
+  Copy-Item $Update (Join-Path $Directory 'setup.exe')
+  $signature = [System.IO.File]::ReadAllBytes("$Update.minisig")
+  @{
+    version   = $updateVersion
+    platforms = @{
+      'windows-x86_64' = @{
+        url       = "http://127.0.0.1:$port/setup.exe"
+        signature = [System.Convert]::ToBase64String($signature)
+      }
+    }
+  } | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $Directory 'latest.json')
+}
+
+function Set-Updates([string] $Location, [string] $Version) {
+  $file = Join-Path $Location 'res\react-native-webos.json'
+  $config = Get-Content $file -Raw | ConvertFrom-Json -AsHashtable
+  $config['updates'] = @{
+    feed      = "http://127.0.0.1:$port/latest.json"
+    publicKey = (Get-Content $PublicKey)[1]
+    version   = $Version
+  }
+  $config | ConvertTo-Json -Depth 4 | Set-Content $file
+}
 
 $setup = Start-Process (Resolve-Path $Installer) -ArgumentList '/S' -Wait -PassThru
 if ($setup.ExitCode -ne 0) { throw "The installer ended with $($setup.ExitCode)." }
 $installed = Get-ItemProperty $uninstallKey
 Write-Output "Installed $($installed.DisplayName) $($installed.DisplayVersion) in $($installed.InstallLocation)"
+Show-App $installed.DisplayIcon 'installed.png'
 
-$app = Start-Process $installed.DisplayIcon -PassThru
-Start-Sleep -Seconds $secondsToStart
-Get-Content $log -ErrorAction Continue
-if ($app.HasExited) { throw "The app ended by itself with $($app.ExitCode)." }
-$Picture = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Picture)
-$before = [System.IO.Path]::GetTempFileName()
-Save-Screen $before
-Start-Sleep -Seconds $secondsToMove
-Save-Screen $Picture
-if ((Get-FileHash $before).Hash -eq (Get-FileHash $Picture).Hash) { throw 'The screen of the app stands still.' }
+$served = New-Item -ItemType Directory (Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid()))
+Publish-Update $served
+Set-Updates $installed.InstallLocation $installed.DisplayVersion
+$arguments = '-m', 'http.server', $port, '--bind', '127.0.0.1', '--directory', "`"$served`""
+$server = Start-Process python -ArgumentList $arguments -PassThru -WindowStyle Hidden
+try {
+  $app = Start-Process $installed.DisplayIcon -PassThru
+  Wait-Until { Test-Path (Join-Path $data "updates\$updateVersion.exe") } 60 'The app did not download its update.'
+} finally {
+  Stop-Process $server
+}
+$bundle = Join-Path $installed.InstallLocation 'res\index.windows.hbc'
+$old = (Get-FileHash $bundle).Hash
+Close-App $app
+$isUpdated = {
+  -not (Get-Process $updateVersion -ErrorAction Ignore) -and (Test-Path $bundle) -and (Get-FileHash $bundle).Hash -ne $old
+}
+Wait-Until $isUpdated 60 'The app did not install its update.'
+Write-Output 'Updated'
+Show-App $installed.DisplayIcon 'updated.png'
 
-if (-not $app.CloseMainWindow()) { throw 'The app has no window.' }
-if (-not $app.WaitForExit(10000)) { throw 'The app did not close.' }
-
-$uninstaller = Join-Path $installed.InstallLocation 'uninstall.exe'
-Start-Process $uninstaller -ArgumentList '/S' -Wait
-$left = { (Test-Path $installed.DisplayIcon) -or (Test-Path $uninstallKey) }
-for ($i = 0; (& $left) -and $i -lt 20; $i++) { Start-Sleep -Milliseconds 500 }
-if (& $left) { throw 'The app is still installed.' }
+Start-Process (Join-Path $installed.InstallLocation 'uninstall.exe') -ArgumentList '/S' -Wait
+Wait-Until { -not ((Test-Path $installed.DisplayIcon) -or (Test-Path $uninstallKey)) } 10 'The app is still installed.'
+if (Test-Path (Join-Path $data 'updates')) { throw 'The app left its update behind.' }
 Write-Output 'Removed'

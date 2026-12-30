@@ -64,6 +64,10 @@ bool KeyboardFocus::hasFocus(const KeyboardClient &client) const {
   return focused_ == &client;
 }
 
+bool KeyboardFocus::isTaken() const {
+  return focused_ != nullptr;
+}
+
 bool KeyboardFocus::handleKey(const SDL_KeyboardEvent &key, bool isDown) {
   const auto code = codeOf(key);
   const bool held = takenKeys_.contains(code);

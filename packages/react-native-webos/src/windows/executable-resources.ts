@@ -30,7 +30,7 @@ export function versionNumbers(version: string): string {
 const escaped = (text: string) =>
   text.replaceAll(
     /[^ -~]/g,
-    (letter) => `\\x${letter.charCodeAt(0).toString(16).padStart(4, '0')}`,
+    (letter) => String.raw`\x${(letter.codePointAt(0) ?? 0).toString(16).padStart(4, '0')}`,
   );
 
 /** Writes the resources of the app's executable to `dir`: its icon, name and version. */

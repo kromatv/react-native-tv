@@ -82,6 +82,23 @@ TEST_CASE_FIXTURE(ResourceDirectory, "loadHostConfig reads the window of an app 
   CHECK_THROWS_AS(load("{" + required + R"(, "window": 1280})"), HostConfigError);
 }
 
+TEST_CASE_FIXTURE(ResourceDirectory, "loadHostConfig reads where an app on a computer finds its updates") {
+  const std::string required = R"("appKey": "main", "bundleFile": "index.bundle")";
+
+  const auto config = load(
+      "{" + required + R"(, "updates": {"feed": "https://example.com/latest.json", "publicKey": "RWR", "version": "1.2.3"}})");
+
+  REQUIRE(config.updates.has_value());
+  CHECK(config.updates->feed == "https://example.com/latest.json");
+  CHECK(config.updates->publicKey == "RWR");
+  CHECK(config.updates->version == "1.2.3");
+  CHECK_FALSE(load("{" + required + "}").updates.has_value());
+  CHECK_THROWS_WITH(
+      load("{" + required + R"(, "updates": {"feed": "https://example.com/latest.json"}})"),
+      "react-native-webos.json: `publicKey` must be a non-empty string");
+  CHECK_THROWS_AS(load("{" + required + R"(, "updates": true})"), HostConfigError);
+}
+
 TEST_CASE_FIXTURE(ResourceDirectory, "loadHostConfig ignores a field it does not know") {
   const auto config = load(R"({"appKey": "main", "bundleFile": "index.bundle", "resolution": "4k", "voice": {}})");
 

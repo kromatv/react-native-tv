@@ -1,6 +1,10 @@
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { COMPUTER_SETTINGS, type ComputerPlugin } from '../computer/computer-settings.ts';
+import {
+  COMPUTER_SETTINGS,
+  feedSchema,
+  type ComputerPlugin,
+} from '../computer/computer-settings.ts';
 
 const pixels = z.number().int().min(320).max(7680);
 
@@ -12,8 +16,25 @@ const windowSchema = z
 /** The size of an app's window, before its user changes it. */
 export type WindowSettings = z.infer<typeof windowSchema>;
 
+const updatesSchema = z
+  .object({
+    feed: feedSchema,
+    publicKey: z
+      .string()
+      .regex(/^RW[A-Za-z0-9+/]{54}$/, 'expected the last line of the .pub file minisign wrote'),
+  })
+  .strict();
+
 const windowsSettingsSchema = z
-  .object({ ...COMPUTER_SETTINGS, window: windowSchema.optional() })
+  .object({
+    ...COMPUTER_SETTINGS,
+    window: windowSchema.optional(),
+    updates: updatesSchema.optional(),
+    replaces: z
+      .string()
+      .regex(/^[^"\\$]+$/, 'expected the name of a key in the registry')
+      .optional(),
+  })
   .strict();
 
 /** The config plugin of the Windows app, whose props are its settings. */

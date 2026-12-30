@@ -447,7 +447,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends \
-            clang lld llvm cmake ninja-build make patch meson nasm pkg-config ccache git python3 python3-jinja2 xz-utils bzip2 nsis
+            clang lld llvm cmake ninja-build make patch meson nasm pkg-config ccache git python3 python3-jinja2 xz-utils bzip2 nsis minisign
       - id: windows-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -467,11 +467,13 @@ jobs:
           mv example/windows/release/*.exe windows-app/example.exe
           bun src/windows/main.ts package --project example --entry example/src/screens/video/main.ts
           mv example/windows/release/*.exe windows-app/film.exe
+          minisign -G -W -p windows-app/film.pub -s "$RUNNER_TEMP/film.key"
+          minisign -S -s "$RUNNER_TEMP/film.key" -m windows-app/film.exe -t $'file:film.exe\tversion:99.0.0'
           ls -l windows-app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-app-${{ inputs.package }}
-          path: packages/${{ inputs.package }}/windows-app/*.exe
+          path: packages/${{ inputs.package }}/windows-app/
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
@@ -507,10 +509,11 @@ jobs:
           name: windows-app-${{ inputs.package }}
           path: packages/${{ inputs.package }}/windows-app
       - run: mkdir pictures
-      - name: Install each app, start it, look at its screen, remove it
+      - name: Install the example, let it update itself to the film, remove it
+        run: ./scripts/check-windows-app.ps1 windows-app/example.exe windows-app/film.exe windows-app/film.pub org.rnwebos.example pictures
+      - name: Look at both screens
         run: |
-          foreach ($name in 'example', 'film') {
-            ./scripts/check-windows-app.ps1 "windows-app/$name.exe" org.rnwebos.example "pictures/$name.png"
+          foreach ($name in 'installed', 'updated') {
             bun ../../scripts/check-screenshot.ts "pictures/$name.png"
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
