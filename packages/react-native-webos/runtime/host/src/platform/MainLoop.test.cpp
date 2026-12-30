@@ -276,6 +276,8 @@ TEST_CASE("MainLoop works through one event while SDL's own loop is held, frames
   event.type = SDL_EVENT_WINDOW_EXPOSED;
 
   loop.iterateWithin(event);
+  loop.setEventHandler(nullptr);
+  loop.setRenderer(nullptr);
 
   CHECK(order == std::vector<std::string>{"event", "task", "frame"});
 }
