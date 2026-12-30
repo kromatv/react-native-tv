@@ -47,6 +47,7 @@ react-native-windows, whose native views are not here.
 | `locales` | the locales `Intl` formats in | those of a TV app |
 | `window` | `width`, `height`, `minWidth` and `minHeight` of the window, in points | 1280x800, no smaller than 960x600 |
 | `updates` | `feed`, the https address the app reads, and `publicKey`, see [Updates](#updates) | the app never updates itself |
+| `replaces` | the app this one takes the place of, see [Take the place of another app](#take-the-place-of-another-app) | none |
 
 ## Build
 
@@ -139,6 +140,25 @@ The feed and the signature are those of
 what signs and publishes a Tauri app does it for this one, `tauri signer` and its
 key included. What stays in the log is one line that starts with "No update" when
 the feed cannot be read or a file is refused.
+
+## Take the place of another app
+
+When your users have an earlier app of yours, made with Tauri or anything else
+whose installer is NSIS's, `replaces` names it, and the first install of the new
+app removes it. The name is that of its key under
+`HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall`, which is
+the `productName` of a Tauri app:
+
+```json
+["@kromatv/react-native-webos/windows/plugin", {
+  "package": "com.example.myapp",
+  "replaces": "My App"
+}]
+```
+
+An app made with Tauri then updates into the new one: sign the new installer with
+the same key and offer it in the same feed. What the old app kept for its user
+stays on the computer, and the new app does not read it.
 
 ## Keys
 

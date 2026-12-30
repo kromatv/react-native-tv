@@ -30,6 +30,10 @@ const windowsSettingsSchema = z
     ...COMPUTER_SETTINGS,
     window: windowSchema.optional(),
     updates: updatesSchema.optional(),
+    replaces: z
+      .string()
+      .regex(/^[^"\\$]+$/, 'expected the name of a key in the registry')
+      .optional(),
   })
   .strict();
 

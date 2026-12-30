@@ -70,6 +70,9 @@ shares the window's ([`MpvGlFrames`](../../runtime/host/expo/modules/video/MpvGl
 | Tauri's signer writes `timestamp:`, `file:` and `version:` in the trusted comment, a tab between them | read in the same feed |
 | `GetSystemMetrics(SM_SHUTTINGDOWN)` is not 0 while the session ends | documented, [GetSystemMetrics](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getsystemmetrics) |
 | GitHub's API refuses a request with no `User-Agent`, and sends the file of a release, not its description, to one with `Accept: application/octet-stream` | documented, [Getting started](https://docs.github.com/en/rest/using-the-rest-api/getting-started-with-the-rest-api), [Release assets](https://docs.github.com/en/rest/releases/assets#get-a-release-asset) |
+| An uninstaller made by NSIS copies itself and returns at once; with `_?=<its directory>` last on its command line it works from where it is, so it can be waited for and leaves its own file | documented, [NSIS, Uninstaller usage](https://nsis.sourceforge.io/Docs/Chapter3.html#installerusageuninstaller) |
+| Tauri's installer writes `UninstallString`, in quotes, under `HKCU\...\Uninstall\<productName>`, and its uninstaller deletes a shortcut only when it opens the old program | read in the source, [installer.nsi](https://github.com/tauri-apps/tauri/blob/dev/crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi) |
+| Tauri's updater ends its app, then starts the new installer with `/P /UPDATE /R /ARGS` and the app's own arguments | read in the source, [updater.rs](https://github.com/tauri-apps/plugins-workspace/blob/v2/plugins/updater/src/updater.rs); an installer of ours started so replaced an app of Tauri's under Wine, on 2026-12-30 |
 
 ## 6. What only a real computer can tell
 

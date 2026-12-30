@@ -79,6 +79,18 @@ describe('resolveWindowsConfig', () => {
     expect(() => resolveWindowsConfig('/app', settings(windows))).toThrow(message);
   });
 
+  it('names the installed app it takes the place of, never itself', () => {
+    const windows = { package: 'org.example.demo', replaces: 'Old Demo' };
+
+    expect(resolveWindowsConfig('/app', settings(windows)).replaces).toBe('Old Demo');
+    expect(() =>
+      resolveWindowsConfig('/app', settings({ ...windows, replaces: 'org.example.demo' })),
+    ).toThrow('cannot take its own place');
+    expect(() =>
+      resolveWindowsConfig('/app', settings({ ...windows, replaces: 'Old\\Demo' })),
+    ).toThrow('replaces');
+  });
+
   it('refuses a window nothing fits in', () => {
     const windows = { package: 'org.example.demo', window: { minWidth: 10 } };
 

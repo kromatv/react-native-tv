@@ -3,7 +3,7 @@
 ; had to close it. An app it cannot unpack or cannot close stays as it was.
 ;
 ; `src/windows/installer.ts` defines APP_ID, APP_NAME, APP_VERSION, APP_EXECUTABLE, APP_DIR,
-; APP_ICON and OUTPUT.
+; APP_ICON and OUTPUT, and REPLACED_APP for an app that takes the place of another.
 
 Unicode true
 ManifestDPIAware true
@@ -17,9 +17,11 @@ SetCompressorDictSize 64
 !include MUI2.nsh
 !include Win\WinError.nsh
 !include WinVer.nsh
+!include WordFunc.nsh
 !include x64.nsh
 
-!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_ID}"
+!define INSTALLED_APPS "Software\Microsoft\Windows\CurrentVersion\Uninstall"
+!define UNINSTALL_KEY "${INSTALLED_APPS}\${APP_ID}"
 !define START_MENU "$SMPROGRAMS\${APP_NAME}.lnk"
 !define DESKTOP_ICON "$DESKTOP\${APP_NAME}.lnk"
 !define NEW_FILES "$INSTDIR\update"
@@ -164,6 +166,22 @@ Function TakeNewFiles
   FindClose $0
 FunctionEnd
 
+!ifdef REPLACED_APP
+; An uninstaller made by NSIS works from a copy nobody can wait for, unless _? names its directory:
+; it then leaves its own file.
+Function RemoveReplacedApp
+  ReadRegStr $0 HKCU "${INSTALLED_APPS}\${REPLACED_APP}" "UninstallString"
+  ${WordFind} $0 '"' "+1" $0
+  ${If} $0 != ""
+  ${AndIf} ${FileExists} "$0"
+    ${GetParent} "$0" $1
+    ExecWait '"$0" /S _?=$1'
+    Delete "$0"
+    RMDir "$1"
+  ${EndIf}
+FunctionEnd
+!endif
+
 Section
   RMDir /r "${NEW_FILES}"
   SetOutPath "${NEW_FILES}"
@@ -178,6 +196,9 @@ Section
   ; An update leaves the shortcuts as their user has them.
   ReadRegStr $0 HKCU "${UNINSTALL_KEY}" "DisplayVersion"
   ${If} $0 == ""
+    !ifdef REPLACED_APP
+      Call RemoveReplacedApp
+    !endif
     CreateShortCut "${START_MENU}" "$INSTDIR\${APP_EXECUTABLE}"
     CreateShortCut "${DESKTOP_ICON}" "$INSTDIR\${APP_EXECUTABLE}"
   ${EndIf}
