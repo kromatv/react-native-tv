@@ -89,7 +89,7 @@ std::optional<fs::path> downloadedApp(std::span<char *const> arguments) {
   }
 }
 
-void followAnswer(InstallerAnswer answer, const fs::path &program) {
+void followAnswer(InstallerAnswer answer, const fs::path &program, const fs::path & /*app*/) {
   @autoreleasepool {
     if (answer == InstallerAnswer::Open) runCommand({"/usr/bin/open", "-n", installedBundle(program).string()});
     if (answer == InstallerAnswer::OpenOnce) runCommand({"/usr/bin/open", "-n", program.string(), "--args", std::string(kAsItIs)});

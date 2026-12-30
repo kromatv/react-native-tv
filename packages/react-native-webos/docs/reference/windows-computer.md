@@ -57,7 +57,7 @@ SDL 3, `src/video/windows`:
 | A custom action that returns `ERROR_NO_MORE_ITEMS` ends the installation there, as one that went well | documented, [Custom action return values](https://learn.microsoft.com/en-us/windows/win32/msi/custom-action-return-values) |
 | While a custom action of the interface sequence runs, Windows Installer keeps a window of its own, titled with the `ProductName`, that says to wait | seen on Windows Server 2025 |
 | `MsiEnumRelatedProducts` names the installed products of one `UpgradeCode` | documented, [MsiEnumRelatedProducts](https://learn.microsoft.com/en-us/windows/win32/api/msi/nf-msi-msienumrelatedproductsw) |
-| A program opens in front only when the one in front, or the last to get a key or a click, started it or allowed it: `AllowSetForegroundWindow` | documented, [AllowSetForegroundWindow](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-allowsetforegroundwindow); without it, the app a package opened was seen behind the other windows |
+| A program opens in front only when the one in front, or the last to get a key or a click, started it or allowed it with `AllowSetForegroundWindow`; what was allowed is lost at the next key or click in another window. The installer's window opens the app itself and closes after | documented, [SetForegroundWindow](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setforegroundwindow); seen on Windows Server 2025, on 2026-12-30: allowed and opened after the window had closed, the app of a package came up behind another in one trial of several |
 
 ## 4. Video
 

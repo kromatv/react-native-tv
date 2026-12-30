@@ -6,11 +6,30 @@
 #include <shellapi.h>
 
 #include <string>
-#include <utility>
 
 namespace rnwebos {
 
 namespace {
+
+constexpr DWORD kLook = 50;
+constexpr DWORD kLongestOpening = 10'000;
+
+/// Starts `command`, whose program is in `directory`. Null when it cannot.
+HANDLE started(std::wstring command, const std::filesystem::path &directory) {
+  STARTUPINFOW startup{.cb = sizeof(STARTUPINFOW)};
+  PROCESS_INFORMATION process{};
+  if (CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE, 0, nullptr, directory.c_str(), &startup, &process) == FALSE) {
+    return nullptr;
+  }
+  CloseHandle(process.hThread);
+  return process.hProcess;
+}
+
+bool isInFront() {
+  DWORD id = 0;
+  GetWindowThreadProcessId(GetForegroundWindow(), &id);
+  return id == GetCurrentProcessId();
+}
 
 /// Waits for `process` to end, closes it, and returns its exit code.
 DWORD exitCodeOf(HANDLE process) {
@@ -22,15 +41,8 @@ DWORD exitCodeOf(HANDLE process) {
 }
 
 InstallOutcome runSetup(const std::filesystem::path &program) {
-  auto command = L"\"" + program.wstring() + L"\" /S /SETUP";
-  STARTUPINFOW startup{.cb = sizeof(STARTUPINFOW)};
-  PROCESS_INFORMATION process{};
-  const auto directory = program.parent_path().wstring();
-  if (CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE, 0, nullptr, directory.c_str(), &startup, &process) == FALSE) {
-    return InstallOutcome::Failed;
-  }
-  CloseHandle(process.hThread);
-  return exitCodeOf(process.hProcess) == 0 ? InstallOutcome::Installed : InstallOutcome::Failed;
+  const auto process = started(L"\"" + program.wstring() + L"\" /S /SETUP", program.parent_path());
+  return process != nullptr && exitCodeOf(process) == 0 ? InstallOutcome::Installed : InstallOutcome::Failed;
 }
 
 /// A package for every user of the computer, which only an administrator installs: Windows asks.
@@ -67,9 +79,16 @@ std::optional<std::filesystem::path> downloadedApp(std::span<char *const> /*argu
   return std::nullopt;
 }
 
-// The installer that waits for this program opens the app: in front, where the one in front lets it.
-void followAnswer(InstallerAnswer answer, const std::filesystem::path & /*program*/) {
-  if (answer == InstallerAnswer::Open) AllowSetForegroundWindow(ASFW_ANY);
+// Only the window in front puts another in front: it opens the app itself, and stays until the app is there.
+void followAnswer(InstallerAnswer answer, const std::filesystem::path & /*program*/, const std::filesystem::path &app) {
+  if (answer != InstallerAnswer::Open) return;
+  const auto process = started(L"\"" + app.wstring() + L"\"", app.parent_path());
+  if (process == nullptr) return;
+  AllowSetForegroundWindow(GetProcessId(process));
+  for (DWORD waited = 0; waited < kLongestOpening && isInFront(); waited += kLook) {
+    if (WaitForSingleObject(process, kLook) == WAIT_OBJECT_0) break;
+  }
+  CloseHandle(process);
 }
 
 } // namespace rnwebos

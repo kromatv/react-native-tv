@@ -60,7 +60,7 @@ int main(int argc, char **argv) {
     auto config = loadHostConfig(resourceDir);
 #if RN_WEBOS_COMPUTER
     installer = InstallerRun::start(config, {argv, static_cast<std::size_t>(argc)});
-    if (!startOnComputer(config)) return installer ? installer->finish() : 0;
+    if (!startOnComputer(config)) return installer ? installer->exitCode() : 0;
 #endif
     useIcuData(resourceDir);
     host = std::make_unique<ReactHost>(std::move(config), launchParametersOf(argc, argv));
@@ -78,7 +78,7 @@ int main(int argc, char **argv) {
   SDL_Quit();
 #if RN_WEBOS_COMPUTER
   endOnComputer();
-  if (installer) return installer->finish();
+  if (installer) return installer->exitCode();
 #endif
   return exitCode;
 }

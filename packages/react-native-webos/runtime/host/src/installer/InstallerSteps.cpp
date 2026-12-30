@@ -55,7 +55,7 @@ std::optional<std::filesystem::path> downloadedApp(std::span<char *const> /*argu
   return std::nullopt;
 }
 
-void followAnswer(InstallerAnswer /*answer*/, const std::filesystem::path & /*program*/) {
+void followAnswer(InstallerAnswer /*answer*/, const std::filesystem::path & /*program*/, const std::filesystem::path & /*app*/) {
   // runtime/linux/app/AppRun does.
 }
 

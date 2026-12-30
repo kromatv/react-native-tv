@@ -46,7 +46,7 @@ struct Installer {
     const InstallerRun run(script);
     testing::call(*runtime, module, "finish", facebook::jsi::String::createFromUtf8(*runtime, answer));
     MainLoop::get().run();
-    return run.finish();
+    return run.exitCode();
   }
 
   const fs::path script{fs::temp_directory_path() / ("rn-webos-installer-" + std::to_string(getpid()) + ".sh")};

@@ -139,7 +139,7 @@ Function ShowAppWindow
   File /r /x "${APP_WINDOW}" "${APP_DIR}/*"
   Rename "$PLUGINSDIR\app\${APP_EXECUTABLE}" "$PLUGINSDIR\app\setup.exe"
   ClearErrors
-  ExecWait '"$PLUGINSDIR\app\setup.exe" --setup "$EXEPATH"' $0
+  ExecWait '"$PLUGINSDIR\app\setup.exe" --setup "$EXEPATH" --app "$INSTDIR\${APP_EXECUTABLE}"' $0
   ${If} ${Errors}
     StrCpy $0 1
   ${EndIf}
@@ -147,7 +147,6 @@ Function ShowAppWindow
   RMDir /r "$PLUGINSDIR\app"
   ; InstallerAnswer in runtime/host/src/installer/InstallerSteps.h.
   ${If} $0 = 0
-    Call StartApp
     SetErrorLevel 0
     Quit
   ${ElseIf} $0 = 3

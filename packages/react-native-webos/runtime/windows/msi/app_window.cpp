@@ -79,12 +79,17 @@ void removeDirectory(std::wstring directory) {
   SHFileOperationW(&removal);
 }
 
-/// Shows the app's window and returns its answer, or nothing where the package could not be unpacked.
-std::optional<DWORD> answerOf(const std::wstring &package, const std::wstring &program) {
+/// Shows the app's window, which opens the app itself, and returns its answer, or nothing where the package could
+/// not be unpacked.
+std::optional<DWORD> answerOf(MSIHANDLE installation) {
+  const auto package = property(installation, L"OriginalDatabase");
+  const auto program = property(installation, L"APPPROGRAM");
+  const auto app = property(installation, L"ProgramFiles64Folder") + program;
   const auto directory = newDirectory();
   if (directory.empty()) return std::nullopt;
   const auto unpacked = run(L"msiexec.exe /a \"" + package + L"\" /qn TARGETDIR=\"" + directory + L"\"");
-  const auto answer = unpacked == ERROR_SUCCESS ? run(L"\"" + directory + L"\\" + program + L"\" --setup \"" + package + L"\"") : std::nullopt;
+  const auto command = L"\"" + directory + L"\\" + program + L"\" --setup \"" + package + L"\" --app \"" + app + L"\"";
+  const auto answer = unpacked == ERROR_SUCCESS ? run(command) : std::nullopt;
   removeDirectory(directory);
   return answer;
 }
@@ -94,14 +99,9 @@ std::optional<DWORD> answerOf(const std::wstring &package, const std::wstring &p
 /// The answer of the app's window: the installation ends here, as the window did it. With no answer it goes
 /// on in a window of Windows'.
 extern "C" __declspec(dllexport) UINT __stdcall ShowAppWindow(MSIHANDLE installation) {
-  const auto program = property(installation, L"APPPROGRAM");
   const auto window = installerWindow(property(installation, L"ProductName"));
   ShowWindow(window, SW_HIDE);
-  const auto answer = answerOf(property(installation, L"OriginalDatabase"), program);
-  if (answer == kOpen) {
-    const auto folder = property(installation, L"ProgramFiles64Folder");
-    ShellExecuteW(nullptr, nullptr, (folder + program).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
-  }
+  const auto answer = answerOf(installation);
   if (answer == kOpen || answer == kClose) return ERROR_NO_MORE_ITEMS;
   ShowWindow(window, SW_SHOW);
   return ERROR_SUCCESS;

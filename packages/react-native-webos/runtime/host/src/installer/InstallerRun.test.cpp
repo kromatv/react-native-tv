@@ -61,16 +61,18 @@ TEST_CASE_FIXTURE(SetupArguments, "InstallerRun leaves an app alone that is not 
   CHECK(InstallerRun::current() == nullptr);
 }
 
-TEST_CASE_FIXTURE(SetupArguments, "InstallerRun ends with the exit code of the answer, closed when there was none") {
-  auto config = configWithInstaller();
-  const auto run = InstallerRun::start(config, all);
-  setDesignScreen(kDesignScreenSize);
+TEST_CASE("InstallerRun ends with the exit code of the first answer, closed when there was none") {
+  InstallerRun closed("/tmp/install.sh");
+  InstallerRun openedOnce("/tmp/install.sh");
+  InstallerRun opened("/tmp/install.sh", "/tmp/app");
 
-  CHECK(run->finish() == 3);
-  run->answer(InstallerAnswer::OpenOnce);
-  CHECK(run->finish() == 4);
-  run->answer(InstallerAnswer::Open);
-  CHECK(run->finish() == 0);
+  openedOnce.answer(InstallerAnswer::OpenOnce);
+  opened.answer(InstallerAnswer::Open);
+  opened.answer(InstallerAnswer::Close);
+
+  CHECK(closed.exitCode() == 3);
+  CHECK(openedOnce.exitCode() == 4);
+  CHECK(opened.exitCode() == 0);
 }
 
 } // namespace rnwebos

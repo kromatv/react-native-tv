@@ -34,7 +34,8 @@ bool canOpenOnce();
 /// downloaded, a disk image included. Null elsewhere, where a script decides.
 std::optional<std::filesystem::path> downloadedApp(std::span<char *const> arguments);
 
-/// Starts what `answer` asks for, where whoever started this program does not.
-void followAnswer(InstallerAnswer answer, const std::filesystem::path &program);
+/// Opens what `answer` asks for, where whoever started this program does not, and waits until it is there.
+/// `app` is where `program` puts the app, when whoever started this program said so. Any thread but the main one.
+void followAnswer(InstallerAnswer answer, const std::filesystem::path &program, const std::filesystem::path &app);
 
 } // namespace rnwebos
