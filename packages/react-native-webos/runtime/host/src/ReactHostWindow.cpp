@@ -6,6 +6,7 @@
 #include "mounting/LogicalScreen.h"
 #include "platform/AppPaths.h"
 #include "platform/MainLoop.h"
+#include "platform/Steam.h"
 #include "views/ModalHostView.h"
 
 #include <SDL3/SDL_hints.h>
@@ -30,6 +31,10 @@ std::string windowTitle(const HostConfig &config) {
   return name != nullptr ? name : config.appKey;
 }
 
+const WindowConfig *windowOnDesktop(const HostConfig &config) {
+  return config.window && !isGameMode() ? &*config.window : nullptr;
+}
+
 void followRefreshRate(const HostWindow &window) {
   if (const auto rate = window.refreshRate(); rate > 0) {
     MainLoop::get().setFramePeriod(std::chrono::nanoseconds(static_cast<std::int64_t>(1e9 / rate)));
@@ -43,7 +48,7 @@ void ReactHost::createWindow() {
       .title = windowTitle(config_),
       .size = {device_.screenWidth, device_.screenHeight},
       .shaderCacheDirectory = appPaths().cache + "shaders",
-      .window = config_.window ? &*config_.window : nullptr,
+      .window = windowOnDesktop(config_),
       .placeFile = appPaths().data + "window.json",
   });
   const auto size = window_->size();

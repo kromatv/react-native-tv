@@ -1,4 +1,4 @@
-# An app for a Steam Deck or a Linux television computer
+# An app for a Steam Deck or another Linux computer
 
 `rn-linux` builds your Expo TV app into one file that a Steam Deck, a Steam
 Machine or any recent x86-64 Linux computer runs, natively: the runtime of
@@ -6,8 +6,9 @@ react-native-webos, with Hermes and Fabric, drawn by Skia on the computer's GPU,
 and a video player of its own that decodes on the GPU too. No browser and no
 Electron.
 
-The app fills the screen, follows a controller, a keyboard, a touch screen or a
-mouse, and `Platform.OS` is `'linux'` with `Platform.isTV` true.
+The app fills the screen, or opens in a window on a desktop when you ask for one.
+It follows a controller, a keyboard, a touch screen or a mouse, and `Platform.OS`
+is `'linux'` with `Platform.isTV` true.
 
 ## Set up
 
@@ -41,6 +42,7 @@ Then add the settings to `app.json`:
 | `version` | the version in the file's name and the feed | `expo.version` |
 | `icon` | a square PNG | `expo.icon` |
 | `locales` | the locales `Intl` formats in | those of a TV app |
+| `window` | the app opens in a window on a desktop: `width`, `height`, `minWidth` and `minHeight` of it, in points; `{}` is 1280x800, no smaller than 960x600 | the app fills the screen |
 | `updates` | the https address of the app's feed, see [Updates](#updates) | the app never updates itself |
 | `steam` | pictures for the Steam library: `portrait` (600x900), `landscape` (920x430), `hero` (1920x620), `logo` (transparent) | none |
 
@@ -102,12 +104,17 @@ updates itself.
 | A | Enter | `select` |
 | B, View | Escape | Back |
 | X, Menu | Space, F7, the play key | `playPause` |
+| | F11, Alt and Enter | with `window`: full screen, and back |
 | L1, L2 | | `rewind` |
 | R1, R2 | | `fastForward` |
 
 Space and E are A and B in an app Steam started: its layout for a keyboard types
 them for these buttons. What the owner types where no text field has the
 keyboard reaches the app too: [Typing](windows.md#typing).
+
+With `window`, the app opens where its owner left it, at the size it had, full
+screen included, and Back on its first screen leaves full screen where it would
+end the app. In Game Mode it always fills the screen.
 
 ## Video
 

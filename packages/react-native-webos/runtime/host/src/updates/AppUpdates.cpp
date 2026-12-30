@@ -41,8 +41,8 @@ std::string_view versionIn(std::string_view comment) {
 std::optional<SemanticVersion> fetchUpdate(
     const UpdateSource &source, const UpdateStore &store, const std::stop_token &stop) {
   const auto offered = readUpdateFeed(httpGet(source.feed, stop), kPlatform);
-  const auto waiting = store.waiting();
-  if (offered.version <= source.installed || (waiting && offered.version <= *waiting)) return std::nullopt;
+  if (offered.version <= source.installed) return std::nullopt;
+  if (const auto waiting = store.waiting(); waiting && offered.version <= *waiting) return std::nullopt;
   const auto file = store.beginDownload(offered.version);
   httpGetFile(offered.url, file, stop);
   const auto comment = checkSignature(file, offered.signature, source.publicKey);
@@ -72,29 +72,34 @@ void AppUpdates::watch() {
 
 void AppUpdates::run(const std::stop_token &stop) const {
   std::mutex mutex;
-  std::condition_variable_any wake;
+  std::condition_variable wake;
+  const std::stop_callback onStop(stop, [&mutex, &wake] {
+    { const std::scoped_lock heard(mutex); }
+    wake.notify_one();
+  });
   std::unique_lock lock(mutex);
   std::chrono::seconds pause = kFirstLook;
   while (true) {
-    wake.wait_for(lock, stop, pause, [] { return false; });
-    if (stop.stop_requested()) return;
+    if (wake.wait_for(lock, pause, [&stop] { return stop.stop_requested(); })) return;
     pause = look(stop);
   }
 }
 
 std::chrono::seconds AppUpdates::look(const std::stop_token &stop) const {
-  const auto giveUp = [this, &stop](const std::runtime_error &error) {
-    if (!stop.stop_requested()) log(LogLevel::Warning, std::string("No update: ") + error.what());
+  const auto giveUp = [this, &stop](const char *why) {
+    if (!stop.stop_requested()) log(LogLevel::Warning, std::format("No update: {}", why));
     store_.forgetUpTo(source_.installed);
   };
   try {
     const auto version = fetchUpdate(source_, store_, stop);
     if (version) log(LogLevel::Info, std::format("Version {} will be installed when the app closes", version->text()));
   } catch (const NetworkError &error) {
-    giveUp(error);
+    giveUp(error.what());
     return kAfterNetworkFailure;
-  } catch (const std::runtime_error &error) {
-    giveUp(error);
+  } catch (const UpdateError &error) {
+    giveUp(error.what());
+  } catch (const std::filesystem::filesystem_error &error) {
+    giveUp(error.what());
   }
   return kBetweenLooks;
 }

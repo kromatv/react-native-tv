@@ -157,16 +157,12 @@ void ReactHost::loadBundle() {
 
 void ReactHost::reportFatalError(const std::weak_ptr<ReactHost *> &weakHost, ErrorReport report) {
   runOnMainThread([weakHost, report = std::move(report)] {
-    if (auto host = weakHost.lock()) (*host)->showFatalError(report);
+    const auto running = weakHost.lock();
+    if (running == nullptr) return;
+    auto &host = **running;
+    if (!host.config_.development) return host.exit();
+    host.overlays_.errorScreen->show(report);
   });
-}
-
-void ReactHost::showFatalError(const ErrorReport &report) {
-  if (!config_.development) {
-    exit();
-    return;
-  }
-  overlays_.errorScreen->show(report);
 }
 
 } // namespace rnwebos

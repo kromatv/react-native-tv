@@ -1,11 +1,11 @@
 #include "WindowPlace.h"
 
+#include <folly/Conv.h>
 #include <folly/json.h>
 
 #include <algorithm>
 #include <fstream>
 #include <iterator>
-#include <stdexcept>
 #include <string>
 
 namespace rnwebos {
@@ -51,7 +51,9 @@ std::optional<WindowPlace> readWindowPlace(const std::filesystem::path &file) {
   if (text.empty()) return std::nullopt;
   try {
     return placeIn(folly::parseJson(text));
-  } catch (const std::runtime_error &) {
+  } catch (const folly::json::parse_error &) {
+    return std::nullopt;
+  } catch (const folly::ConversionError &) {
     return std::nullopt;
   }
 }

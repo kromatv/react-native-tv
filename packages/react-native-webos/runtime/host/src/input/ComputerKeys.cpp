@@ -43,8 +43,7 @@ std::optional<RemoteKey> computerKeyFor(SDL_Scancode scancode) {
 std::optional<std::string> typedKey(const SDL_KeyboardEvent &key) {
   if (isShortcut(key.mod)) return std::nullopt;
   if (key.scancode == SDL_SCANCODE_BACKSPACE) return "Backspace";
-  const auto button = computerKeyFor(key.scancode);
-  if (button && button->eventType != kPlayPause.eventType) return std::nullopt;
+  if (const auto button = computerKeyFor(key.scancode); button && button->eventType != kPlayPause.eventType) return std::nullopt;
   const auto character = SDL_GetKeyFromScancode(key.scancode, key.mod, false);
   const bool isPrinted = character >= kFirstPrinted && character <= kLastPrinted && character != SDLK_DELETE;
   return isPrinted ? std::optional(utf8(character)) : std::nullopt;

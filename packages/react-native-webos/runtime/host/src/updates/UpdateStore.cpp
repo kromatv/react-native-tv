@@ -73,8 +73,7 @@ void UpdateStore::forgetUpTo(const SemanticVersion &installed) const {
 
 bool UpdateStore::isFirstTry(const SemanticVersion &version) const {
   const auto mark = fileOf(version, kTried);
-  std::error_code error;
-  if (fs::exists(mark, error)) return false;
+  if (std::error_code error; fs::exists(mark, error)) return false;
   // A directory that holds no mark would have the app try for ever.
   return static_cast<bool>(std::ofstream(mark));
 }

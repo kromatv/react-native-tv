@@ -17,6 +17,7 @@
 
 #include <filesystem>
 #include <memory>
+#include <string>
 
 namespace rnwebos {
 
@@ -48,12 +49,14 @@ fs::path directoryOfApp() {
   return fs::path(appPaths().data).parent_path().parent_path();
 }
 
-std::unique_ptr<AppUpdates> updates;
+std::unique_ptr<AppUpdates> &running() {
+  static std::unique_ptr<AppUpdates> updates;
+  return updates;
+}
 
 /// A program that no installer put where it is stays as it is.
 std::unique_ptr<AppUpdates> updatesOf(const HostConfig &config) {
-  std::error_code error;
-  if (!config.updates || !fs::exists(executableDirectory() / "uninstall.exe", error)) return nullptr;
+  if (std::error_code error; !config.updates || !fs::exists(executableDirectory() / "uninstall.exe", error)) return nullptr;
   const auto version = SemanticVersion::parse(config.updates->version);
   if (!version) {
     log(LogLevel::Warning, "No updates: " + config.updates->version + " is not a version such as 1.2.3");
@@ -74,6 +77,7 @@ bool startOnComputer(std::string_view resourceDir) {
     return false;
   }
   keepLogsIn(directoryOfApp() / "logs");
+  auto &updates = running();
   updates = updatesOf(config);
   if (updates && updates->installAtStart()) return false;
   if (updates) updates->watch();
@@ -84,11 +88,11 @@ bool startOnComputer(std::string_view resourceDir) {
 }
 
 void endOnComputer() {
-  if (updates) updates->finish(!isSessionEnding());
+  if (const auto &updates = running()) updates->finish(!isSessionEnding());
 }
 
-void tellStartFailed(const std::string &reason) {
-  SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "The app could not start", reason.c_str(), nullptr);
+void tellStartFailed(std::string_view reason) {
+  SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "The app could not start", std::string(reason).c_str(), nullptr);
 }
 
 } // namespace rnwebos

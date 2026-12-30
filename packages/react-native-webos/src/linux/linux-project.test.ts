@@ -54,6 +54,19 @@ describe('resolveLinuxConfig', () => {
       locales: ['fr', 'en'],
       feed: 'https://example.com/tv/latest.json',
       steam: { hero: 'hero.png' },
+      window: undefined,
+    });
+  });
+
+  it('gives the app a window on a desktop when it asks for one', () => {
+    const linux = { package: 'org.example.demo', window: { width: 1600 } };
+
+    expect(resolveLinuxConfig('/app', settings(linux)).window).toEqual({
+      title: 'Demo',
+      width: 1600,
+      height: 800,
+      minWidth: 960,
+      minHeight: 600,
     });
   });
 

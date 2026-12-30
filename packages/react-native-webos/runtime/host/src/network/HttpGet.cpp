@@ -68,8 +68,9 @@ std::string httpGet(const std::string &url, const std::stop_token &stop) {
   curl_easy_setopt(curl.get(), CURLOPT_WRITEFUNCTION, appendBody);
   curl_easy_setopt(curl.get(), CURLOPT_WRITEDATA, &body);
   curl_easy_setopt(curl.get(), CURLOPT_TIMEOUT, kTimeoutSeconds);
-  const auto status = perform(curl.get(), url);
-  if (status != 200) throw NetworkError(std::format("{} answered {}:\n{}", url, status, body));
+  if (const auto status = perform(curl.get(), url); status != 200) {
+    throw NetworkError(std::format("{} answered {}:\n{}", url, status, body));
+  }
   return body;
 }
 
