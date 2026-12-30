@@ -1,9 +1,11 @@
 #include "PointerInput.h"
 
+#include "../threading/MainLoop.test.h"
 #include "../views/ViewTesting.test.h"
 
 #include <doctest/doctest.h>
 
+#include <chrono>
 #include <optional>
 
 namespace rnwebos {
@@ -23,8 +25,14 @@ class ScrollingView final : public ComponentView {
     return takesWheel;
   }
 
+  bool glideByWheel(facebook::react::Point delta) override {
+    glides = true;
+    return scrollByWheel(delta);
+  }
+
   std::optional<facebook::react::Point> scrolled;
   bool takesWheel{true};
+  bool glides{false};
 };
 
 class CoveringLayer final : public SceneLayer {
@@ -33,6 +41,17 @@ class CoveringLayer final : public SceneLayer {
   bool blocksPointer() const override {
     return true;
   }
+};
+
+class WatchedLayer final : public SceneLayer {
+ public:
+  void draw(SkCanvas &) override {}
+  ComponentView *viewAt(SkPoint, SkPoint *) override {
+    ++looks;
+    return nullptr;
+  }
+
+  int looks{0};
 };
 
 facebook::react::Props::Shared plain() {
@@ -101,6 +120,34 @@ TEST_CASE_FIXTURE(Tree, "a scroll stays on the view it began on, though the poin
   pointer.handleEvent(wheelAt(10, 10, -1));
 
   CHECK(list.scrolled.has_value());
+}
+
+TEST_CASE_FIXTURE(Tree, "a whole notch glides, and a part of one is followed as it comes") {
+  pointer.handleEvent(wheelAt(60, 60, -0.2F));
+  CHECK(list.scrolled->y == doctest::Approx(20));
+  CHECK_FALSE(list.glides);
+
+  pointer.handleEvent(wheelAt(60, 60, -2));
+  CHECK(list.scrolled->y == doctest::Approx(200));
+  CHECK(list.glides);
+}
+
+TEST_CASE_FIXTURE(Tree, "the pointer finds what came under it once a glide is over, unless it left") {
+  const testing::MainLoopScope loop;
+  WatchedLayer watched;
+  scene.addLayer(watched, Scene::kDialogOrder);
+
+  pointer.handleEvent(wheelAt(60, 60, -1));
+  const int looksDuring = watched.looks;
+  loop.runFor(std::chrono::milliseconds(330));
+  CHECK(watched.looks == looksDuring + 1);
+
+  pointer.handleEvent(wheelAt(60, 60, -1));
+  pointer.pointerLeft();
+  const int looksOnceGone = watched.looks;
+  loop.runFor(std::chrono::milliseconds(330));
+  CHECK(watched.looks == looksOnceGone);
+  scene.removeLayer(watched);
 }
 
 TEST_CASE_FIXTURE(Tree, "a wheel turned over no scrolling view scrolls nothing") {

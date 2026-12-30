@@ -622,8 +622,10 @@ responder system makes presses of them), and a scroll of the nearest scroll
 view for the wheel, 100 points a notch. `input/WheelTravel` says how far a
 wheel goes on each system, and `input/WheelScroll` keeps one scroll to the axis
 the fingers follow and to the view it began on, until they rest for 200 ms: a
-row inside a page takes what goes sideways and leaves the rest to the page. The
-pointer leaving
+row inside a page takes what goes sideways and leaves the rest to the page. A
+whole notch glides to where it leads, and one that comes meanwhile is added to
+that place; a part of a notch, which is what a trackpad or a finely stepped
+wheel sends, is followed as it comes. The pointer leaving
 (`SDL_SCANCODE_WEBOS_CURSOR_HIDE`, the window losing the pointer or the focus)
 ends the hover and cancels a press. The system draws the cursor and hides it
 when an arrow key is pressed (section 9), so the host draws none and hides

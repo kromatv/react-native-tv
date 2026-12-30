@@ -30,7 +30,7 @@ void listenToWheels() {
 }
 
 WheelTravel travelOf(const SDL_MouseWheelEvent &wheel) {
-  if (!followsFingers) return {.distance = {wheel.x * kLine, -wheel.y * kLine}};
+  if (!followsFingers) return {.distance = {wheel.x * kLine, -wheel.y * kLine}, .isNotched = true};
   const float pixels = SDL_GetWindowPixelDensity(SDL_GetWindowFromID(wheel.windowID)) / kFingerShare;
   return {.distance = {wheel.x * pixels, -wheel.y * pixels}, .unit = WheelTravel::Unit::Pixels};
 }

@@ -29,6 +29,7 @@ class ScrollView final : public ComponentView {
   /// stopping at the content's edges. Returns false when it could not move.
   bool scrollBy(facebook::react::Float dx, facebook::react::Float dy);
   bool scrollByWheel(facebook::react::Point delta) override;
+  bool glideByWheel(facebook::react::Point delta) override;
 
   facebook::react::Point contentOffset() const;
 

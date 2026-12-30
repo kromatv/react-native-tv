@@ -20,6 +20,8 @@ using facebook::react::TouchEventEmitter;
 using facebook::react::ViewEvents;
 
 constexpr int kPointerId = 1;
+// A little longer than a view glides (`ScrollAnimation`).
+constexpr std::chrono::milliseconds kGlide{300};
 
 std::shared_ptr<const TouchEventEmitter> emitterOf(const ComponentView &view) {
   return std::dynamic_pointer_cast<const TouchEventEmitter>(view.eventEmitter());
@@ -39,6 +41,11 @@ facebook::react::Point points(SkPoint pixels, const ComponentView &view) {
 facebook::react::Point points(const WheelTravel &travel, const ComponentView &view) {
   if (travel.unit == WheelTravel::Unit::Pixels) return points(travel.distance, view);
   return {.x = travel.distance.x(), .y = travel.distance.y()};
+}
+
+bool scroll(ComponentView &view, const WheelTravel &travel) {
+  const auto delta = points(travel, view);
+  return travel.isNotched ? view.glideByWheel(delta) : view.scrollByWheel(delta);
 }
 
 facebook::react::PointerEvent pointerEvent(const ComponentView &view, SkPoint window, SkPoint local, bool down) {
@@ -89,6 +96,10 @@ std::vector<Tag> pathTo(const ComponentView *view) {
 
 PointerInput::PointerInput(Scene &scene, ViewFinder findView) : scene_(scene), findView_(std::move(findView)) {
   listenToWheels();
+}
+
+PointerInput::~PointerInput() {
+  forgetGlide();
 }
 
 void PointerInput::scrollByDragging() {
@@ -208,24 +219,42 @@ void PointerInput::wheel(SkPoint point, WheelTravel travel) {
   position_ = point;
   travel.distance = wheel_.follow(travel.distance, WheelScroll::Clock::now());
   if (auto *held = wheel_.view() != 0 ? findView_(wheel_.view()) : nullptr) {
-    held->scrollByWheel(points(travel, *held));
+    scroll(*held, travel);
   } else if (const auto *scrolled = scrollAt(point, travel)) {
     wheel_.hold(scrolled->tag());
   } else {
     return;
   }
-  // The content moved under a pointer that did not: another view is under it now.
-  hover(targetAt(point), point);
+  if (travel.isNotched) {
+    hoverOnceStill();
+  } else {
+    hover(targetAt(point), point);
+  }
+}
+
+void PointerInput::hoverOnceStill() {
+  forgetGlide();
+  glideTimer_ = MainLoop::get().addTimer(kGlide, [this] {
+    glideTimer_ = 0;
+    hover(targetAt(position_), position_);
+  });
+}
+
+void PointerInput::forgetGlide() {
+  if (glideTimer_ == 0) return;
+  MainLoop::get().removeTimer(glideTimer_);
+  glideTimer_ = 0;
 }
 
 const ComponentView *PointerInput::scrollAt(SkPoint point, const WheelTravel &travel) const {
   for (auto *view = targetAt(point).view; view != nullptr; view = view->parent()) {
-    if (view->scrollByWheel(points(travel, *view))) return view;
+    if (scroll(*view, travel)) return view;
   }
   return nullptr;
 }
 
 void PointerInput::pointerLeft() {
+  forgetGlide();
   if (drag_) drag_->cancel();
   if (pressed_ != 0) release(position_, true);
   hover({}, position_);

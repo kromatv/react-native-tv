@@ -24,6 +24,8 @@ class ScrollAnimation final {
   void start(facebook::react::Point from, facebook::react::Point to, Step step);
   void stop();
   bool isRunning() const;
+  /// Where the last one started goes.
+  facebook::react::Point target() const;
 
   /// Where an animation from `from` to `to` is once `position` of its time
   /// has passed, from 0 to 1.
