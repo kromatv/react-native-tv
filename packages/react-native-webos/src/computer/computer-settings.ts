@@ -5,6 +5,7 @@ import { localeSchema, pngPathSchema } from '../config/webos-config.ts';
 import { pluginProps } from '../config/webos-settings.ts';
 import { FixableError } from '../errors.ts';
 import { DEFAULT_INTL_LOCALES } from '../metro/intl-locale-data.ts';
+import type { WindowConfig } from '../package/runtime-config.ts';
 
 // It is written into shell scripts, a desktop entry and an installer, where other characters have a meaning.
 const titleSchema = z
@@ -22,6 +23,23 @@ export const feedSchema = z
     'expected an https URL such as https://example.com/tv/latest.json',
   );
 
+const pixels = z.number().int().min(320).max(7680);
+
+const windowSchema = z
+  .object({ width: pixels, height: pixels, minWidth: pixels, minHeight: pixels })
+  .partial()
+  .strict();
+
+const WINDOW = { width: 1280, height: 800, minWidth: 960, minHeight: 600 };
+
+/** The window an app opens in, before its user changes it: `asked` over a common size. */
+export function windowConfig(
+  title: string,
+  asked: z.infer<typeof windowSchema> = {},
+): WindowConfig {
+  return { title, ...WINDOW, ...asked };
+}
+
 /** The settings an app has on every computer. */
 export const COMPUTER_SETTINGS = {
   package: appIdSchema,
@@ -29,6 +47,7 @@ export const COMPUTER_SETTINGS = {
   version: versionSchema.optional(),
   icon: pngPathSchema.optional(),
   locales: z.array(localeSchema).min(1).optional(),
+  window: windowSchema.optional(),
 };
 
 type ComputerSettings = z.infer<z.ZodObject<typeof COMPUTER_SETTINGS>>;

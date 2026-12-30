@@ -1,13 +1,16 @@
 import { join } from 'node:path';
 import { openExpoApp, type ExpoApp } from '../app/expo-app.ts';
-import { resolveSettings, type ComputerAppConfig } from '../computer/computer-settings.ts';
+import {
+  resolveSettings,
+  windowConfig,
+  type ComputerAppConfig,
+} from '../computer/computer-settings.ts';
 import { FixableError } from '../errors.ts';
 import { WINDOWS_PLATFORM } from '../metro/runtime-platform.ts';
 import type { UpdatesConfig, WindowConfig } from '../package/runtime-config.ts';
 import { WINDOWS_PLUGIN } from './windows-settings.ts';
 
 const SEMANTIC_VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z.-]+)?$/;
-const WINDOW = { width: 1280, height: 800, minWidth: 960, minHeight: 600 };
 
 /** Everything the Windows app is built from, defaults applied. */
 export interface WindowsAppConfig extends ComputerAppConfig {
@@ -40,7 +43,7 @@ export function resolveWindowsConfig(root: string, expo: unknown): WindowsAppCon
   return {
     ...config,
     replaces: settings.replaces,
-    window: { title: config.title, ...WINDOW, ...settings.window },
+    window: windowConfig(config.title, settings.window),
     updates: settings.updates && { ...settings.updates, version },
   };
 }

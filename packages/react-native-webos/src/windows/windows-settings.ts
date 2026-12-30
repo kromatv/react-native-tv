@@ -6,16 +6,6 @@ import {
   type ComputerPlugin,
 } from '../computer/computer-settings.ts';
 
-const pixels = z.number().int().min(320).max(7680);
-
-const windowSchema = z
-  .object({ width: pixels, height: pixels, minWidth: pixels, minHeight: pixels })
-  .partial()
-  .strict();
-
-/** The size of an app's window, before its user changes it. */
-export type WindowSettings = z.infer<typeof windowSchema>;
-
 const updatesSchema = z
   .object({
     feed: feedSchema,
@@ -28,7 +18,6 @@ const updatesSchema = z
 const windowsSettingsSchema = z
   .object({
     ...COMPUTER_SETTINGS,
-    window: windowSchema.optional(),
     updates: updatesSchema.optional(),
     replaces: z
       .string()
