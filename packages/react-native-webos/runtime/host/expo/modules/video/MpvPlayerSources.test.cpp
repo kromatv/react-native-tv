@@ -4,6 +4,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <format>
@@ -36,6 +37,13 @@ std::string together(const TemporaryFile &film, const TemporaryFile &sound, cons
       sound.path(),
       sound.path(),
       subtitles.path());
+}
+
+/// What a server answers while it still converts a film, to play from its first second.
+std::string playlistStillWritten(int segments) {
+  std::string playlist = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:6\n#EXT-X-PLAYLIST-TYPE:EVENT\n#EXT-X-START:TIME-OFFSET=0\n";
+  for (int segment = 0; segment < segments; ++segment) playlist += std::format("#EXTINF:6.0,\nsegment{}.ts\n", segment);
+  return playlist;
 }
 
 } // namespace
@@ -94,6 +102,22 @@ TEST_SUITE("mpv player's sources" * doctest::skip(mpv::api() == nullptr)) {
     REQUIRE_FALSE(requests.empty());
     CHECK(requests.front().find("https://film.example/") != std::string::npos);
     CHECK(requests.front().find("secret") == std::string::npos);
+  }
+
+  TEST_CASE("a playlist that is still written starts where it asks to") {
+    Fixture fixture;
+    const HttpTestServer server([](const std::string &request) {
+      if (request.starts_with("GET /film.m3u8")) return testing::httpResponse(200, "OK", playlistStillWritten(20));
+      return testing::httpResponse(404, "Not Found", "");
+    });
+    const auto segmentAsked = [&server] {
+      const auto requests = server.requests();
+      const auto asked = std::ranges::find_if(requests, [](const auto &request) { return request.starts_with("GET /segment"); });
+      return asked == requests.end() ? std::string() : *asked;
+    };
+    fixture.player->load({.uri = server.url("/film.m3u8"), .headers = {}});
+    REQUIRE(pumpUntil([&] { return !segmentAsked().empty(); }));
+    CHECK(segmentAsked().starts_with("GET /segment0.ts "));
   }
 
   TEST_CASE("a film on https goes through the computer's proxy") {
