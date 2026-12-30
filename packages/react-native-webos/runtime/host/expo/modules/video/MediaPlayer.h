@@ -3,6 +3,7 @@
 #include "PipelineClaims.h"
 #include "PlayerBackend.h"
 #include "PlayerTimer.h"
+#include "VideoPlane.h"
 #include "VideoFit.h"
 
 #include <chrono>
@@ -91,6 +92,13 @@ class MediaPlayer final : public PlayerBackendListener, private PipelineClaimant
   /// `owner` shows the video at `presentation`; the last caller owns the plane.
   void present(const VideoView *owner, const Presentation &presentation);
   void withdraw(const VideoView *owner);
+
+  /// Sends each picture to `handler` in place of the view that shows the video,
+  /// and keeps the pipeline meanwhile; ends that without one. False when this
+  /// player's pictures cannot leave it.
+  bool sendPictures(VideoPlane::PictureHandler handler);
+  /// The size of the video's pictures, empty before one is loaded.
+  PixelSize pictureSize() const;
 
   /// Whether the player can show a picture: false once it is released.
   bool hasDisplay() const;

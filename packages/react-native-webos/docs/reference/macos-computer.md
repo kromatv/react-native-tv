@@ -66,6 +66,15 @@ shares the window's ([`MpvGlFrames`](../../runtime/host/expo/modules/video/MpvGl
 | The system then names the film as what plays, and its own pause and play reach the app | seen on macOS 26.7, 2026-12-30, by asking `MediaRemote` from `osascript` |
 | The media keys and the buttons of headphones come as commands of `MPRemoteCommandCenter` | documented, [`MPRemoteCommandCenter`](https://developer.apple.com/documentation/mediaplayer/mpremotecommandcenter) |
 
+### Picture in picture
+
+| Fact | How it is known |
+|---|---|
+| A window is on every desktop with `NSWindowCollectionBehaviorCanJoinAllSpaces`, and over an app in full screen with `NSWindowCollectionBehaviorFullScreenAuxiliary` | documented, [`canJoinAllSpaces`](https://developer.apple.com/documentation/appkit/nswindow/collectionbehavior-swift.struct/canjoinallspaces), [`fullScreenAuxiliary`](https://developer.apple.com/documentation/appkit/nswindow/collectionbehavior-swift.struct/fullscreenauxiliary) |
+| SDL tracks the pointer with `NSTrackingActiveAlways` for coming and going alone, not for moving, so an app behind another one asks where the pointer is | read, SDL's `src/video/cocoa/SDL_cocoawindow.m`, `updateTrackingAreas` |
+
+The rest is that of [Windows](windows-computer.md#picture-in-picture).
+
 ## 5. Updates
 
 | Fact | How it is known |

@@ -60,6 +60,8 @@ class HostWindow final {
 
   /// True when `event` was the window's own, such as the key for full screen.
   bool handleEvent(const SDL_Event &event);
+  /// Whether it is one among others on a computer, and not the whole screen of a television.
+  bool isOnDesktop() const;
   /// Back on the app's first screen. True when the window stays open, as one on a desktop does.
   bool backAtRoot();
 

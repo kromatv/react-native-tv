@@ -5,6 +5,9 @@
 #include "render/Scene.h"
 #include "views/PixelGeometry.h"
 
+#include "include/core/SkImage.h"
+
+#include <functional>
 #include <string>
 
 namespace rnwebos::expo {
@@ -27,6 +30,15 @@ class VideoPlane {
 
   /// The plane has no view to show in any more.
   virtual void hide() = 0;
+
+  using PictureHandler = std::function<void(sk_sp<SkImage> picture)>;
+
+  /// Gives each picture to `handler` in place of the view, null for none, or
+  /// shows them in the view again without one. False when the pictures never
+  /// leave the pipeline.
+  virtual bool sendPictures(PictureHandler /*handler*/) {
+    return false;
+  }
 
   /// Whether a load may name its transport, `mediaTransportType`: a webOS 4
   /// pipeline answers such a load and never fetches.

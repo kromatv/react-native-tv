@@ -9,6 +9,9 @@
 namespace rnwebos::expo {
 
 class VideoPlayer;
+#if RN_WEBOS_COMPUTER
+class PictureInPicture;
+#endif
 
 /// expo-video's `VideoView`. The video is on a hardware plane under the
 /// app's graphics, so the view only places it and lets it show: its box on
@@ -25,8 +28,8 @@ class VideoView final : public ExpoView {
 
   void enterFullscreen();
   void exitFullscreen();
-  /// Throws: webOS has no picture in picture.
-  [[noreturn]] void startPictureInPicture();
+  /// Throws where there is none: on a television, and in a full screen app of a computer.
+  void startPictureInPicture();
   void stopPictureInPicture();
 
  private:
@@ -46,6 +49,9 @@ class VideoView final : public ExpoView {
 
   std::unique_ptr<FullscreenHole> fullscreenHole_;
   std::shared_ptr<VideoPlayer> player_;
+#if RN_WEBOS_COMPUTER
+  std::unique_ptr<PictureInPicture> picture_;
+#endif
   ContentFit fit_{ContentFit::Contain};
   bool fullscreen_{false};
   bool shown_{false};
