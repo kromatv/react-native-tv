@@ -23,6 +23,7 @@ const ACTIONS = [
   'Next audio track',
   'Next subtitle track, then off',
   'Fullscreen',
+  'Picture in picture',
   'Probe seek and audio track at READY',
   'Swap to a new player',
 ] as const;
@@ -142,6 +143,11 @@ export function VideoScreen() {
         return selectNextSubtitle(player);
       case 'Fullscreen':
         return toggleFullscreen();
+      case 'Picture in picture':
+        view.current
+          ?.startPictureInPicture()
+          .catch((error: unknown) => console.log(`[video-screen] ${String(error)}`));
+        return;
       case 'Probe seek and audio track at READY':
         probing.current = true;
         player.pause();
@@ -211,6 +217,10 @@ export function VideoScreen() {
           contentFit={fit}
           nativeControls={false}
           onFirstFrameRender={() => console.log('[video-screen] onFirstFrameRender')}
+          onPictureInPictureStart={() => console.log('[video-screen] onPictureInPictureStart')}
+          onPictureInPictureStop={() =>
+            console.log(`[video-screen] onPictureInPictureStop, playing ${player.playing}`)
+          }
           onFullscreenEnter={() => console.log('[video-screen] onFullscreenEnter')}
           onFullscreenExit={() => console.log('[video-screen] onFullscreenExit')}
         />

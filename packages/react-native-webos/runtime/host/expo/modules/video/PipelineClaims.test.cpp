@@ -71,6 +71,17 @@ TEST_CASE("a player a view shows keeps the pipeline from one no view shows, unti
   CHECK(lines.empty());
 }
 
+TEST_CASE("a player in picture in picture keeps the pipeline from one a view shows, until it ends") {
+  Players players;
+  auto &[lines, claims, first, second, third] = players;
+  claims.claim(first, true);
+  claims.setFloating(first, true);
+  claims.claim(second, true);
+  CHECK(players.take() == Lines{"first granted"});
+  claims.setFloating(first, false);
+  CHECK(players.take() == Lines{"first taken", "second granted"});
+}
+
 TEST_CASE("a view that lets go of the holder passes the pipeline to a newer player that waits") {
   Players players;
   auto &[lines, claims, first, second, third] = players;

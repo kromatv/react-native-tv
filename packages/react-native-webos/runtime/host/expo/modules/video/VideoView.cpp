@@ -13,6 +13,10 @@
 #include <format>
 #include <stdexcept>
 
+#if RN_WEBOS_COMPUTER
+#include "PictureInPicture.h"
+#endif
+
 namespace rnwebos::expo {
 
 namespace {
@@ -54,6 +58,7 @@ VideoView::~VideoView() {
 }
 
 void VideoView::setPlayer(const folly::dynamic &value) {
+  stopPictureInPicture();
   detachPlayer();
   if (value.isNumber()) {
     player_ = SharedObjectRegistry::shared().find<VideoPlayer>(static_cast<SharedObjectId>(value.asDouble()));
@@ -83,11 +88,24 @@ void VideoView::exitFullscreen() {
 }
 
 void VideoView::startPictureInPicture() {
-  throw UnsupportedFeatureError("Picture in picture is not supported on webOS");
+#if RN_WEBOS_COMPUTER
+  if (picture_ != nullptr) return;
+  if (player_ != nullptr && player_->mediaPlayer() != nullptr && PictureInPicture::isSupported()) {
+    picture_ = std::make_unique<PictureInPicture>(player_, [alive = std::weak_ptr(alive_)] {
+      if (const auto view = alive.lock()) (*view)->stopPictureInPicture();
+    });
+    return dispatchEvent("onPictureInPictureStart", folly::dynamic::object());
+  }
+#endif
+  throw UnsupportedFeatureError("Picture in picture is not supported here");
 }
 
 void VideoView::stopPictureInPicture() {
-  // Never started: webOS has no picture in picture.
+#if RN_WEBOS_COMPUTER
+  if (picture_ == nullptr) return;
+  picture_.reset();
+  dispatchEvent("onPictureInPictureStop", folly::dynamic::object());
+#endif
 }
 
 void VideoView::layoutContent() {
@@ -99,6 +117,7 @@ void VideoView::didMount() {
 }
 
 void VideoView::willUnmount() {
+  stopPictureInPicture();
   withdraw();
 }
 

@@ -143,3 +143,17 @@ player.replace({ uri, metadata: { title, artist, artwork } });
 
 `artwork` is the address of a picture. The panel empties when the player is
 released, or once `showNowPlayingNotification` is `false`.
+
+### Picture in picture
+
+`startPictureInPicture()` of a `VideoView` moves the film into a small window
+above the others, and `isPictureInPictureSupported()` says so beforehand:
+an app that fills the screen has none. The
+window is dragged by its middle and resized by its corners. With the pointer on
+it, it has a button to play or pause, one to close it, which pauses the film
+first, and one to go back to the app, as a double click does. As on a phone,
+`onPictureInPictureStop` tells them apart by `player.playing`. The view stays
+black meanwhile, and has to stay mounted.
+
+On Wayland only the owner of the desktop puts a window above the others, from
+its menu.

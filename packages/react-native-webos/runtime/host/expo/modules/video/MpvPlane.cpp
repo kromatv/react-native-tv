@@ -26,13 +26,21 @@ void MpvPlane::setFrame(PixelSize frame, sk_sp<SkImage> picture) {
   if (picture == nullptr && picture_ == nullptr) return;
   frame_ = frame;
   picture_ = std::move(picture);
+  if (handler_) return handler_(picture_);
   invalidate();
+}
+
+bool MpvPlane::sendPictures(PictureHandler handler) {
+  handler_ = std::move(handler);
+  if (handler_) handler_(picture_);
+  invalidate();
+  return true;
 }
 
 void MpvPlane::paint(SkCanvas &canvas, const PixelRect &source, const SkRect &target) {
   SkPaint under;
   under.setBlendMode(SkBlendMode::kDstOver);
-  if (picture_ == nullptr) {
+  if (picture_ == nullptr || handler_) {
     canvas.drawRect(target, under);
     return;
   }

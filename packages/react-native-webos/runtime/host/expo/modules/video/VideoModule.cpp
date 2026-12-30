@@ -3,6 +3,10 @@
 #include "../../ExpoModuleRegistry.h"
 #include "../../ModuleDefinition.h"
 
+#if RN_WEBOS_COMPUTER
+#include "PictureInPicture.h"
+#endif
+
 namespace rnwebos::expo {
 
 namespace {
@@ -104,11 +108,19 @@ ClassDefinition<VideoPlayer> videoPlayerClass(const std::weak_ptr<Context> &cont
           });
 }
 
+bool isPictureInPictureSupported() {
+#if RN_WEBOS_COMPUTER
+  return PictureInPicture::isSupported();
+#else
+  return false;
+#endif
+}
+
 class ExpoVideoModule final : public Module {
  public:
   ModuleDefinition definition() override {
     return ModuleDefinition("ExpoVideo")
-        .function("isPictureInPictureSupported", [] { return false; })
+        .function("isPictureInPictureSupported", [] { return isPictureInPictureSupported(); })
         .function("getCurrentVideoCacheSize", [] { return 0; })
         .asyncFunction("setVideoCacheSizeAsync", [](double) {})
         .asyncFunction("clearVideoCacheAsync", [] {})
