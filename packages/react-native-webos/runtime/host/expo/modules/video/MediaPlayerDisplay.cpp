@@ -40,6 +40,17 @@ void MediaPlayer::applyDisplay() {
   notifyFirstFrame();
 }
 
+bool MediaPlayer::sendPictures(VideoPlane::PictureHandler handler) {
+  const bool leaves = handler != nullptr;
+  if (!backend_ || !backend_->plane().sendPictures(std::move(handler))) return false;
+  PipelineClaims::shared().setFloating(*this, leaves);
+  return true;
+}
+
+PixelSize MediaPlayer::pictureSize() const {
+  return {.width = video_.width, .height = video_.height};
+}
+
 bool MediaPlayer::hasDisplay() const {
   return !released_;
 }

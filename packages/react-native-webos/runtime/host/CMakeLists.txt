@@ -17,9 +17,9 @@ list(FILTER _host_sources EXCLUDE REGEX "/src/main\\.cpp$")
 # An app for a computer has code of its own. The tests of a simulator on Linux cover what needs no window.
 if(NOT RN_WEBOS_COMPUTER)
   list(FILTER _host_sources EXCLUDE REGEX
-    "/(platform/(SimulatorPad|ComputerStart(Mac|Windows)?)|modules/video/(MpvGlFrames|Gl(Textures|Worker(Windows)?)|SharedGlContext))\\.cpp$")
+    "/(platform/(SimulatorPad|ComputerStart(Mac|Windows)?)|modules/video/(MpvGlFrames|Gl(Textures|Worker(Windows)?)|PictureInPicture|SharedGlContext))\\.cpp$")
   if(NOT RN_WEBOS_TESTS OR NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    set(_computer_only "/(updates/[A-Za-z]+|input/(ComputerKeys|GamepadInput)|logging/LogFile|platform/(Computer(Session|Mac|Windows)?|DBus[A-Za-z]+|DesktopWindow|EmulatedInput|GameModeAwake|IdleCursor|MediaKeyOnce|Mpris|NowPlaying[A-Za-z]+|SuspendWatch|WindowPlace))(\\.test)?\\.cpp$")
+    set(_computer_only "/(updates/[A-Za-z]+|input/(ComputerKeys|GamepadInput)|logging/LogFile|platform/(Computer(Session|Mac|Windows)?|DBus[A-Za-z]+|DesktopWindow|EmulatedInput|GameModeAwake|IdleCursor|MediaKeyOnce|Mpris|NowPlaying[A-Za-z]+|Picture[A-Za-z]+|SuspendWatch|WindowPlace))(\\.test)?\\.cpp$")
     list(FILTER _host_sources EXCLUDE REGEX "${_computer_only}")
   endif()
 elseif(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -47,8 +47,8 @@ if(WIN32)
   # Windows' access refuses X_OK; mingw-w64's own passes over it.
   set_source_files_properties(src/platform/AppPaths.cpp PROPERTIES COMPILE_DEFINITIONS __USE_MINGW_ACCESS)
 elseif(APPLE)
-  # The one framework here with no C interface.
-  set_source_files_properties(src/platform/NowPlayingPanelMac.cpp PROPERTIES
+  # The frameworks here with no C interface.
+  set_source_files_properties(src/platform/NowPlayingPanelMac.cpp src/platform/PictureSpacesMac.cpp PROPERTIES
     COMPILE_OPTIONS "-x;objective-c++;-fobjc-arc")
 endif()
 # React Native's cross-platform TextInput props. Its Android props, shadow node

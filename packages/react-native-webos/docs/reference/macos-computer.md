@@ -65,6 +65,15 @@ shares the window's ([`MpvGlFrames`](../../runtime/host/expo/modules/video/MpvGl
 | The system works the elapsed time out from the last one it was given and the rate | documented, [`MPNowPlayingInfoPropertyElapsedPlaybackTime`](https://developer.apple.com/documentation/mediaplayer/mpnowplayinginfopropertyelapsedplaybacktime) |
 | The media keys and the buttons of headphones come as commands of `MPRemoteCommandCenter` | documented, [`MPRemoteCommandCenter`](https://developer.apple.com/documentation/mediaplayer/mpremotecommandcenter) |
 
+### Picture in picture
+
+| Fact | How it is known |
+|---|---|
+| A window is on every desktop with `NSWindowCollectionBehaviorCanJoinAllSpaces`, and over an app in full screen with `NSWindowCollectionBehaviorFullScreenAuxiliary` | documented, [`canJoinAllSpaces`](https://developer.apple.com/documentation/appkit/nswindow/collectionbehavior-swift.struct/canjoinallspaces), [`fullScreenAuxiliary`](https://developer.apple.com/documentation/appkit/nswindow/collectionbehavior-swift.struct/fullscreenauxiliary) |
+| SDL tracks the pointer with `NSTrackingActiveAlways` for coming and going alone, not for moving, so an app behind another one asks where the pointer is | read, SDL's `src/video/cocoa/SDL_cocoawindow.m`, `updateTrackingAreas` |
+
+The rest is that of [Windows](windows-computer.md#picture-in-picture).
+
 ## 5. Updates
 
 | Fact | How it is known |

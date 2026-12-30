@@ -14,6 +14,10 @@
 #include <chrono>
 #include <format>
 
+#if RN_WEBOS_COMPUTER
+#include "platform/PictureWindow.h"
+#endif
+
 namespace rnwebos {
 
 namespace {
@@ -103,6 +107,9 @@ void ReactHost::Input::releaseKeys() const {
 }
 
 void ReactHost::handleEvent(const SDL_Event &event) {
+#if RN_WEBOS_COMPUTER
+  if (PictureWindow::takes(event)) return;
+#endif
   if (window_->handleEvent(event)) return;
 #if RN_WEBOS_COMPUTER
   if (input_.computer->handleEvent(event)) return;

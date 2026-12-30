@@ -141,7 +141,7 @@ TEST_CASE("fullscreen clears the whole window for the picture, and leaving it br
   stage.view.exitFullscreen();
   CHECK(stage.at(5, 5) == "backdrop");
   CHECK(stage.at(200, 200) == "video");
-  CHECK_THROWS_WITH(stage.view.startPictureInPicture(), "Picture in picture is not supported on webOS");
+  CHECK_THROWS_WITH(stage.view.startPictureInPicture(), "Picture in picture is not supported here");
   stage.view.stopPictureInPicture();
 }
 

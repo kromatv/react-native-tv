@@ -2,11 +2,8 @@
 
 #include "../logging/Log.h"
 #include "AcbLibrary.h"
+#include "WindowSurface.h"
 
-#include "include/core/SkColorSpace.h"
-#include "include/gpu/ganesh/GrBackendSurface.h"
-#include "include/gpu/ganesh/SkSurfaceGanesh.h"
-#include "include/gpu/ganesh/gl/GrGLBackendSurface.h"
 #include "include/gpu/ganesh/gl/GrGLDirectContext.h"
 #include "include/gpu/ganesh/gl/GrGLInterface.h"
 #include "include/gpu/ganesh/gl/egl/GrGLMakeEGLInterface.h"
@@ -29,8 +26,6 @@
 namespace rnwebos {
 
 namespace {
-
-constexpr unsigned int kRgba8 = 0x8058;
 
 // OpenGL ES 3 where the TV has it, 2 everywhere
 // (docs/reference/webos-window-input.md, section 11).
@@ -160,10 +155,7 @@ void HostWindow::createSurface() {
 
 void HostWindow::wrapFramebuffer() {
   gpu_->setResourceCacheLimit(resourceCacheLimit(size_));
-  const GrGLFramebufferInfo framebuffer{.fFBOID = 0, .fFormat = kRgba8};
-  const auto target = GrBackendRenderTargets::MakeGL(size_.width, size_.height, 0, 0, framebuffer);
-  surface_ = SkSurfaces::WrapBackendRenderTarget(
-      gpu_.get(), target, kBottomLeft_GrSurfaceOrigin, kRGBA_8888_SkColorType, SkColorSpace::MakeSRGB(), nullptr);
+  surface_ = windowSurface(*gpu_, size_);
   if (!surface_) throw HostWindowError("Skia cannot draw into the window's framebuffer");
 }
 
@@ -262,10 +254,18 @@ bool HostWindow::isSimulatorShown() const {
   return simulator_ && simulator_->isShown();
 }
 
+bool HostWindow::isOnDesktop() const {
+#if RN_WEBOS_COMPUTER
+  return desktop_ != nullptr;
+#else
+  return false;
+#endif
+}
+
 SDL_Event HostWindow::inSurfacePixels(const SDL_Event &event) const {
   if (simulator_) return simulator_->inScreenPixels(event);
   const float density = SDL_GetWindowPixelDensity(window_);
-  if (density <= 0 || density == 1) return event;
+  if (density <= 0 || density == 1 || SDL_GetWindowFromEvent(&event) != window_) return event;
   SDL_Event scaled = event;
   switch (event.type) {
     case SDL_EVENT_MOUSE_MOTION:

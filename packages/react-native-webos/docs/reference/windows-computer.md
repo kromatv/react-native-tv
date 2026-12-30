@@ -70,6 +70,14 @@ shares the window's ([`MpvGlFrames`](../../runtime/host/expo/modules/video/MpvGl
 | Whether a media key also reaches the window in front as a key is not documented: `MediaKeyOnce` lets only the first of the two through | open, see section 6 |
 | `CreateRandomAccessStreamOnFile` opens a file as the stream their picture is read from | documented, [CreateRandomAccessStreamOnFile](https://learn.microsoft.com/en-us/windows/win32/api/shcore/nf-shcore-createrandomaccessstreamonfile) |
 
+### Picture in picture
+
+| Fact | How it is known |
+|---|---|
+| One OpenGL context draws in two windows of SDL in turns, made current with each. Its swap interval belongs to the window it is current with, so the small one waits for no display and the app keeps its frames | documented, [SDL_GL_SetSwapInterval](https://wiki.libsdl.org/SDL3/SDL_GL_SetSwapInterval), [eglSwapInterval](https://registry.khronos.org/EGL/sdk/docs/man/html/eglSwapInterval.xhtml); seen on Linux, on 2026-12-30 |
+| The first click on a window that is not in front only brings it there, unless `SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH` is set | documented, [the hint](https://wiki.libsdl.org/SDL3/SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH) |
+| Wayland lets no window of an app place itself or stay above the others, and gives the pointer's place only over the app's own windows: there the compositor moves and resizes the small one, from what `SDL_SetWindowHitTest` answers | documented, [SDL, README-wayland](https://github.com/libsdl-org/SDL/blob/main/docs/README-wayland.md) |
+
 ## 5. Updates
 
 | Fact | How it is known |

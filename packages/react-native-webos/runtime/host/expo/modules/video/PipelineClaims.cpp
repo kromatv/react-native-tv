@@ -1,6 +1,7 @@
 #include "PipelineClaims.h"
 
 #include <algorithm>
+#include <tuple>
 #include <utility>
 
 namespace rnwebos::expo {
@@ -32,6 +33,13 @@ void PipelineClaims::setShown(const PipelineClaimant &claimant, bool shown) {
   settle();
 }
 
+void PipelineClaims::setFloating(const PipelineClaimant &claimant, bool floating) {
+  const auto found = find(claimant);
+  if (found == claims_.end() || found->floating == floating) return;
+  found->floating = floating;
+  settle();
+}
+
 bool PipelineClaims::holds(const PipelineClaimant &claimant) const {
   return holder_ == &claimant;
 }
@@ -48,7 +56,7 @@ void PipelineClaims::forget(const PipelineClaimant &claimant) {
 
 void PipelineClaims::settle() {
   const auto first = std::ranges::max_element(claims_, {}, [](const Claim &claim) {
-    return std::pair(claim.shown, claim.order);
+    return std::tuple(claim.floating, claim.shown, claim.order);
   });
   auto *winner = first == claims_.end() ? nullptr : first->claimant;
   if (winner == holder_) return;
