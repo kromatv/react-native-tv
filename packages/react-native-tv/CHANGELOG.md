@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.0-alpha.5](https://github.com/kromatv/react-native-tv/compare/react-native-tv-v0.1.0-alpha.4...react-native-tv-v0.1.0-alpha.5) (2026-12-30)
+
+
+### Features
+
+* **react-native-tv:** read every platform a package builds for ([#101](https://github.com/kromatv/react-native-tv/issues/101)) ([a55c185](https://github.com/kromatv/react-native-tv/commit/a55c1857993d9ec15bb0fb1771a10b48b17544db))
+
+
+### Bug fixes
+
+* **react-native-tv:** apply the Mac platform to a config in which Expo lists macos ([#113](https://github.com/kromatv/react-native-tv/issues/113)) ([16ee83e](https://github.com/kromatv/react-native-tv/commit/16ee83e4849cf0774a51499268290cfeb4ea5d06))
+
+
+### Documentation
+
+* name the computers an app builds for ([#110](https://github.com/kromatv/react-native-tv/issues/110)) ([dbdd509](https://github.com/kromatv/react-native-tv/commit/dbdd5099260f99ac3434cf4245b92c265a0a52c4))
+
 ## [0.1.0-alpha.4](https://github.com/kromatv/react-native-tv/compare/react-native-tv-v0.1.0-alpha.3...react-native-tv-v0.1.0-alpha.4) (2026-12-27)
 
 
