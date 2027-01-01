@@ -128,8 +128,8 @@
     "check:packed": "bun scripts/check-packed-install.ts"
   },
   "dependencies": {
-    "@formatjs/intl-numberformat": "11.0.0",
-    "@formatjs/intl-pluralrules": "8.0.0",
+    "@formatjs/intl-numberformat": "11.0.1",
+    "@formatjs/intl-pluralrules": "8.0.1",
     "@formatjs/intl-relativetimeformat": "13.0.7",
     "ssh2": "2.0.0",
     "ws": "8.23.4",
