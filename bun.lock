@@ -10,8 +10,8 @@
         "rn-tizen": "dist/cli/main.js",
       },
       "dependencies": {
-        "@formatjs/intl-numberformat": "11.0.0",
-        "@formatjs/intl-pluralrules": "8.0.0",
+        "@formatjs/intl-numberformat": "11.0.1",
+        "@formatjs/intl-pluralrules": "8.0.1",
         "@formatjs/intl-relativetimeformat": "13.0.7",
         "ws": "8.23.4",
         "zod": "^4.6.7",
@@ -36,7 +36,7 @@
       "name": "@kromatv/react-native-tizen-example",
       "version": "1.0.0",
       "dependencies": {
-        "@tabler/icons-react-native": "^3.61.0",
+        "@tabler/icons-react-native": "^3.64.0",
         "expo": "~58.1.5",
         "expo-blur": "~58.0.7",
         "expo-constants": "~58.0.12",
@@ -86,11 +86,13 @@
       "version": "0.1.0-alpha.11",
       "bin": {
         "rn-linux": "dist/linux/main.js",
+        "rn-macos": "dist/macos/main.js",
         "rn-webos": "dist/cli/main.js",
+        "rn-windows": "dist/windows/main.js",
       },
       "dependencies": {
-        "@formatjs/intl-numberformat": "11.0.0",
-        "@formatjs/intl-pluralrules": "8.0.0",
+        "@formatjs/intl-numberformat": "11.0.1",
+        "@formatjs/intl-pluralrules": "8.0.1",
         "@formatjs/intl-relativetimeformat": "13.0.7",
         "ssh2": "2.0.0",
         "ws": "8.23.4",
@@ -117,7 +119,7 @@
       "name": "@kromatv/react-native-webos-example",
       "version": "1.0.0",
       "dependencies": {
-        "@tabler/icons-react-native": "^3.61.0",
+        "@tabler/icons-react-native": "^3.64.0",
         "expo": "~58.1.5",
         "expo-blur": "~58.0.7",
         "expo-constants": "~58.0.12",
@@ -374,15 +376,15 @@
 
     "@expo/xcpretty": ["@expo/xcpretty@4.4.7", "", { "dependencies": { "@babel/code-frame": "^7.20.0", "chalk": "^4.1.0", "js-yaml": "^4.1.0" }, "bin": { "excpretty": "build/cli.js" } }, "sha512-EbxYllZ7/ozONVZd425cm4XnolfW+AmSFT5aP7Jdno6oc3WrYQcHz2CO20z/2rwWwYgztmV2PXvYH+BQ8YFjqg=="],
 
-    "@formatjs/bigdecimal": ["@formatjs/bigdecimal@0.2.12", "", {}, "sha512-KSFLj/KBZfanDW3BpMytGLrZFB8gGvxbtJkB2NBkw3SW0nR8Yno2Ea2s62vCFaJ4GHfGMWDoXfBxzpfKwOfgAg=="],
+    "@formatjs/bigdecimal": ["@formatjs/bigdecimal@0.2.13", "", {}, "sha512-V3JQShyThHgKJzRHj5Mf4OO3LSV78YJriMnQkl3m60hCkg6lad8ACLgCTW7iSIZttey14FsDQIUiLSbPFOiLXQ=="],
 
     "@formatjs/fast-memoize": ["@formatjs/fast-memoize@3.1.8", "", {}, "sha512-Y9YFFfeBDkAWmLWD3LVNHbHlyELsP2lYRNoY6+QhtPh1/ujCiX5QYBzAqe0cWdkCxKVezHLt0qjWz1veEUV7UA=="],
 
     "@formatjs/intl-localematcher": ["@formatjs/intl-localematcher@0.10.4", "", { "dependencies": { "@formatjs/fast-memoize": "3.1.8" } }, "sha512-G8uaHxciSKWiKRuBsB/kXd1401ZFXn9OB6N6wXH831b5ffJAnTUOH0dNOvPbMojAntwzvIohGoB8Av+D/yiB+A=="],
 
-    "@formatjs/intl-numberformat": ["@formatjs/intl-numberformat@11.0.0", "", { "dependencies": { "@formatjs/bigdecimal": "0.2.12", "@formatjs/intl-localematcher": "0.10.4" } }, "sha512-UP6X1Vjfb5XFLxzFr3pFxb6P2X3y2gVM8U0FRuqMZduRQpPKGGFmxPOWJGxH3PChzYbn6wTwkvVKma8KCkNshQ=="],
+    "@formatjs/intl-numberformat": ["@formatjs/intl-numberformat@11.0.1", "", { "dependencies": { "@formatjs/bigdecimal": "0.2.13", "@formatjs/intl-localematcher": "0.10.4" } }, "sha512-X/IiiRhtgS2pf/t+cFbTfdtpAP+ZVslmSeMX7xXeaEf2firrZRGeDtrOY1Yb/MTCmwdf1PLFdpv7FOXuQT7EBg=="],
 
-    "@formatjs/intl-pluralrules": ["@formatjs/intl-pluralrules@8.0.0", "", { "dependencies": { "@formatjs/bigdecimal": "0.2.12", "@formatjs/intl-localematcher": "0.10.4" } }, "sha512-RlFkoGCjgD3QNb9KaTAH2hkmUYBTUUBnqG3bgFrJwqocS4Pcu9RQoeQ+Yho2ZLIJZ+VI2YHz+GCalO9VYUZuYw=="],
+    "@formatjs/intl-pluralrules": ["@formatjs/intl-pluralrules@8.0.1", "", { "dependencies": { "@formatjs/bigdecimal": "0.2.13", "@formatjs/intl-localematcher": "0.10.4" } }, "sha512-7SSP1qVrw5dnSIkVFDUatGzO5A4LEeq7c4QyDT0/nEynUz3Wis3MplPQih/DDDXfrRohX2c1OV+ymxvKXGIH2g=="],
 
     "@formatjs/intl-relativetimeformat": ["@formatjs/intl-relativetimeformat@13.0.7", "", { "dependencies": { "@formatjs/intl-localematcher": "0.10.4" } }, "sha512-swWfUhZ+uTyqJ7I1B6bk/hQek98Ty3uxMabMDOW7wfL/SpCePj4a6XNsPJmVobzXXzX7vUy0GjmOojThVhy3/g=="],
 
@@ -592,9 +594,9 @@
 
     "@sonarsource/analyzer-commons-configurations": ["@sonarsource/analyzer-commons-configurations@2.31.0-5284", "", {}, "sha512-ruk3blMs9BE9RNSp9LPpWZAIjxJmq4Cp00E3cELIHz7Kym3WxdWGRlKOMYLRQ5tJg/de7jN5AtEElY3bGIfTcw=="],
 
-    "@tabler/icons": ["@tabler/icons@3.61.0", "", {}, "sha512-WDY6TLfaGrMV4KP9w7YrHWupMK2pwVRYlQxinosm9v8LYGnpIvRh8rqg1CalUWfHZJUVbax23gFb/ndDjynyWg=="],
+    "@tabler/icons": ["@tabler/icons@3.64.0", "", {}, "sha512-m+HyW4yDcWhYY1nwFvSvgwx4rjKiGmPKLXsjfW3+WqMNfmOVybBRRwamQ7f6V1Da4DaLWN72To6KOgD/3G/huA=="],
 
-    "@tabler/icons-react-native": ["@tabler/icons-react-native@3.61.0", "", { "dependencies": { "@tabler/icons": "3.61.0" }, "peerDependencies": { "react": ">= 16.5.1", "react-native-svg": ">= 13.0.0" } }, "sha512-sLbBcBa9aNf7hHjzSwKzwYqwlexJof837C++qGN94BLezw6ZniG9PLkS28dhp/EfQWGXNU6UXmWgLh7t/nrgUg=="],
+    "@tabler/icons-react-native": ["@tabler/icons-react-native@3.64.0", "", { "dependencies": { "@tabler/icons": "3.64.0" }, "peerDependencies": { "react": ">= 16.5.1", "react-native-svg": ">= 13.0.0" } }, "sha512-IxlMfOtNU+3K/5cPf/HaPpZyp3lmUUbLNXuNCaL3baje1CdQITeD+rz+eVPK/BL+tWsYQrfATHI702SC03GJJw=="],
 
     "@tybys/wasm-util": ["@tybys/wasm-util@0.10.5", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA=="],
 
